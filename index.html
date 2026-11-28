@@ -1466,6 +1466,7 @@
             <button type="button" class="cp-btn cp-chap" id="cpChap8"><span class="cp-vt"><span class="cp-vno">第八章：</span>堅守陣地</span></button>
             <button type="button" class="cp-btn cp-chap" id="cpChap9"><span class="cp-vt"><span class="cp-vno">第九章：</span>向西推進</span></button>
             <button type="button" class="cp-btn cp-chap" id="cpChap10"><span class="cp-vt"><span class="cp-vno">第十章：</span>到達柏林</span></button>
+            <button type="button" class="cp-btn cp-chap" id="cpChap11"><span class="cp-vt"><span class="cp-vno">第十一章：</span>宿命對決</span></button>
         </div>
     </div>
     <div id="cpStory">
@@ -1866,12 +1867,12 @@ const TANK_TEMPLATES = {
     Sherman: { hp: 600, frontArmor: 275, sideArmor: 125, damage: 125, pen: 300, maxSpeed: 2.5, maxReverseSpeed: 1.2, shotCooldown: 8000, bodyTurnSpeed: 0.04, turretTurnSpeed: 0.05, size: 55, sight: 480 },
     T3485: { hp: 600, frontArmor: 275, sideArmor: 125, damage: 125, pen: 300, maxSpeed: 2.5, maxReverseSpeed: 1.2, shotCooldown: 8000, bodyTurnSpeed: 0.04, turretTurnSpeed: 0.05, size: 55, sight: 480 },
     Pershing: { hp: 1000, frontArmor: 450, sideArmor: 250, damage: 150, pen: 250, maxSpeed: 2.5, maxReverseSpeed: 1.2, shotCooldown: 10000, bodyTurnSpeed: 0.02, turretTurnSpeed: 0.025, size: 55, sight: 350 },
-    IS2: { hp: 1000, frontArmor: 400, sideArmor: 250, damage: 150, pen: 300, maxSpeed: 2.2, maxReverseSpeed: 1.2, shotCooldown: 10000, bodyTurnSpeed: 0.02, turretTurnSpeed: 0.025, size: 55, sight: 350 },
+    IS2: { hp: 1000, frontArmor: 400, sideArmor: 250, damage: 150, pen: 300, maxSpeed: 2.2, maxReverseSpeed: 1.2, shotCooldown: 10000, bodyTurnSpeed: 0.02, turretTurnSpeed: 0.025, size: 55, sight: 450 },
     Panzer38T: { hp: 300, frontArmor: 125, sideArmor: 50, damage: 50, pen: 75, maxSpeed: 3.0, maxReverseSpeed: 1.6, shotCooldown: 3000, bodyTurnSpeed: 0.055, turretTurnSpeed: 0.065, size: 44, sight: 680 },
     Panzer4: { hp: 550, frontArmor: 250, sideArmor: 150, damage: 100, pen: 250, maxSpeed: 2.5, maxReverseSpeed: 1.2, shotCooldown: 7000, bodyTurnSpeed: 0.04, turretTurnSpeed: 0.05, size: 55, sight: 480 },
     Chaffee: { hp: 300, frontArmor: 150, sideArmor: 50, damage: 50, pen: 100, maxSpeed: 3.0, maxReverseSpeed: 1.8, shotCooldown: 3500, bodyTurnSpeed: 0.06, turretTurnSpeed: 0.07, size: 42, sight: 680 },
     SU85: { hp: 500, frontArmor: 275, sideArmor: 100, damage: 235, pen: 350, maxSpeed: 2.6, maxReverseSpeed: 1.3, shotCooldown: 12000, bodyTurnSpeed: 0.035, turretTurnSpeed: 0.04, size: 55, sight: 630 },
-    Jagdpanther: { hp: 500, frontArmor: 350, sideArmor: 50, damage: 200, pen: 350, maxSpeed: 2.4, maxReverseSpeed: 1.2, shotCooldown: 10000, bodyTurnSpeed: 0.035, turretTurnSpeed: 0.04, size: 58, sight: 630 },
+    Jagdpanther: { hp: 500, frontArmor: 350, sideArmor: 50, damage: 200, pen: 250, maxSpeed: 2.4, maxReverseSpeed: 1.2, shotCooldown: 10000, bodyTurnSpeed: 0.035, turretTurnSpeed: 0.04, size: 58, sight: 630 },
     Jackson: { hp: 450, frontArmor: 200, sideArmor: 50, damage: 200, pen: 350, maxSpeed: 2.7, maxReverseSpeed: 1.35, shotCooldown: 10000, bodyTurnSpeed: 0.035, turretTurnSpeed: 0.045, size: 54, sight: 650 },
     KingTiger: { hp: 1500, frontArmor: 800, sideArmor: 500, damage: 200, pen: 350, maxSpeed: 1.0, maxReverseSpeed: 0.55, shotCooldown: 11000, bodyTurnSpeed: 0.012, turretTurnSpeed: 0.018, size: 72, sight: 525 }
 };
@@ -2546,7 +2547,7 @@ const tank = {
     x: 200, y: MAP_HEIGHT / 2, bodyAngle: 0, turretAngle: 0, speed: 0,
     maxSpeed: 2.2, maxReverseSpeed: 1.2, size: 55, bullets: [], lastShotTime: 0,
     shotCooldown: 10000, bodyTurnSpeed: 0.02, turretTurnSpeed: 0.025, type: 'IS2',
-    hp: 1000, maxHp: 1000, frontArmor: 400, sideArmor: 250, damage: 100, pen: 300, sight: 350,
+    hp: 1000, maxHp: 1000, frontArmor: 400, sideArmor: 250, damage: 100, pen: 300, sight: 450,
     isDead: false, deathAnimTimer: 0,
     skillState: 'ready', skillTimeLeft: 0, skillCdLeft: 0, skillDuration: 0, skillMaxCd: 0,
     panzerRepairCountdown: 0, su85Sharpshooter: false, bt5Phase: 'none', bt5PhaseTimer: 0, bt5TrackAlpha: 1
@@ -9695,7 +9696,7 @@ function advanceTrackAnimation(t) {
     while (turn > Math.PI) turn -= Math.PI * 2;
     while (turn < -Math.PI) turn += Math.PI * 2;
     state.angle = t.bodyAngle || 0;
-    const speed = Number.isFinite(t.speed) ? t.speed : 0;
+    const speed = Number.isFinite(t._scriptTrackSpeed) ? t._scriptTrackSpeed : (Number.isFinite(t.speed) ? t.speed : 0);
     const rolling = speed * 1.15;
     const steering = turn * Math.max(5, (t.size || 30) * 0.42);
     state.upper = (state.upper + rolling - steering) % 8;
@@ -12353,6 +12354,7 @@ $('cpChap7').addEventListener('click', () => startChapter(7));
 $('cpChap8').addEventListener('click', () => startChapter(8));
 $('cpChap9').addEventListener('click', () => startChapter(9));
 $('cpChap10').addEventListener('click', () => startChapter(10));
+$('cpChap11').addEventListener('click', () => startChapter(11));
 $('cpChap1').addEventListener('click', () => startChapter(1));
 {
     const cards = [...document.querySelectorAll('#cpChapterSelect .cp-chap')], row = cards[0].parentNode;
@@ -12367,7 +12369,8 @@ $('cpChap1').addEventListener('click', () => startChapter(1));
         '一次看似單純的偵察任務。通往德軍舊補給據點的雪路格外安靜，而遠方的森林裡，有東西正在注視著車隊。',
         '奪下重要的道路交會點。掩護蘇軍步兵佔領據點，頂住德軍一波波反撲，佔領完成前不得撤離。',
         '217號擔任前鋒沿公路西進。突破林間伏擊與村口防線，為後續部隊打開通路。',
-        '抵達柏林。德軍逐街頑抗，217號必須突破街壘、守住路口，一路攻向廣場。'
+        '抵達柏林。德軍逐街頑抗，217號必須突破街壘、守住路口，一路攻向廣場。',
+        '雪林中的那道身影再次出現。217號與豹式的最後一戰，在柏林的街道上展開。'
     ];
     const warn = document.createElement('div'), desc = document.createElement('div');
     warn.id = 'chapWarn'; warn.textContent = '警告：本章節為劇情關'; desc.id = 'chapDesc'; row.append(warn, desc);
@@ -12403,7 +12406,8 @@ const STORY = {
     7: '<div class="cps-h">第七章<br>幽靈</div><div class="cps-meta">時間：1945年2月上旬　上午 07:40</div><div class="cps-meta">地點：第三近衛坦克營・指揮帳篷</div><p>短暫的休整結束了。<br>戰線持續向西移動，<br>第三近衛坦克營也接到了新的任務。</p><p>清晨的偵察回報指出，<br>前方有一處德軍曾經使用的補給據點。</p><p>那裡看似早已人去樓空，<br>但通往據點的道路，<br>仍是後續部隊必須經過的地方。</p><p>天色剛亮，<br>營部軍官已在地圖前召集幾名車長，<br>討論接下來的行動。</p>',
     8: '<div class="cps-h">第八章<br>堅守陣地</div><div class="cps-meta">時間：1945年2月中旬</div><div class="cps-meta">地點：第三近衛坦克營・指揮帳篷</div><p>林中那輛豹式的身影，<br>仍未從車組的記憶裡散去。</p><p>然而戰線不會停下腳步。</p><p>偵察部隊傳回消息：<br>西進路線上的一處道路交會點，<br>仍掌握在德軍手中。</p><p>只要拿下那裡，<br>後續部隊與補給便能繼續向前；<br>德軍也絕不會輕易放手。</p>',
     9: '<div class="cps-h">第九章<br>向西推進</div><div class="cps-meta">時間：1945年3月</div><div class="cps-meta">地點：道路交會點以西</div><p>紅旗在交會點升起之後，<br>通往西方的道路打開了。</p><p>積雪開始鬆軟，<br>冬天正一點一點退去。</p><p>然而每向西一步，<br>德軍的抵抗便更加固執。</p><p>這一次，<br>217號被指派為全隊的前鋒。</p>',
-    10: '<div class="cps-h">第十章<br>到達柏林</div><div class="cps-meta">時間：1945年4月下旬</div><div class="cps-meta">地點：柏林・市區外圍</div><p>冬天過去了。<br>道路上的積雪早已融盡。</p><p>一路向西的部隊，<br>終於看見了柏林的屋頂。</p><p>迎接他們的，<br>是殘破的街道、堵塞的路口，<br>以及仍在頑強抵抗的德軍。</p><p>217號駛入市區，<br>奉命向前方的廣場推進。</p>'
+    10: '<div class="cps-h">第十章<br>到達柏林</div><div class="cps-meta">時間：1945年4月下旬</div><div class="cps-meta">地點：柏林・市區外圍</div><p>冬天過去了。<br>道路上的積雪早已融盡。</p><p>一路向西的部隊，<br>終於看見了柏林的屋頂。</p><p>迎接他們的，<br>是殘破的街道、堵塞的路口，<br>以及仍在頑強抵抗的德軍。</p><p>217號駛入市區，<br>奉命向前方的廣場推進。</p>',
+    11: '<div class="cps-h">第十一章<br>宿命對決</div><div class="cps-meta">時間：1945年4月下旬・清晨</div><div class="cps-meta">地點：柏林市區</div><p>廣場上的一夜過去了。</p><p>部隊繼續朝市中心推進，<br>德米特里的 T-34-85<br>與217號再次並肩上路。</p><p>從雪林邊緣的那一炮開始，<br>那輛豹式的身影<br>就一直留在車組心裡。</p><p>而今天，<br>它沒有打算再次離開。</p>'
 };
 function startChapter(ch) {
     cleanup(true);
@@ -12517,7 +12521,7 @@ function setupWorld() {
     setMapSize(CP.ch === 4 ? 7600 : CP.ch === 3 ? 6000 : CP.ch === 2 ? 3600 : 3000, CP.ch === 3 ? 6000 : CP.ch === 2 ? 6000 : 3000);
     if (CP.ch === 4) setMapSize(7600, 5200);
     if (CP.ch >= 5) setMapSize(7600, 5200);
-    if (CP.ch === 10) chosenMap = 'city';
+    if (CP.ch >= 10) chosenMap = 'city';
     CP.fire10 = null; CP.park9 = CP.park10 = null;
     sandbags = []; sandbagRubble = []; infantrySquads = []; infantryCorpses = [];
     hideAllMenus(); defeatMenuContainer.style.display = 'none';
@@ -12529,7 +12533,7 @@ function setupWorld() {
     // ---- 地面：沿用「霜雪市集」的雪地，再換成自己的路與佈景
     buildings = []; generateSnowMap();
     buildings = []; snowPlazas = []; snowDecals = [];
-    if (CP.ch === 10) buildWorld10(); else if (CP.ch === 9) buildWorld9(); else if (CP.ch === 8) buildWorld8(); else if (CP.ch === 7) buildWorld7(); else if (CP.ch === 5) buildWorld5(); else if (CP.ch === 4 || CP.ch === 6) buildWorld4(); else if (CP.ch === 2) buildWorld2(); else if (CP.ch === 3) buildWorld3(); else {
+    if (CP.ch === 11) buildWorld11(); else if (CP.ch === 10) buildWorld10(); else if (CP.ch === 9) buildWorld9(); else if (CP.ch === 8) buildWorld8(); else if (CP.ch === 7) buildWorld7(); else if (CP.ch === 5) buildWorld5(); else if (CP.ch === 4 || CP.ch === 6) buildWorld4(); else if (CP.ch === 2) buildWorld2(); else if (CP.ch === 3) buildWorld3(); else {
     snowRoads = [{ w: 92, pts: [{ x: -100, y: 1500 }, { x: 500, y: 1500 }, { x: 1000, y: 1500 }, { x: 1700, y: 1500 }, { x: 2300, y: 1500 }, { x: 2300, y: 1000 }, { x: 2300, y: 500 }, { x: 2300, y: -100 }] }];
     sandbags = []; sandbagRubble = [];
     const B = (x, y, w, h, kind, extra) => { const o = Object.assign({ x, y, w, h, cpKind: kind }, extra || {}); buildings.push(o); return o; };
@@ -12574,6 +12578,7 @@ function setupWorld() {
     tank.type = 'IS2'; initPlayerTankState();
     if (CP.ch >= 2) { tank.x = TANK2.x; tank.y = TANK2.y; tank.bodyAngle = tank.turretAngle = -Math.PI / 2; } else { tank.x = TANK_POS.x; tank.y = TANK_POS.y; tank.bodyAngle = 0; tank.turretAngle = 0; }
     if (CP.ch === 9 || CP.ch === 10) { const q = routePos(CP.route9, 750); tank.x = q.x; tank.y = q.y; tank.bodyAngle = tank.turretAngle = routeAng(CP.route9, 750); }
+    if (CP.ch === 11) { tank.x = 4620; tank.y = 2600; tank.bodyAngle = tank.turretAngle = Math.PI; }
     if (CP.ch === 8) { tank.x = HQ7.x + 340; tank.y = HQ7.y - 60; tank.bodyAngle = tank.turretAngle = -0.4; }
     if (CP.ch === 7) { tank.x = HQ7.x + 340; tank.y = HQ7.y - 60; tank.bodyAngle = tank.turretAngle = -0.4; }
     if (CP.ch === 6) { tank.x = PARK4.x; tank.y = PARK4.y; tank.bodyAngle = tank.turretAngle = 0; }
@@ -12582,7 +12587,7 @@ function setupWorld() {
     tank.hp = tank.maxHp;
 
     // ---- 人物
-    if (CP.ch === 9 || CP.ch === 10) makePeople9(); else if (CP.ch === 8) makePeople8(); else if (CP.ch === 7) makePeople7(); else if (CP.ch === 6) makePeople6(); else if (CP.ch === 5) makePeople5(); else if (CP.ch === 4) makePeople4(); else if (CP.ch === 2) makePeople2(); else if (CP.ch === 3) makePeople3(); else {
+    if (CP.ch === 11) makePeople11(); else if (CP.ch === 9 || CP.ch === 10) makePeople9(); else if (CP.ch === 8) makePeople8(); else if (CP.ch === 7) makePeople7(); else if (CP.ch === 6) makePeople6(); else if (CP.ch === 5) makePeople5(); else if (CP.ch === 4) makePeople4(); else if (CP.ch === 2) makePeople2(); else if (CP.ch === 3) makePeople3(); else {
     CP.hero = mkPerson({ role: 'hero', x: SPAWN.x, y: SPAWN.y, style: STYLE.hero });
     CP.crew = [
         mkPerson({ role: 'driver', key: 'driver', x: 1240, y: 1360, ang: 0.6, label: '伊凡', style: STYLE.driver, done: false }),
@@ -12642,6 +12647,7 @@ function finishIntro() {
     if (CP.ch === 8) return finishIntro8();
     if (CP.ch === 9) return finishIntro9();
     if (CP.ch === 10) return finishIntro10();
+    if (CP.ch === 11) return finishIntro11();
     CP.busy = false; CP.canMove = true;
     leftContainer.style.visibility = 'visible'; initFixedJoystickPositions();
     $('cpMove').style.display = 'block';
@@ -12848,7 +12854,7 @@ function preFrame() {
         }
         updateBoarding(dt);
     }
-    if (CP.ch === 9 || CP.ch === 10) pre9(dt, dS, now); else if (CP.ch === 8) pre8(dt, dS, now); else if (CP.ch === 7) pre7(dt, dS); else if (CP.ch === 6) pre6(dt, dS, now); else if (CP.ch === 5) pre5(dt, dS, now); else if (CP.ch === 4) pre4(dt, dS, now); else if (CP.ch === 2) pre2(dt, dS, now); else if (CP.ch === 3) pre3(dt, dS, now);
+    if (CP.ch === 11) pre11(dt, dS, now); else if (CP.ch === 9 || CP.ch === 10) pre9(dt, dS, now); else if (CP.ch === 8) pre8(dt, dS, now); else if (CP.ch === 7) pre7(dt, dS); else if (CP.ch === 6) pre6(dt, dS, now); else if (CP.ch === 5) pre5(dt, dS, now); else if (CP.ch === 4) pre4(dt, dS, now); else if (CP.ch === 2) pre2(dt, dS, now); else if (CP.ch === 3) pre3(dt, dS, now);
     updateCannons(now);
 }
 CP.boardSpot = function (c) {
@@ -12876,6 +12882,7 @@ function postFrame() {
     if (CP.ch === 5) post5();
     if (CP.ch === 8) post8();
     if (CP.ch === 9 || CP.ch === 10) post9();
+    if (CP.ch === 11) post11();
     if (isSpectatorMode) return;
     if (CP.invuln) tank.hp = tank.maxHp;   // 訓練：車體不會被毀
     if (CP.skillInfinite && tank.skillState === 'active') { tank.skillDuration = 1e9; tank.skillTimeLeft = 1e9; }
@@ -13065,6 +13072,7 @@ function drawTop() {
     if (CP.ch === 8) drawTop8();
     if (CP.ch === 9) drawTop9();
     if (CP.ch === 10) drawTop10();
+    if (CP.ch === 11) drawTop11();
     if (isSpectatorMode) {
         renderSpecificTank(tank, false, false);
         // 艙蓋打開（深色圓）
@@ -13337,6 +13345,7 @@ function retryBattle() {
     if (CP.ch === 5) return retry5();
     if (CP.ch === 8) return retry8();
     if (CP.ch === 9 || CP.ch === 10) return retry9();
+    if (CP.ch === 11) return retry11();
     clearTimers(); $('cpDefeat').style.display = 'none'; defeatMenuContainer.style.display = 'none'; try { document.getElementById('respawnPanel').style.display = 'none'; } catch (e) {}
     wrecks = []; enemyBullets = []; allyBullets = []; tank.bullets = []; smokeParticles = []; impactFx = []; muzzleFlashes = []; hitEffects = []; sparks = []; grayFlashAlpha = 0; redFlashAlpha = 0; screenShakeIntensity = 0;
     initPlayerTankState(); tank.x = ARR.x; tank.y = ARR.y; tank.bodyAngle = tank.turretAngle = -2.2; tank.isDead = false; tank.deathAnimTimer = 0; tank.hp = tank.maxHp; isSpectatorMode = false;
@@ -13596,7 +13605,7 @@ function routeAng(r, s) { const a = routePos(r, s - 12), b = routePos(r, s + 12)
 
 // ---------------------------------------------------------------- Panther Ausf. G 建模（俯視，車頭朝 +x；依提供的三視圖與冬季迷彩圖）
 // 之後要改成可戰鬥的敵方單位時，這個函式就是車體貼圖，可直接搬進 renderSpecificTankRaw。
-function drawPanther(c, x, y, ang, snow) {
+function drawPanther(c, x, y, ang, snow, tur) {
     const sn = snow === undefined ? 1 : snow, rr = i => { const v = Math.sin(i * 12.9898 + 4.1) * 43758.5453; return v - Math.floor(v); };
     const SAND = '#bdab6e', SAND_D = '#a69558', GREEN = '#627049', BROWN = '#7b573a', DARK = '#21231d';
     c.save(); c.translate(x, y);
@@ -13639,8 +13648,12 @@ function drawPanther(c, x, y, ang, snow) {
         c.fillStyle = '#191914'; c.fillRect(-59, s * 15 - 2.4, 8, 4.8);   // 排氣管
     }
     c.restore();
+    // 積雪與冬季水洗白：細碎、不成團
+    c.fillStyle = `rgba(247,250,253,${0.72 * sn})`;
+    for (const [px, py, rx, ry] of [[-16, -3, 5, 2.4], [6, 6, 4, 2.2], [-40, -12, 5, 2.4], [-32, 13, 4.5, 2], [40, -6, 4, 2], [12, -12, 3.5, 1.8], [-45, 4, 3.5, 1.8], [30, 10, 4, 2]]) { c.beginPath(); c.ellipse(px, py, rx, ry, rr(px + py) * 2, 0, 6.283); c.fill(); }
+    c.strokeStyle = `rgba(247,250,253,${0.5 * sn})`; c.lineWidth = 1.6; for (let k = 0; k < 5; k++) { const px = -47 + k * 11, py = (rr(k + 20) - 0.5) * 30; c.beginPath(); c.moveTo(px, py); c.lineTo(px + 9, py + 5 * (rr(k) - 0.5)); c.stroke(); }
     // 砲塔：直接依使用者提供的砲塔俯視圖。u、v 是原圖（2 倍尺寸）座標，車頭朝左；X()/Y() 轉成車上的座標（車頭朝 +x）
-    c.save(); c.translate(-2, 0);   // 置中炮塔：砲塔本體中心放在車體正中央
+    c.save(); c.translate(-2, 0); if (tur !== undefined) c.rotate(tur - ang);   // 置中炮塔：砲塔本體中心放在車體正中央
     const K = 0.096, X = u => (1250 - u) * K, Y = v => (v - 255) * K;
     const poly = (pts) => { c.beginPath(); pts.forEach((p, i) => (i ? c.lineTo(X(p[0]), Y(p[1])) : c.moveTo(X(p[0]), Y(p[1])))); c.closePath(); };
     const circ = (u, v, r) => { c.beginPath(); c.arc(X(u), Y(v), r * K, 0, 6.283); };
@@ -13680,12 +13693,8 @@ function drawPanther(c, x, y, ang, snow) {
     c.fillStyle = '#6d6541'; c.fillRect(X(135), by0 - 1.3, X(95) - X(135), 6.8); c.strokeStyle = '#17140c'; c.lineWidth = 1; c.strokeRect(X(135), by0 - 1.3, X(95) - X(135), 6.8);
     c.fillStyle = '#3a3626'; c.beginPath(); c.moveTo(X(95), Y(252)); c.lineTo(X(60), Y(252)); c.lineTo(X(55), Y(262)); c.lineTo(X(60), Y(262)); c.lineTo(X(95), Y(264)); c.closePath(); c.fill();
     c.fillStyle = '#4b4531'; c.beginPath(); c.moveTo(X(60), Y(238)); c.quadraticCurveTo(X(12), Y(236), X(6), Y(260)); c.quadraticCurveTo(X(12), Y(284), X(60), Y(282)); c.closePath(); c.fill(); c.strokeStyle = '#17140c'; c.lineWidth = 1.1; c.stroke();
+    c.fillStyle = `rgba(247,250,253,${0.75 * sn})`; for (let k = 0; k < 3; k++) c.fillRect(50 + k * 14 + rr(k) * 3, -2.5, 6 + rr(k + 2) * 4, 1.6);
     c.restore();
-    // 積雪與冬季水洗白：細碎、不成團
-    c.fillStyle = `rgba(247,250,253,${0.72 * sn})`;
-    for (const [px, py, rx, ry] of [[-16, -3, 5, 2.4], [6, 6, 4, 2.2], [-40, -12, 5, 2.4], [-32, 13, 4.5, 2], [40, -6, 4, 2], [12, -12, 3.5, 1.8], [-45, 4, 3.5, 1.8], [30, 10, 4, 2]]) { c.beginPath(); c.ellipse(px, py, rx, ry, rr(px + py) * 2, 0, 6.283); c.fill(); }
-    c.strokeStyle = `rgba(247,250,253,${0.5 * sn})`; c.lineWidth = 1.6; for (let k = 0; k < 5; k++) { const px = -47 + k * 11, py = (rr(k + 20) - 0.5) * 30; c.beginPath(); c.moveTo(px, py); c.lineTo(px + 9, py + 5 * (rr(k) - 0.5)); c.stroke(); }
-    c.fillStyle = `rgba(247,250,253,${0.75 * sn})`; for (let k = 0; k < 3; k++) c.fillRect(48 + k * 14 + rr(k) * 3, -2.5, 6 + rr(k + 2) * 4, 1.6);
     c.restore();
 }
 
@@ -15283,6 +15292,263 @@ function drawTop10() {
 // 城市地圖：額外畫出本章的街道鋪面
 { const _cd = drawCityDecal; drawCityDecal = function (d) { return d.type === 'tile10' ? drawTile10(d) : _cd(d); }; }
 
+// ================================================================ 第十一章：宿命對決
+// 第十一章宿命對決戰鬥音樂：把 GitHub Raw 音樂網址貼在 URL，名稱可自行修改
+const DUEL_MUSIC_NAME = '宿命對決戰鬥音樂';
+const DUEL_MUSIC_URL = 'https://liangzhenglai940-dot.github.io/Tank-game-2/soviet-march.mp3';
+// 劇情專用豹式（不加入 TANK_TEMPLATES，所以不會出現在其他模式與圖鑑）
+const PANTHER11 = { hp: 900, campaignHp: 1200, frontArmor: 350, sideArmor: 50, damage: 150, pen: 275, shotCooldown: 7500, maxSpeed: 2.7, maxReverseSpeed: 1, turretTurnSpeed: 0.03, bodyTurnSpeed: 0.04, sight: 550, skillCd: 25000, skillTime: 10000, skillBoost: 1.1 };
+const AMBUSH11 = { x: 3320, y: 2270 };
+let duelAudio = null, duelPrimeToken = 0, duelMusicWatchdog = null, duelPlayErrorShown = false;
+function duelAudio11() {
+    if (!duelAudio) {
+        duelAudio = new Audio();
+        duelAudio.loop = true; duelAudio.preload = 'auto';
+        duelAudio.addEventListener('ended', () => {
+            // 部分 iOS / GitHub Pages 串流會忽略 loop，結束後手動接續
+            if (CP.duelOn && DUEL_MUSIC_URL.startsWith('http')) {
+                try { duelAudio.currentTime = 0; const p = duelAudio.play(); if (p) p.catch(() => {}); } catch (_) {}
+            }
+        });
+        duelAudio.addEventListener('error', () => {
+            if (CP.duelOn) showAudioToast('🔇 ' + DUEL_MUSIC_NAME + ' 載入失敗，請檢查 GitHub Raw 連結');
+        });
+    }
+    if (duelAudio.src !== DUEL_MUSIC_URL && DUEL_MUSIC_URL.startsWith('http')) duelAudio.src = DUEL_MUSIC_URL;
+    return duelAudio;
+}
+function primeDuelMusic() {   // 趁點章節按鈕時解鎖播放權限（iPhone／iPad 需要）
+    if (!DUEL_MUSIC_URL.startsWith('http')) return;
+    const token = ++duelPrimeToken, a = duelAudio11(); a.muted = true;
+    const p = a.play();
+    if (p) p.then(() => {
+        // 若正式戰鬥已開始，舊的預解鎖 Promise 不得暫停正式音樂
+        if (token === duelPrimeToken && !CP.duelOn) { a.pause(); try { a.currentTime = 0; } catch (_) {} }
+        a.muted = false;
+    }).catch(() => { if (token === duelPrimeToken) a.muted = false; });
+}
+function startDuelMusicWatchdog() {
+    if (duelMusicWatchdog) clearInterval(duelMusicWatchdog);
+    duelMusicWatchdog = setInterval(() => {
+        if (!CP.duelOn || document.hidden || !duelAudio) return;
+        if (duelAudio.paused || duelAudio.ended) {
+            try { if (duelAudio.ended) duelAudio.currentTime = 0; } catch (_) {}
+            const retry = duelAudio.play();
+            if (retry) retry.catch(() => {
+                if (!duelPlayErrorShown && CP.duelOn) {
+                    duelPlayErrorShown = true;
+                    showAudioToast('🔇 戰鬥音樂暫時無法續播，請確認網路連線');
+                }
+            });
+        }
+    }, 900);
+}
+function playDuelMusic() {
+    stopBattleMusic(); CP.music5 = null; CP.duelOn = true; ++duelPrimeToken;
+    duelPlayErrorShown = false;
+    if (!DUEL_MUSIC_URL.startsWith('http')) { showAudioToast('請先填寫第十一章戰鬥音樂的 GitHub Raw 連結'); return; }
+    const a = duelAudio11(); a.muted = false; a.loop = true; a.volume = musicVolume;
+    try { a.currentTime = 0; } catch (_) {}
+    startDuelMusicWatchdog();
+    const p = a.play(); if (p) p.catch(e => showAudioToast('🔇 ' + DUEL_MUSIC_NAME + ' 播放失敗：' + (e.name || '未知錯誤')));
+}
+function stopDuelMusic() {
+    CP.duelOn = false; ++duelPrimeToken;
+    if (duelMusicWatchdog) { clearInterval(duelMusicWatchdog); duelMusicWatchdog = null; }
+    if (duelAudio) duelAudio.pause();
+}
+function buildWorld11() {
+    buildWorld10();
+    // 清出決戰區（大街兩側的廢墟空地），再放幾棟可供迂迴的樓房
+    buildings = buildings.filter(b => !(b.x < 4750 && b.x + b.w > 2300 && b.y < 3450 && b.y + b.h > 1750));
+    cityDecals = cityDecals.filter(d => !(d.type === 'hedgehog' && d.x > 2300 && d.x < 4750));
+    for (const [x, y, w, h] of [[2520, 1900, 200, 170], [4150, 1930, 220, 180], [2500, 3050, 230, 180], [3560, 3080, 200, 170], [4380, 2950, 190, 170]]) buildings.push({ x, y, w, h, smolder: false });
+    for (let x = 2375; x < 4750; x += 150) for (let y = 1825; y < 3400; y += 150) if (y < 2410 || y > 2790) cityDecals.unshift({ type: 'tile10', x, y, rot: 0, v: 3 });
+    CP.house11 = { x: AMBUSH11.x - 130, y: AMBUSH11.y - 140, w: 260, h: 220, smolder: false }; buildings.push(CP.house11);
+}
+function makePeople11() {
+    makePeople9(); allies = []; CP.t34 = []; CP.sign9 = false;
+    CP.dimaT = mkTankObj('T3485', 3980, 2600, true, Math.PI); CP.dimaDown = false; CP.aim11 = null; CP.aimTank11 = false; CP.panther = null; CP.pAlpha = 0; CP.tw7 = []; CP.shell7 = null; CP.runners = []; CP.duelOn = false;
+    primeDuelMusic();
+}
+function mkPanther11() {
+    const t = mkTankObj('Panzer4', AMBUSH11.x, AMBUSH11.y - 20, false, Math.PI / 2), P = PANTHER11;
+    for (const k of ['frontArmor', 'sideArmor', 'damage', 'pen', 'shotCooldown', 'maxSpeed', 'maxReverseSpeed', 'turretTurnSpeed', 'bodyTurnSpeed', 'sight']) t[k] = P[k];
+    t.hp = t.maxHp = P.campaignHp; t.cpPanther = true; t.cpScripted = true;
+    Object.assign(t, { skillState: 'ready', skillTimeLeft: 0, skillCdLeft: 0, stunTimer: 0, strafeDir: Math.random() < 0.5 ? 1 : -1, strafeTimer: 0 });
+    return t;
+}
+function shot11(from, to, done) {   // 劇情砲彈：看得見的飛行
+    CP.shell7 = { x: from.x, y: from.y, x0: from.x, y0: from.y, tx: to.x, ty: to.y, t: 0, hold: 150, ms: 750, done };
+    playTankFireSound('KingTiger');
+}
+const muzzle11 = (t, a) => ({ x: t.x + Math.cos(a) * 120, y: t.y + Math.sin(a) * 120 });
+function aim11(t, to) { return Math.atan2(to.y - t.y, to.x - t.x); }
+function finishIntro11() {
+    CP.step = 'c11'; CP.busy = true; CP.canMove = false;
+    const { N, fn, inn } = kit5(), say = w => t => L(w, t), H = say('米哈伊爾'), IV = say('伊凡'), NK = say('尼古拉'), AL = say('阿列克謝'), DM = say('德米特里（無線電）');
+    const dm = CP.dimaT;
+    const snap = (f, z) => { CP.camFocus = f; CP.zoomWant = CP.heroZoom * z; spectatorCamera.x = f.x; spectatorCamera.y = f.y; spectatorCamera.zoom = CP.zoomWant; };
+    const cam = (x, y, z, k) => fn(() => setCam3([x, y, CP.heroZoom * z, k || 0.06]));
+    const until = f => ({ a: done => waitUntil(f, done) });
+    const still = () => !CP.tw7.length;
+    runScript([
+        fn(() => { tank.x = 4350; tank.y = 2600; tank.bodyAngle = tank.turretAngle = Math.PI; snap(dm, 0.85); }), inn(2000),
+        fn(() => { move7(dm, 3000, 2600, 13000); move7(tank, 4100, 2600, 13000); }),
+        N('清晨，德米特里的 T-34-85 走在前方，217號隨後跟進。'), DM('217，這一帶安靜得過頭了。'), H('保持距離，注意兩側的房子。'), DM('知道。等打完這一仗，那頓酒可別忘了。'),
+        until(still), { wait: 500 },
+        // ---- 豹式破屋而出
+        cam(AMBUSH11.x - 40, 2420, 0.85, 0.1), { wait: 700 },
+        fn(() => {
+            const b = CP.house11; buildings = buildings.filter(v => v !== b);
+            playExplosionSound(); spawnExplosionFx(AMBUSH11.x, AMBUSH11.y + 40, 70); screenShakeIntensity = 18; rumble();
+            for (let i = 0; i < 6; i++) { const parts = []; for (let k = 0; k < 22; k++) parts.push({ dx: rnd(-34, 34), dy: rnd(-34, 34), s: rnd(3, 9), rot: rnd(0, 6.28), c: ['#6d4d3d', '#8a8274', '#4a423b'][k % 3] }); cityDecals.push({ type: 'rubble', x: AMBUSH11.x + rnd(-110, 110), y: AMBUSH11.y + rnd(-90, 80), r: 40, rot: 0, parts, n: 5 }); }
+            for (let i = 0; i < 40; i++) smokeParticles.push({ x: AMBUSH11.x + rnd(-120, 120), y: AMBUSH11.y + rnd(-90, 100), vx: rnd(-0.8, 0.8), vy: rnd(-0.8, 0.5), size: rnd(14, 30), life: 1, decay: 0.012, alpha: 0.6, color: '140,128,112' });
+            CP.panther = mkPanther11(); CP.pAlpha = 1; move7(CP.panther, AMBUSH11.x + 130, 2395, 1400);
+        }), { wait: 1500 },
+        fn(() => { CP.aim11 = dm; }), { wait: 1500 },
+        { a: done => shot11(muzzle11(CP.panther, CP.panther.turretAngle), dm, () => { playExplosionSound(); spawnExplosionFx(dm.x, dm.y, 55); triggerHitExplosionEffect(dm.x, dm.y, 46); screenShakeIntensity = 16; CP.dimaDown = true; dm.speed = 0; done(); }) },
+        cam(3080, 2520, 1, 0.08), { wait: 900 },
+        DM('中彈了！履帶斷了，引擎熄火！217，我們動不了！'), NK('豹式！從房子裡衝出來的！'), IV('是那一輛……！'),
+        N('豹式的砲塔再次轉動，對準了動彈不得的 T-34-85。準備補上最後一炮。'), H('伊凡，衝過去！擋在他前面！'), IV('抓穩了！'),
+        // ---- IS-2 衝出擋砲
+        fn(() => { CP.aim11 = tank; tank.x = 3180; tank.y = 3020; tank.speed = 0; tank.bodyAngle = tank.turretAngle = -Math.PI / 2; trackMarks = []; setCam3([3230, 2570, CP.heroZoom * 0.85, 0.09]); move7(tank, 3180, 2525, 2400); }), until(still),
+        fn(() => { setCam3([3290, 2480, CP.heroZoom * 1.1, 0.1]); }), { wait: 800 },   // 車身不轉向，直接用側面擋砲
+        { a: done => {
+            const p = CP.panther, a = aim11(p, tank), reach = 44 / Math.max(0.5, Math.abs(Math.cos(a))), hit = { x: tank.x - Math.cos(a) * reach, y: tank.y - Math.sin(a) * reach };   // 命中右側裝甲
+            shot11(muzzle11(p, p.turretAngle), hit, () => {
+                const vx = Math.cos(a) * 8.5, vy = Math.sin(a) * 8.5;
+                triggerRicochetShell(hit.x, hit.y, vx, vy); spawnRicochetFx(hit.x, hit.y, vx, vy, 1, 0); playRicochetSound(); screenShakeIntensity = 14;
+                playDuelMusic(); done();
+            });
+        } }, { wait: 1700 },
+        N('鏘！砲彈擦過 IS-2 的側面裝甲，彈向半空。'), fn(() => { CP.aimTank11 = true; }), AL('跳彈了！跳彈了！'), H('217還撐得住。德米特里，快走！'),
+        // ---- T-34-85 車組棄車
+        fn(() => {
+            setCam3([3060, 2620, CP.heroZoom * 1, 0.07]);
+            for (let i = 0; i < 4; i++) { const r = mkPerson({ role: 'npc11', x: dm.x + 10 - i * 14, y: dm.y + 50, ang: 2.6, style: i ? (i % 2 ? STYLE.soldier1 : STYLE.soldier2) : STYLE.soldier2, label: i ? '' : '德米特里' }); r.go = { x: 2450 + i * 26, y: 2740 + (i % 2) * 40 }; r.delay = i * 350; CP.runners.push(r); CP.people.push(r); }
+            move7(CP.panther, 3520, 2130, 4200); CP.panther.hidden7 = false;
+        }),
+        DM('車組全員棄車！217……這裡交給你了！'), H('快撤。我們斷後。'), DM('給我活著回來！'),
+        { wait: 1200 }, NK('車長，豹式在後撤，它想重新找射界。'), H('跟它做個了斷。全員，戰鬥位置！'),
+        fn(() => { CP.tw7 = []; CP.aim11 = null; CP.aimTank11 = false; giveControl5(); startDuel11(); })
+    ]);
+}
+function startDuel11() {
+    const p = CP.panther; CP.step = 'duel11'; CP.battle = true; CP.invuln = false; CP.defeatShown = false; CP.win = false;
+    CP.runners.forEach(r => { r.hidden = true; });
+    p.cpScripted = false; p.hidden7 = false; p.eliteLast = Date.now(); p.lastSeenX = undefined; p.lastShotTime = Date.now() - p.shotCooldown + 3500; p.currentTarget = null;
+    enemies = [p]; enemyBullets = []; allyBullets = []; tank.hp = tank.maxHp; tank.bullets = [];
+    CP.skill11 = { on: false, t: 12000 }; CP.said = {}; CP.lastT11 = Date.now();
+    setPrompt('擊毀豹式'); CP.objective = null;
+    banter([['尼古拉', '它的正面裝甲打不穿。繞到側面或後面！'], ['米哈伊爾', '我們的正面朝它，找機會迂迴。']]);
+}
+function setSkill11(on) {
+    const p = CP.panther, k = on ? PANTHER11.skillBoost : 1; CP.skill11.on = on; CP.skill11.t = on ? PANTHER11.skillTime : PANTHER11.skillCd;
+    p.maxSpeed = PANTHER11.maxSpeed * k; p.shotCooldown = PANTHER11.shotCooldown / k;
+}
+function retry11() {
+    clearTimers(); hideBanter(); $('cpDefeat').style.display = 'none'; defeatMenuContainer.style.display = 'none'; try { document.getElementById('respawnPanel').style.display = 'none'; } catch (e) {}
+    wrecks = []; enemyBullets = []; allyBullets = []; smokeParticles = []; impactFx = []; muzzleFlashes = []; hitEffects = []; sparks = []; trackMarks = []; bouncingShells = []; grayFlashAlpha = 0; redFlashAlpha = 0; screenShakeIntensity = 0;
+    initPlayerTankState(); tank.x = 3180; tank.y = 2525; tank.isDead = false; tank.deathAnimTimer = 0;
+    CP.panther = mkPanther11(); Object.assign(CP.panther, { x: 3520, y: 2130 }); CP.panther.bodyAngle = CP.panther.turretAngle = aim11(CP.panther, tank); tank.bodyAngle = -Math.PI / 2; tank.turretAngle = aim11(tank, CP.panther);
+    giveControl5(); startDuel11(); playDuelMusic();
+}
+function victory11() {
+    CP.step = 'c11'; CP.battle = false; CP.win = true; CP.invuln = true; hideBanter(); setPrompt(''); enemyBullets = [];
+    const { N, fn, out } = kit5(), say = w => t => L(w, t), H = say('米哈伊爾'), IV = say('伊凡'), NK = say('尼古拉'), AL = say('阿列克謝');
+    later(() => {
+        cutscene5(); const p = CP.panther;
+        runScript([
+            { cam: [p.x, p.y + 60, CP.heroZoom * 1.05, 0.035] }, { wait: 2800 },
+            NK('……目標沒有動靜了。'), IV('我們……贏了？'), AL('贏了！車長，我們真的贏了！'),
+            fn(() => setCam3(['tank', 0, CP.heroZoom * 1.1, 0.04])),
+            H('它是個難纏的對手。'), H('伊凡、尼古拉、阿列克謝，辛苦了。能走到這裡，靠的是我們四個人。'), IV('車長，接下來呢？'), H('去找德米特里。他還欠我們一頓酒。'), AL('這次我可記得清清楚楚！'),
+            { wait: 1500 }, out(3200), fn(() => { stopDuelMusic(); $('cpFade').style.transition = ''; endChapter(); })
+        ]);
+    }, 2200);
+}
+function pre11(dt, dS, now) {
+    stepShell7(dt);
+    const q = CP.panther;
+    if (q && CP.step === 'c11' && CP.aim11 && q.hp > 0) q.turretAngle = turnTo(q.turretAngle, aim11(q, CP.aim11), 0.03 * dS);
+    if (q && CP.step === 'c11' && CP.aimTank11) tank.turretAngle = turnTo(tank.turretAngle, aim11(tank, q), 0.022 * dS);
+    CP.tw7 = CP.tw7.filter(m => {
+        m.k = Math.min(1, m.k + dt / m.ms); const e = m.k * m.k * (3 - 2 * m.k), ox = m.t.x, oy = m.t.y;
+        m.t.x = m.x0 + (m.x - m.x0) * e; m.t.y = m.y0 + (m.y - m.y0) * e;
+        const a = Math.atan2(m.y - m.y0, m.x - m.x0), back = Math.abs(angDiff(m.t.bodyAngle, a)) > 2;   // 目的地在身後就倒車
+        m.t.bodyAngle = turnTo(m.t.bodyAngle, back ? a + Math.PI : a, 0.04 * dS); if (m.t !== CP.panther && !(m.t === tank && CP.aimTank11)) m.t.turretAngle = m.t.bodyAngle;
+        // move7 是劇情插值移動，不會經過一般坦克速度更新；把實際位移換算成履帶動畫速度
+        const vx = m.t.x - ox, vy = m.t.y - oy;
+        const forward = vx * Math.cos(m.t.bodyAngle) + vy * Math.sin(m.t.bodyAngle);
+        m.t._scriptTrackSpeed = dS > 0 ? forward / dS : 0;
+        try { addTrackMark(m.t, ox, oy); } catch (_) {}
+        if (m.k >= 1) delete m.t._scriptTrackSpeed;
+        return m.k < 1;
+    });
+    for (const r of CP.runners) {
+        if (r.hidden) continue; if (r.delay > 0) { r.delay -= dt; r.moving = false; continue; }
+        const dx = r.go.x - r.x, dy = r.go.y - r.y, d = Math.hypot(dx, dy); if (d < 5) { r.hidden = true; continue; }
+        r.x += dx / d * 2.3 * dS; r.y += dy / d * 2.3 * dS; r.ang = Math.atan2(dy, dx); r.moving = true; r.walk += 0.28 * dS;
+    }
+    if (CP.dimaDown && Math.random() < 0.2) { const t = CP.dimaT; smokeParticles.push({ x: t.x + rnd(-20, 20), y: t.y + rnd(-16, 16), vx: 0.3, vy: -0.55, size: rnd(9, 18), life: 1, decay: 0.009, alpha: 0.55, color: '55,55,58' }); }
+    updateBanter(now);
+}
+function post11() {
+    if (CP.duelOn && duelAudio) duelAudio.volume = musicVolume;
+    const p = CP.panther; if (!p) return;
+    if (p.hp <= 0) wrecks = wrecks.filter(w => Math.hypot(w.x - p.x, w.y - p.y) > 60);   // 殘骸改用豹式外觀繪製
+    const d = CP.dimaT, dd = Math.hypot(tank.x - d.x, tank.y - d.y);
+    if (CP.step !== 'duel11' || !CP.battle) return;
+    if (dd < 115 && dd > 0) { tank.x = d.x + (tank.x - d.x) / dd * 115; tank.y = d.y + (tank.y - d.y) / dd * 115; }   // 拋錨的 T-34-85 是障礙物
+    if (tank.isDead) { if (tank.deathAnimTimer >= 90 && !CP.defeatShown) { CP.defeatShown = true; stopDuelMusic(); hideBanter(); defeatMenuContainer.style.display = 'none'; $('cpDefeat').style.display = 'flex'; } return; }
+    if (p.hp <= 0) return victory11();
+    // 技能：每 25 秒冷卻，持續 10 秒，移速、裝填、砲彈速度各 +10%
+    const now = Date.now(), step = Math.min(100, now - CP.lastT11); CP.lastT11 = now;
+    CP.skill11.t -= step;
+    if (CP.skill11.t <= 0) { setSkill11(!CP.skill11.on); if (CP.skill11.on) banter([['尼古拉', '豹式加速了！裝填也變快了，小心！']]); }
+    for (const b of enemyBullets) if (!b.k11) { b.k11 = 1; if (CP.skill11.on) { b.vx *= PANTHER11.skillBoost; b.vy *= PANTHER11.skillBoost; } }
+    setPrompt('擊毀豹式　' + Math.max(0, Math.ceil(p.hp)) + ' / ' + p.maxHp + (CP.skill11.on ? '｜技能發動中' : ''));
+    if (p.hp < p.maxHp * 0.5 && !CP.said.half) { CP.said.half = 1; banter([['阿列克謝', '打中要害了！它撐不了多久！']]); }
+    if (tank.hp < tank.maxHp * 0.4 && !CP.said.low) { CP.said.low = 1; banter([['伊凡', '車長，再挨幾下就不妙了！'], ['米哈伊爾', '穩住。正面對著它。']]); }
+}
+function drawTop11() {
+    const d = CP.dimaT; if (d) renderSpecificTank(d, false, false);
+    const p = CP.panther;
+    if (p && p.hp > 0 && (CP.step === 'duel11' || CP.step === 'c11')) {
+        const bw = 92, bh = 8, bx = p.x - bw / 2, by = p.y - (p.size || 60) * 1.05 - 15;
+        ctx.save();
+        ctx.fillStyle = 'rgba(0,0,0,0.78)'; ctx.fillRect(bx - 3, by - 3, bw + 6, bh + 6);
+        ctx.fillStyle = '#3a1714'; ctx.fillRect(bx, by, bw, bh);
+        ctx.fillStyle = '#d94335'; ctx.fillRect(bx, by, bw * Math.max(0, Math.min(1, p.hp / Math.max(1, p.maxHp))), bh);
+        ctx.strokeStyle = '#e7d6c0'; ctx.lineWidth = 1; ctx.strokeRect(bx, by, bw, bh);
+        ctx.font = 'bold 12px sans-serif'; ctx.textAlign = 'center'; ctx.fillStyle = '#fff';
+        ctx.shadowColor = '#000'; ctx.shadowBlur = 3; ctx.fillText('豹式', p.x, by - 5);
+        ctx.restore();
+    }
+    if (p && p.hp <= 0) { drawPanther(ctx, p.x, p.y, p.bodyAngle, undefined, p.turretAngle); ctx.save(); ctx.fillStyle = 'rgba(10,8,6,0.55)'; ctx.beginPath(); ctx.ellipse(p.x, p.y, 74, 44, p.bodyAngle, 0, 6.283); ctx.fill(); ctx.restore(); if (Math.random() < 0.3) smokeParticles.push({ x: p.x + rnd(-24, 24), y: p.y + rnd(-20, 20), vx: 0.3, vy: -0.6, size: rnd(10, 22), life: 1, decay: 0.009, alpha: 0.6, color: '45,42,40' }); }
+    else if (p && !enemies.includes(p)) drawPanther(ctx, p.x, p.y, p.bodyAngle, undefined, p.turretAngle);
+    drawShell7(ctx);
+}
+// 豹式沿用第三、七章的模型
+{ const _rst = renderSpecificTank; renderSpecificTank = function (t, isEnemy, isAlly) { if (t && t.cpPanther) return drawPanther(ctx, t.x, t.y, t.bodyAngle, undefined, t.turretAngle); return _rst.apply(this, arguments); }; }
+// ---------------------------------------------------------------- 豹式：精英走位（僅第十一章），開砲後留破綻
+const ELITE11 = { pref: 380, dodge: 0.35, openMs: 3500, openTurn: 0.6, guardStrafe: 0.45, openStrafe: 0.7 };
+{
+    const _uai = updateAiTank;
+    updateAiTank = function (e) {
+        if (!(e && e.cpPanther && !e.cpScripted && CP.active && CP.ch === 11 && CP.battle)) return _uai.apply(this, arguments);
+        // 閃避率：每發砲彈只決定一次（0 = 嘗試閃避，1 = 不閃）
+        for (const b of tank.bullets) if (b.eliteRoll === undefined) b.eliteRoll = Math.random() < ELITE11.dodge ? 0 : 1;
+        // 平時車首斜對玩家守住正面；剛開完砲的幾秒內橫移換位、轉向較慢，露出側面破綻
+        const open = Date.now() - e.lastShotTime < ELITE11.openMs;
+        e.bodyTurnSpeed = PANTHER11.bodyTurnSpeed * (open ? ELITE11.openTurn : 1);
+        ELITE_TACTIC.Panther11 = { pref: ELITE11.pref, strafe: open ? ELITE11.openStrafe : ELITE11.guardStrafe, heavy: !open };
+        const type = e.type; e.type = 'Panther11';   // 暫用專屬代號，避免觸發四號戰車的技能
+        try { updateEliteTank(e); } finally { e.type = type; }
+    };
+}
+
 (function installHooks() {
     const _dp = drawPerson;
     drawPerson = function (p, t) {
@@ -15331,7 +15597,7 @@ function drawTop10() {
 function cleanup(silent) {
     clearTimers(); clearTimeout(promptTimer); clearInterval(D.timer);
     const wasActive = CP.active;
-    actBtn6.style.display = 'none'; if (document.getElementById('cpCap8')) bar8(false);
+    actBtn6.style.display = 'none'; stopDuelMusic(); if (document.getElementById('cpCap8')) bar8(false);
     sandbags = []; sandbagRubble = []; infantrySquads = []; infantryCorpses = [];
     if (CP.music5) endCh5Music(); CP.dusk = false; CP.arrive5 = null; CP.banter = []; CP.banterOn = false; $('cpDialog').style.pointerEvents = '';
     CP.active = false; CP.step = 'idle'; CP.busy = false; CP.canMove = false; CP.boarding = null; CP.hatchOpen = {}; CP.objective = null; CP.camFocus = null;
