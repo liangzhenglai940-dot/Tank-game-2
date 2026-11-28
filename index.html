@@ -15319,13 +15319,19 @@ function duelAudio11() {
 }
 function primeDuelMusic() {   // 趁點章節按鈕時解鎖播放權限（iPhone／iPad 需要）
     if (!DUEL_MUSIC_URL.startsWith('http')) return;
-    const token = ++duelPrimeToken, a = duelAudio11(); a.muted = true;
+    const token = ++duelPrimeToken, a = duelAudio11();
+    // iOS 對延遲播放較嚴格：先在章節按鈕的操作期間啟動靜音播放，
+    // 不要立刻 pause，否則稍後劇情切入決戰時可能失去播放解鎖狀態。
+    a.muted = true; a.volume = 0;
     const p = a.play();
     if (p) p.then(() => {
-        // 若正式戰鬥已開始，舊的預解鎖 Promise 不得暫停正式音樂
-        if (token === duelPrimeToken && !CP.duelOn) { a.pause(); try { a.currentTime = 0; } catch (_) {} }
-        a.muted = false;
-    }).catch(() => { if (token === duelPrimeToken) a.muted = false; });
+        if (token === duelPrimeToken && !CP.duelOn) {
+            a.muted = true; a.volume = 0;
+            // 保持靜音播放，正式決戰時再解除靜音並從頭播放。
+        } else {
+            a.muted = false; a.volume = musicVolume;
+        }
+    }).catch(() => { if (token === duelPrimeToken && !CP.duelOn) { a.muted = true; a.volume = 0; } });
 }
 function startDuelMusicWatchdog() {
     if (duelMusicWatchdog) clearInterval(duelMusicWatchdog);
@@ -15355,7 +15361,7 @@ function playDuelMusic() {
 function stopDuelMusic() {
     CP.duelOn = false; ++duelPrimeToken;
     if (duelMusicWatchdog) { clearInterval(duelMusicWatchdog); duelMusicWatchdog = null; }
-    if (duelAudio) duelAudio.pause();
+    if (duelAudio) { duelAudio.pause(); duelAudio.muted = false; duelAudio.volume = musicVolume; }
 }
 function buildWorld11() {
     buildWorld10();
