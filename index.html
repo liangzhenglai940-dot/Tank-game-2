@@ -1060,6 +1060,19 @@
 .stamp-ring { position: absolute; inset: 3%; border: 3px solid rgba(224,36,28,.75); border-radius: 50%; pointer-events: none; animation: stampRing .55s ease-out both; }
 @keyframes stampRing { to { transform: scale(1.28); opacity: 0; } }
 #cpStamp12 { width: 100%; height: 100%; transform: rotate(-12deg); }
+#pantherReward { position: fixed; inset: 0; z-index: 100000; background: #000; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 1vh; cursor: pointer; touch-action: manipulation; animation: prIn .4s ease both; }
+.pr-stage { position: relative; width: min(66vh, 86vw); aspect-ratio: 1.15; flex: 0 0 auto; }
+.pr-orb { position: absolute; inset: 0; border-radius: 50%; background: radial-gradient(ellipse, #7a5518 0%, #5b3c13 62%, #52370f 100%); box-shadow: 0 0 40px 14px rgba(255,190,60,.45), 0 0 100px 40px rgba(210,140,30,.28); animation: prPulse 2.4s ease-in-out infinite; }
+.pr-rays { position: absolute; inset: -16%; border-radius: 50%; background: repeating-conic-gradient(rgba(255,200,80,.32) 0deg 6deg, transparent 6deg 20deg); -webkit-mask: radial-gradient(closest-side, #000 55%, transparent 100%); mask: radial-gradient(closest-side, #000 55%, transparent 100%); animation: prSpin 22s linear infinite; }
+.pr-halo { position: absolute; inset: 0; border-radius: 50%; border: 3px solid rgba(255,205,90,.7); box-shadow: 0 0 18px rgba(255,190,60,.7); animation: prHalo 3s ease-out infinite; }
+.pr-halo:nth-child(2) { animation-delay: 1s; } .pr-halo:nth-child(3) { animation-delay: 2s; }
+.pr-stage canvas { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain; filter: drop-shadow(0 10px 12px rgba(0,0,0,.6)); animation: prPop .7s cubic-bezier(.2,1.5,.4,1) both; }
+.pr-text { position: relative; color: #fff; font-size: clamp(28px, 8vh, 56px); letter-spacing: 4px; margin-top: 2vh; }
+.pr-name { position: relative; color: #ffd56a; font-size: clamp(15px, 4vh, 22px); letter-spacing: 3px; }
+.pr-tip { position: relative; color: #8c8c8c; font-size: 13px; }
+@keyframes prIn { from { opacity: 0; } } @keyframes prPulse { 50% { box-shadow: 0 0 60px 22px rgba(255,200,70,.62), 0 0 140px 60px rgba(220,150,30,.34); } }
+@keyframes prSpin { to { transform: rotate(360deg); } } @keyframes prHalo { 0% { transform: scale(.98); opacity: .9; } 100% { transform: scale(1.35); opacity: 0; } }
+@keyframes prPop { from { transform: scale(.3); opacity: 0; } }
     </style>
 </head>
 <body>
@@ -1172,6 +1185,7 @@
                         <div class="enemy-config-panel">
                             <div class="enemy-input-item"><label>38T</label><input type="number" id="allyCount_Panzer38T" value="2" min="0" max="100"></div>
                             <div class="enemy-input-item"><label>四號坦克</label><input type="number" id="allyCount_Panzer4" value="2" min="0" max="100"></div>
+                            <div class="enemy-input-item" style="display:none"><label>豹式</label><input type="number" id="allyCount_Panther" value="0" min="0" max="100"></div>
                             <div class="enemy-input-item"><label>獵豹</label><input type="number" id="allyCount_Jagdpanther" value="1" min="0" max="100"></div>
                             <div class="enemy-input-item"><label>虎王</label><input type="number" id="allyCount_KingTiger" value="0" min="0" max="100"></div>
                         </div>
@@ -1248,6 +1262,7 @@
                         <div class="enemy-config-panel">
                             <div class="enemy-input-item"><label>38T</label><input type="number" id="enemyCount_Panzer38T" value="2" min="0" max="100"></div>
                             <div class="enemy-input-item"><label>四號坦克</label><input type="number" id="enemyCount_Panzer4" value="2" min="0" max="100"></div>
+                            <div class="enemy-input-item" style="display:none"><label>豹式</label><input type="number" id="enemyCount_Panther" value="0" min="0" max="100"></div>
                             <div class="enemy-input-item"><label>獵豹</label><input type="number" id="enemyCount_Jagdpanther" value="1" min="0" max="100"></div>
                             <div class="enemy-input-item"><label>虎王</label><input type="number" id="enemyCount_KingTiger" value="0" min="0" max="100"></div>
                         </div>
@@ -1397,7 +1412,12 @@
                     </div>
                     <div class="tank-desc">【野戰維修】<br>原地停止5秒進行維修，結束後恢復35%血量。<br>CD：50秒</div>
                 </div>
-                                                <div class="tank-card" id="selectJagdpanther">
+                                                <div class="tank-card" id="selectPanther" data-locked="1" style="display:none">
+                    <div class="tank-name">豹式</div>
+                    <div class="tank-icon"></div>
+                    <div class="tank-desc">【戰術突擊】<br>開啟10秒，移動速度、裝填速度、砲彈速度各提升10%。<br>CD：25秒</div>
+                </div>
+                <div class="tank-card" id="selectJagdpanther">
                     <div class="tank-name">獵豹殲擊車</div>
                     <div class="tank-icon">
                         <div class="tracks"></div>
@@ -1661,6 +1681,12 @@ const selectPanzer4 = document.getElementById('selectPanzer4');
 const selectChaffee = document.getElementById('selectChaffee');
 const selectSU85 = document.getElementById('selectSU85');
 
+const selectPanther = document.getElementById('selectPanther');
+selectPanther.addEventListener('click', () => {
+    if (tank.isDead || selectPanther.dataset.locked) return;
+    document.querySelectorAll('.tank-card').forEach(card => card.classList.remove('selected'));
+    selectPanther.classList.add('selected'); tank.type = 'Panther';
+});
 const selectJagdpanther = document.getElementById('selectJagdpanther');
 selectJagdpanther.addEventListener('click', () => {
     if (tank.isDead) return;
@@ -1894,6 +1920,7 @@ const TANK_TEMPLATES = {
     SU85: { hp: 500, frontArmor: 275, sideArmor: 100, damage: 235, pen: 350, maxSpeed: 2.6, maxReverseSpeed: 1.3, shotCooldown: 12000, bodyTurnSpeed: 0.035, turretTurnSpeed: 0.04, size: 55, sight: 630 },
     Jagdpanther: { hp: 500, frontArmor: 350, sideArmor: 50, damage: 200, pen: 250, maxSpeed: 2.4, maxReverseSpeed: 1.2, shotCooldown: 10000, bodyTurnSpeed: 0.035, turretTurnSpeed: 0.04, size: 58, sight: 630 },
     Jackson: { hp: 450, frontArmor: 200, sideArmor: 50, damage: 200, pen: 350, maxSpeed: 2.7, maxReverseSpeed: 1.35, shotCooldown: 10000, bodyTurnSpeed: 0.035, turretTurnSpeed: 0.045, size: 54, sight: 650 },
+    Panther: { hp: 900, frontArmor: 350, sideArmor: 50, damage: 150, pen: 275, maxSpeed: 2.7, maxReverseSpeed: 1, shotCooldown: 7500, bodyTurnSpeed: 0.04, turretTurnSpeed: 0.03, size: 55, sight: 550 },
     KingTiger: { hp: 1500, frontArmor: 800, sideArmor: 500, damage: 200, pen: 350, maxSpeed: 1.0, maxReverseSpeed: 0.55, shotCooldown: 11000, bodyTurnSpeed: 0.012, turretTurnSpeed: 0.018, size: 72, sight: 525 }
 };
 for (const k in TANK_TEMPLATES) TANK_TEMPLATES[k].size = Math.round(TANK_TEMPLATES[k].size * TANK_SCALE);
@@ -4263,7 +4290,7 @@ function initPlayerTankState() {
     tank.bt5Phase = 'none'; tank.bt5PhaseTimer = 0; tank.bt5TrackAlpha = 1;
     tank.skillMaxCd = tank.type === 'KingTiger' ? 30000 : 0;
     tank.jagdHunter = false; tank.jagdViewActive = false; tank.jagdViewTimer = -1; tank.stunTimer = 0;
-    skillBtn.innerText = tank.type === 'Jagdpanther' ? '隱蔽獵手' : (tank.type === 'Pershing' ? '制導砲擊' : (tank.type === 'Panzer38T' ? '直面恐懼' : (tank.type === 'KingTiger' ? '狂暴化' : (tank.type === 'Jackson' ? '追蹤彈' : (tank.type === 'T3485' ? '野蠻衝撞' : (tank.type === 'BT5' ? '卸下履帶' : (tank.type === 'Sherman' ? '車體煙幕' : 'SKILL')))))));
+    skillBtn.innerText = tank.type === 'Panther' ? '戰術突擊' : tank.type === 'Jagdpanther' ? '隱蔽獵手' : (tank.type === 'Pershing' ? '制導砲擊' : (tank.type === 'Panzer38T' ? '直面恐懼' : (tank.type === 'KingTiger' ? '狂暴化' : (tank.type === 'Jackson' ? '追蹤彈' : (tank.type === 'T3485' ? '野蠻衝撞' : (tank.type === 'BT5' ? '卸下履帶' : (tank.type === 'Sherman' ? '車體煙幕' : 'SKILL')))))));
     tank.panzerRepairCountdown = 0; tank.su85Sharpshooter = false; tank.tigerWeakTimeLeft = 0; tank.tigerCooldownRemaining = 0; tank.pershingShotsLeft = 0; tank.pershingWaitingForImpact = false; tank.pershingCrosshair = { x: tank.x, y: tank.y };
 
     resetJoystick(joystickLeft); resetJoystick(joystickRight);
@@ -4375,7 +4402,7 @@ function setupNewGame() {
         }
     });
 
-    const keys = ['Pershing', 'T3485', 'BT5', 'IS2', 'Panzer38T', 'Panzer4', 'Chaffee', 'SU85', 'Jackson', 'KingTiger', 'Jagdpanther', 'Sherman'];
+    const keys = ['Pershing', 'T3485', 'BT5', 'IS2', 'Panzer38T', 'Panzer4', 'Chaffee', 'SU85', 'Jackson', 'KingTiger', 'Jagdpanther', 'Sherman', 'Panther'];
     keys.forEach(k => {
         if (isElite) return;   // 菁英對決沒有友軍
         if (isGreatBattle && TANK_NATION[k] !== greatBattle.ally.nation) return;
@@ -4867,7 +4894,7 @@ window.addEventListener('resize', () => { if (eliteMenu.style.display !== 'none'
 // ===================== 新大廳：右側 AI 坦克對戰（自帶迷你模擬，沿用遊戲內建坦克模型 renderSpecificTank 與 TANK_TEMPLATES 數值）=====================
 let lobbyFight = null, lobbyFightRAF = 0;
 function lobbyFightNewRound() {
-    const keys = Object.keys(TANK_TEMPLATES);
+    const keys = Object.keys(TANK_TEMPLATES).filter(k => k !== 'Panther' || !document.getElementById('selectPanther').dataset.locked);
     const a = keys[Math.floor(Math.random() * keys.length)];
     let b = keys[Math.floor(Math.random() * keys.length)];
     if (keys.length > 1) while (b === a) b = keys[Math.floor(Math.random() * keys.length)];
@@ -5210,6 +5237,11 @@ function useTankSkill() {
             tank.skillState = 'active'; tank.skillDuration = 10000;
             tank.skillTimeLeft = tank.skillDuration; tank.skillMaxCd = 60000;
         }
+    } else if (tank.type === 'Panther') {
+        if (tank.skillState === 'ready') {
+            tank.skillState = 'active'; tank.skillDuration = 10000;
+            tank.skillTimeLeft = tank.skillDuration; tank.skillMaxCd = 25000;
+        }
     } else if (tank.type === 'Jagdpanther') {
         if (tank.skillState === 'ready') {
             tank.skillState = 'active';
@@ -5549,6 +5581,7 @@ function drawSmokeClouds() {
 // ===================== 車體煙幕 結束 =====================
 
 function getPlayerReloadDuration() {
+    if (tank.type === 'Panther' && tank.skillState === 'active') return tank.shotCooldown / 1.1;
     return tank.shotCooldown * (tank.type === 'KingTiger' && tank.skillState === 'weak' ? 1.25 : 1);
 }
 
@@ -5592,6 +5625,7 @@ function shoot() {
             finalPen *= boost;
         }
         if (tank.type === 'KingTiger' && tank.skillState === 'active') finalDamage *= 1.5;
+        if (tank.type === 'Panther' && tank.skillState === 'active') finalBulletSpeed *= 1.1;
 
         addMuzzleFlash(muzzleX, muzzleY, tank.turretAngle, tank.type === 'IS2' ? 1.25 : 1);
         const isShock = (tank.type === 'Jagdpanther' && tank.jagdHunter);
@@ -5854,7 +5888,7 @@ function handleTankBuildingCollision(t) {
 }
 
 // 車重級別：1 輕型 / 2 中型 / 3 重型（0 為步兵）。碰撞時，級別高的可以擠開級別低的；同級互相推擠。
-const TANK_WEIGHT_CLASS = { BT5: 1, Panzer38T: 1, Chaffee: 1, T3485: 2, Sherman: 2, Panzer4: 2, SU85: 2, Jackson: 2, IS2: 3, Pershing: 3, KingTiger: 3, Jagdpanther: 2 };
+const TANK_WEIGHT_CLASS = { BT5: 1, Panzer38T: 1, Chaffee: 1, T3485: 2, Sherman: 2, Panzer4: 2, SU85: 2, Jackson: 2, IS2: 3, Pershing: 3, KingTiger: 3, Jagdpanther: 2, Panther: 2 };
 function getWeightClass(u) { return u.isInfantry ? 0 : (TANK_WEIGHT_CLASS[u.type] || 2); }
 
 // 醫療兵正在復活（或正走到屍體上）時，暫時不會被擠開，才能穩穩站在屍體上治療 10 秒
@@ -6989,7 +7023,7 @@ function respawnPlayer(type) {
 // ===================== 大戰場模式（總部補給）=====================
 let isGreatBattle = false, greatBattle = null;
 let playerStartNation = '蘇聯';
-const TANK_NATION = { T3485: '蘇聯', BT5: '蘇聯', IS2: '蘇聯', SU85: '蘇聯', Panzer38T: '德國', Panzer4: '德國', Jagdpanther: '德國', KingTiger: '德國', Pershing: '美國', Chaffee: '美國', Jackson: '美國', Sherman: '美國' };
+const TANK_NATION = { T3485: '蘇聯', BT5: '蘇聯', IS2: '蘇聯', SU85: '蘇聯', Panzer38T: '德國', Panzer4: '德國', Jagdpanther: '德國', KingTiger: '德國', Panther: '德國', Pershing: '美國', Chaffee: '美國', Jackson: '美國', Sherman: '美國' };
 const GB_ROSTER = {
     '蘇聯': { inf: { basic: 'Conscript', medic: 'Medic', eng: 'Sapper', comms: 'TacComms', atgun: 'Zis3' }, tanks: { light: 'BT5', medium: 'T3485', td: 'SU85', heavy: 'IS2' }, heavyInterval: 80000 },
     '德國': { inf: { basic: 'Grenadier', medic: 'Sanitaeter', eng: 'Vanguard', comms: 'IntelComms', atgun: 'Pak40' }, tanks: { light: 'Panzer38T', medium: 'Panzer4', td: 'Jagdpanther', heavy: 'KingTiger' }, heavyInterval: 120000 }   // 虎王為了平衡：120 秒
@@ -8293,6 +8327,7 @@ function update() {
             if (tank.skillCdLeft <= 0) { tank.skillCdLeft = 0; tank.skillState = 'ready'; }
         }
 
+        if (tank.type === 'Panther') tank.maxSpeed = TANK_TEMPLATES.Panther.maxSpeed * (tank.skillState === 'active' ? 1.1 : 1);
         let movementRestricted = false;
         if (tank.type === 'Panzer4' && tank.skillState === 'active') movementRestricted = true;
         if (tank.type === 'BT5' && tank.skillState === 'active' && tank.bt5Phase === 'detach') movementRestricted = true;
@@ -11047,6 +11082,8 @@ function renderSpecificTankRaw(t, isEnemy, isAlly = false) {
         ctx.fillStyle = steel; ctx.strokeStyle = '#111'; ctx.lineWidth = 1;
         ctx.fillRect(bx0 + bLen - 0.05 * s, -0.048 * s, 0.055 * s, 0.096 * s); ctx.strokeRect(bx0 + bLen - 0.05 * s, -0.048 * s, 0.055 * s, 0.096 * s);   // 炮口環
         ctx.restore();   // [修正] 原本此處多一個 ctx.restore()，會彈掉 draw() 的鏡頭變換與視野裁切
+        } else if (t.type === 'Panther') {
+            if (window.cpDrawPanther) { ctx.save(); ctx.scale(1 / TANK_SCALE, 1 / TANK_SCALE); window.cpDrawPanther(ctx, 0, 0, t.bodyAngle, undefined, t.turretAngle); ctx.restore(); }
         } else if (t.type === 'Jagdpanther') {
         // ===== 獵豹（Jagdpanther / Sd.Kfz.173）高精細重建（依四視圖）=====
         // 豹式底盤（前驅動輪 + 後導向輪）、固定式戰鬥室：梯形斜面前裝甲 + 螺栓砲盾框、六邊形頂板（圓形 / 鉸鏈艙蓋、新月形潛望鏡護罩）、
@@ -12083,7 +12120,7 @@ try { upgradeTankIcons(); } catch (e) { console.warn('tank icon upgrade failed',
         const list = [];
         document.querySelectorAll('.tank-card[id^="select"]').forEach(card => {
             const key = card.id.slice(6);
-            if (!TANK_TEMPLATES[key]) return;
+            if (!TANK_TEMPLATES[key] || card.dataset.locked) return;
             const row = card.closest('.tank-nation-row');
             const descEl = card.querySelector('.tank-desc');
             const iconEl = card.querySelector('.tank-icon');
@@ -12201,7 +12238,7 @@ try { upgradeTankIcons(); } catch (e) { console.warn('tank icon upgrade failed',
     }));
 
     document.querySelectorAll('.codex-btn').forEach(btn => btn.addEventListener('click', () => {
-        if (!tanks.length) { tanks = collectTanks(); currentTank = tanks.length ? tanks[0].key : null; }
+        tanks = collectTanks(); if (!tanks.some(x => x.key === currentTank)) currentTank = tanks.length ? tanks[0].key : null;
         setMode(mode);
         overlay.classList.add('open');
     }));
@@ -12346,7 +12383,7 @@ const clearTimers = () => { CP.timers.forEach(clearTimeout); CP.timers = []; CP.
 const MENUS = ['cpMenu', 'cpTankSelect', 'cpChapterSelect'];
 const showScreen = id => { hideAllMenus(); $(id).style.display = 'flex'; };
 const showCpMenu = () => showScreen('cpMenu');
-const showTankSelect = () => { showScreen('cpTankSelect'); refreshBadge(); loadStampSound(); };
+const showTankSelect = () => { showScreen('cpTankSelect'); refreshBadge(); loadStampSound(); setTimeout(() => checkPantherReward(), 1900); };
 const showChapterSelect = () => { showScreen('cpChapterSelect'); if (window.cpRefreshChapters) window.cpRefreshChapters(); };
 
 (function wrapMenus() {
@@ -12381,7 +12418,7 @@ $('cpChap12').addEventListener('click', () => startChapter(12));
 // ================================================================ 戰役進度（localStorage）與蓋章
 const PROG_KEY = 'tankGame.is2Progress', CHAPTERS = 12;
 const progress = { done: [], badgeSeen: false };
-try { const v = JSON.parse(localStorage.getItem(PROG_KEY)); if (v && Array.isArray(v.done)) { progress.done = v.done.filter(n => n >= 1 && n <= CHAPTERS); progress.badgeSeen = !!v.badgeSeen; } } catch (e) {}
+try { const v = JSON.parse(localStorage.getItem(PROG_KEY)); if (v && Array.isArray(v.done)) { progress.done = v.done.filter(n => n >= 1 && n <= CHAPTERS); progress.badgeSeen = !!v.badgeSeen; progress.panther = !!v.panther; progress.rewardSeen = !!v.rewardSeen; } } catch (e) {}
 function saveProgress() { try { localStorage.setItem(PROG_KEY, JSON.stringify(progress)); } catch (e) { console.warn('無法儲存進度', e); } }
 const chapterDone = n => progress.done.includes(n);
 const chapterUnlocked = n => n === 1 || chapterDone(n - 1) || chapterDone(n);
@@ -15865,10 +15902,68 @@ function stamp12() {
         const old = document.getElementById('stamp12Box'); if (old) old.remove();
         const box = document.createElement('div'); box.id = 'stamp12Box';
         const el = document.createElement('div'); el.id = 'cpStamp12'; el.setAttribute('role', 'img'); el.setAttribute('aria-label', 'IS-2 章完結'); el.innerHTML = sealSvg(['IS-2', '章完結']);
-        box.appendChild(el); end.insertBefore(box, $('cpEndBtn')); playStamp(box, el);
+        box.appendChild(el); end.insertBefore(box, $('cpEndBtn')); playStamp(box, el); offerClaim();
     }, 4200);
 }
-function clearStamp12() { const el = document.getElementById('stamp12Box'); if (el) el.remove(); const t = document.querySelector('#cpEnd .cpe-text'); if (t) t.style.display = ''; }
+function clearStamp12() { if (typeof clearClaim === 'function') clearClaim(); const el = document.getElementById('stamp12Box'); if (el) el.remove(); const t = document.querySelector('#cpEnd .cpe-text'); if (t) t.style.display = ''; }
+
+// ================================================================ 戰役獎勵：豹式坦克
+window.cpDrawPanther = drawPanther;   // 供一般模式、沙盒與圖鑑繪製豹式
+const PANTHER_SKILL = { duration: 10000, cd: 25000, boost: 1.1 };
+function applyPantherUnlock() {
+    const on = !!progress.panther, card = document.getElementById('selectPanther');
+    card.style.display = on ? '' : 'none'; if (on) delete card.dataset.locked; else card.dataset.locked = '1';
+    for (const id of ['allyCount_Panther', 'enemyCount_Panther']) { const el = document.getElementById(id); el.parentNode.style.display = on ? '' : 'none'; if (!on) el.value = 0; }
+    if (on) {   // 圖示要等繪圖函式就緒後重畫
+        delete _tankIconSprites.Panther;
+        const ic = card.querySelector('.tank-icon'); ic.innerHTML = ''; ic.classList.add('tank-icon-canvas'); ic.appendChild(makeTankIconCanvas('Panther', 130, 66));
+    }
+}
+function grantPanther() { if (!progress.panther) { progress.panther = true; saveProgress(); } applyPantherUnlock(); }
+function showPantherReward(onClose) {
+    if (document.getElementById('pantherReward')) return;
+    grantPanther();
+    const o = document.createElement('div'); o.id = 'pantherReward'; o.setAttribute('role', 'dialog'); o.setAttribute('aria-label', '恭喜獲得豹式坦克');
+    o.innerHTML = '<div class="pr-stage"><div class="pr-halo"></div><div class="pr-halo"></div><div class="pr-halo"></div><div class="pr-rays"></div><div class="pr-orb"></div><canvas width="900" height="560"></canvas></div><div class="pr-text">恭喜獲得！</div><div class="pr-name">豹式坦克</div><div class="pr-tip">點擊畫面繼續</div>';
+    document.body.appendChild(o);
+    const c = o.querySelector('canvas').getContext('2d'); c.translate(450, 280); c.rotate(-0.12); c.scale(3.7, 3.7); c.translate(-30, 0); drawPanther(c, 0, 0, 0);
+    const born = Date.now();
+    o.addEventListener('pointerup', e => { e.preventDefault(); if (Date.now() - born < 1200) return; progress.rewardSeen = true; saveProgress(); setTimeout(() => { o.remove(); if (onClose) onClose(); }, 60); });
+}
+// 之前就通關的玩家：自動發放，並展示一次獎勵畫面
+function checkPantherReward() {
+    if (!chapterDone(CHAPTERS) || progress.rewardSeen || CP.active) return;
+    showPantherReward();
+}
+function clearClaim() { const b = document.getElementById('cpClaimBtn'); if (b) b.remove(); $('cpEndBtn').style.display = ''; }
+// 本次通關：印章蓋完後出現「領取獎勵」
+function offerClaim() {
+    if (progress.rewardSeen) return;
+    $('cpEndBtn').style.display = 'none';
+    later(() => {
+        if (document.getElementById('cpClaimBtn')) return;
+        const b = document.createElement('button'); b.type = 'button'; b.id = 'cpClaimBtn'; b.className = 'lb-btn cpe-btn'; b.textContent = '領取獎勵';
+        b.addEventListener('click', () => { showPantherReward(() => clearClaim()); });
+        $('cpEnd').insertBefore(b, $('cpEndBtn'));
+    }, 5600);
+}
+// ---------------------------------------------------------------- AI 豹式的技能（玩家的技能走原本的技能系統）
+{
+    const _uap = updateAiTank;
+    updateAiTank = function (e, targets, bullets) {
+        if (!e || e.type !== 'Panther' || e.cpPanther || !(e.hp > 0)) return _uap.apply(this, arguments);
+        const now = Date.now(), T = TANK_TEMPLATES.Panther;
+        if (e.pOn && now > e.pEnd) { e.pOn = false; e.pReady = now + PANTHER_SKILL.cd; }
+        if (!e.pOn && now > (e.pReady || 0) && e.currentTarget && e.currentTarget.hp > 0) { e.pOn = true; e.pEnd = now + PANTHER_SKILL.duration; }
+        const k = e.pOn ? PANTHER_SKILL.boost : 1; e.maxSpeed = T.maxSpeed * k; e.shotCooldown = T.shotCooldown / k;
+        const n = bullets ? bullets.length : 0, r = _uap.apply(this, arguments);
+        if (e.pOn && bullets) for (let i = n; i < bullets.length; i++) { bullets[i].vx *= k; bullets[i].vy *= k; }
+        return r;
+    };
+}
+// 大廳與選單：解鎖狀態套用、補發獎勵
+applyPantherUnlock();
+setTimeout(checkPantherReward, 900);
 
 (function installHooks() {
     const _dp = drawPerson;
