@@ -15399,13 +15399,14 @@ function finishIntro11() {
     const until = f => ({ a: done => waitUntil(f, done) });
     const still = () => !CP.tw7.length;
     runScript([
-        fn(() => { tank.x = 4350; tank.y = 2600; tank.bodyAngle = tank.turretAngle = Math.PI; snap(dm, 0.85); }), inn(2000),
-        fn(() => { move7(dm, 3000, 2600, 13000); move7(tank, 4100, 2600, 13000); }),
+        fn(() => { dm.x = 4200; tank.x = 4600; tank.y = 2600; tank.bodyAngle = tank.turretAngle = Math.PI; CP.talk11 = true; CP.slide11 = null; CP.aimRate11 = 0.03; CP.roll11 = 0.75; CP.park11 = true; snap(dm, 0.85); }), inn(2000),
         N('清晨，德米特里的 T-34-85 走在前方，217號隨後跟進。'), DM('217，這一帶安靜得過頭了。'), H('保持距離，注意兩側的房子。'), DM('知道。等打完這一仗，那頓酒可別忘了。'),
-        until(still), { wait: 500 },
+        // 85 一路不停，開到伏擊位置時豹式才現身
+        fn(() => { CP.talk11 = false; }), until(() => dm.x <= 3260),
         // ---- 豹式破屋而出
-        cam(AMBUSH11.x - 40, 2420, 0.85, 0.1), { wait: 700 },
+        cam(AMBUSH11.x - 40, 2420, 0.85, 0.1),
         fn(() => {
+            if (CP.park11) park11();
             const b = CP.house11; buildings = buildings.filter(v => v !== b);
             playExplosionSound(); spawnExplosionFx(AMBUSH11.x, AMBUSH11.y + 40, 70); screenShakeIntensity = 18; rumble();
             for (let i = 0; i < 6; i++) { const parts = []; for (let k = 0; k < 22; k++) parts.push({ dx: rnd(-34, 34), dy: rnd(-34, 34), s: rnd(3, 9), rot: rnd(0, 6.28), c: ['#6d4d3d', '#8a8274', '#4a423b'][k % 3] }); cityDecals.push({ type: 'rubble', x: AMBUSH11.x + rnd(-110, 110), y: AMBUSH11.y + rnd(-90, 80), r: 40, rot: 0, parts, n: 5 }); }
@@ -15413,12 +15414,21 @@ function finishIntro11() {
             CP.panther = mkPanther11(); CP.pAlpha = 1; move7(CP.panther, AMBUSH11.x + 130, 2395, 1400);
         }), { wait: 1500 },
         fn(() => { CP.aim11 = dm; }), { wait: 1500 },
-        { a: done => shot11(muzzle11(CP.panther, CP.panther.turretAngle), dm, () => { playExplosionSound(); spawnExplosionFx(dm.x, dm.y, 55); triggerHitExplosionEffect(dm.x, dm.y, 46); screenShakeIntensity = 16; CP.dimaDown = true; dm.speed = 0; done(); }) },
-        cam(3080, 2520, 1, 0.08), { wait: 900 },
+        { a: done => { shot11(muzzle11(CP.panther, CP.panther.turretAngle), dm, () => { playExplosionSound(); spawnExplosionFx(dm.x, dm.y, 55); triggerHitExplosionEffect(dm.x, dm.y, 46); screenShakeIntensity = 16; CP.dimaDown = true; CP.aim11 = null; CP.roll11 = 0; CP.slide11 = 2.4; done(); }); CP.shell7.follow = dm; } },
+        // 中彈後依慣性滑行；這段期間豹式砲塔不動
+        fn(() => { CP.camFocus = dm; CP.zoomWant = CP.heroZoom; CP.focusK = 0.08; CP.zoomK = 0.06; }), until(() => !CP.slide11), { wait: 700 },
         DM('中彈了！履帶斷了，引擎熄火！217，我們動不了！'), NK('豹式！從房子裡衝出來的！'), IV('是那一輛……！'),
+        // 85 停穩後，豹式才慢慢轉動砲塔重新瞄準
+        fn(() => setCam3([(dm.x + CP.panther.x) / 2, 2510, CP.heroZoom * 0.95, 0.07])), { wait: 700 },
+        fn(() => { CP.aimRate11 = 0.0042; CP.aim11 = dm; }), { wait: 1800 },
         N('豹式的砲塔再次轉動，對準了動彈不得的 T-34-85。準備補上最後一炮。'), H('伊凡，衝過去！擋在他前面！'), IV('抓穩了！'),
         // ---- IS-2 衝出擋砲
-        fn(() => { CP.aim11 = tank; tank.x = 3180; tank.y = 3020; tank.speed = 0; tank.bodyAngle = tank.turretAngle = -Math.PI / 2; trackMarks = []; setCam3([3230, 2570, CP.heroZoom * 0.85, 0.09]); move7(tank, 3180, 2525, 2400); }), until(still),
+        fn(() => {
+            // 從畫面下緣外起步，依螢幕高度決定起點
+            const halfH = Math.max(window.innerHeight, canvas.height) / (2 * CP.heroZoom * 0.85), y0 = Math.min(3500, Math.max(3020, 2570 + halfH + 130));
+            CP.aimRate11 = 0.03; CP.aim11 = tank; tank.x = 3180; tank.y = y0; tank.speed = 0; tank.bodyAngle = tank.turretAngle = -Math.PI / 2;
+            setCam3([3230, 2570, CP.heroZoom * 0.85, 0.09]); move7(tank, 3180, 2525, Math.min(3300, Math.max(2400, (y0 - 2525) * 4.8)));
+        }), until(still),
         fn(() => { setCam3([3290, 2480, CP.heroZoom * 1.1, 0.1]); }), { wait: 800 },   // 車身不轉向，直接用側面擋砲
         { a: done => {
             const p = CP.panther, a = aim11(p, tank), reach = 44 / Math.max(0.5, Math.abs(Math.cos(a))), hit = { x: tank.x - Math.cos(a) * reach, y: tank.y - Math.sin(a) * reach };   // 命中右側裝甲
@@ -15474,10 +15484,28 @@ function victory11() {
         ]);
     }, 2200);
 }
+// 217號落到鏡頭外後，先移到下方待命點，避免本體留在原地穿幫
+function park11() { CP.park11 = false; tank.x = 3180; tank.y = 3700; tank.speed = 0; tank.bodyAngle = tank.turretAngle = -Math.PI / 2; }
+function drive11(dS) {
+    const d = CP.dimaT; if (!d || CP.step !== 'c11') return;
+    let v = 0;
+    if (CP.roll11) v = CP.talk11 && d.x < 3500 ? 0.12 : CP.roll11;   // 對話還沒講完就放慢，但不停車
+    else if (CP.slide11) { v = CP.slide11; CP.slide11 *= Math.pow(0.982, dS); d.bodyAngle += 0.0014 * v * dS; d.turretAngle = d.bodyAngle; if (CP.slide11 < 0.06) CP.slide11 = null; }
+    if (v) { const ox = d.x, oy = d.y; d.x += Math.cos(d.bodyAngle) * v * dS; d.y += Math.sin(d.bodyAngle) * v * dS; d.speed = v; d._scriptTrackSpeed = v; try { addTrackMark(d, ox, oy); } catch (_) {} }
+    else if (d._scriptTrackSpeed !== undefined) { d.speed = 0; delete d._scriptTrackSpeed; }
+    if (CP.park11) {   // 217號慢速跟在後面，一離開畫面就移走
+        const halfW = Math.max(window.innerWidth, canvas.width) / (2 * Math.max(0.2, spectatorCamera.zoom));
+        if (tank.x - spectatorCamera.x > halfW + 150) park11();
+        else { const ox = tank.x, oy = tank.y; tank.x -= 0.2 * dS; tank._scriptTrackSpeed = 0.2; try { addTrackMark(tank, ox, oy); } catch (_) {} }
+    }
+    if (!CP.park11 && tank._scriptTrackSpeed === 0.2) delete tank._scriptTrackSpeed;
+}
 function pre11(dt, dS, now) {
+    drive11(dS);
+    if (CP.shell7 && CP.shell7.follow) { CP.shell7.tx = CP.shell7.follow.x; CP.shell7.ty = CP.shell7.follow.y; }
     stepShell7(dt);
     const q = CP.panther;
-    if (q && CP.step === 'c11' && CP.aim11 && q.hp > 0) q.turretAngle = turnTo(q.turretAngle, aim11(q, CP.aim11), 0.03 * dS);
+    if (q && CP.step === 'c11' && CP.aim11 && q.hp > 0) q.turretAngle = turnTo(q.turretAngle, aim11(q, CP.aim11), (CP.aimRate11 || 0.03) * dS);
     if (q && CP.step === 'c11' && CP.aimTank11) tank.turretAngle = turnTo(tank.turretAngle, aim11(tank, q), 0.022 * dS);
     CP.tw7 = CP.tw7.filter(m => {
         m.k = Math.min(1, m.k + dt / m.ms); const e = m.k * m.k * (3 - 2 * m.k), ox = m.t.x, oy = m.t.y;
