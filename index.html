@@ -1124,6 +1124,30 @@
 .sd-text { width: 100%; box-sizing: border-box; margin-bottom: 10px; padding: 8px; font: 12px monospace; color: #e9e2c8; background: #0f110c; border: 1px solid #5d6648; border-radius: 4px; resize: vertical; }
 .sd-row { display: flex; gap: 8px; justify-content: flex-end; } .sd-row .lb-btn { min-width: 84px; }
     </style>
+
+<style id="multiplayer-ui-style">
+#mpNameScreen,#mpMenuScreen,#mpRoomScreen{position:fixed;inset:0;z-index:10020;display:none;flex-direction:column;align-items:center;justify-content:center;gap:16px;padding:18px;background:rgba(0,0,0,.94);color:#eee;font-family:inherit;overflow:auto}
+.mp-panel{width:min(920px,96vw);background:rgba(42,45,47,.97);border:1px solid rgba(220,205,170,.35);box-shadow:0 12px 40px #0009;padding:clamp(16px,3vw,30px);border-radius:8px}
+.mp-title{font-size:clamp(24px,4vw,38px);font-weight:800;text-align:center;letter-spacing:2px;margin-bottom:8px}
+.mp-sub{color:#c4c4c4;text-align:center;font-size:14px;margin-bottom:18px}
+.mp-input{width:100%;box-sizing:border-box;background:#17191b;color:#fff;border:1px solid #777;padding:13px 14px;border-radius:5px;font-size:18px}
+.mp-actions{display:flex;gap:12px;flex-wrap:wrap;justify-content:center;margin-top:16px}
+.mp-actions button,.mp-btn{border:1px solid #b49a68;background:linear-gradient(#e3d2ad,#b69a68);color:#211b12;font-weight:800;padding:12px 20px;border-radius:4px;font-size:16px;cursor:pointer}
+.mp-actions .secondary{background:#35393c;color:#eee;border-color:#777}
+.mp-columns{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.5fr);gap:16px;width:min(1100px,96vw)}
+.mp-chat,.mp-room-info{background:#34383b;padding:16px;border-radius:5px;min-height:280px}
+.mp-chat-log{height:190px;overflow:auto;background:#17191b;padding:10px;margin:12px 0;color:#ddd;font-size:14px}
+.mp-room-code{font-size:clamp(26px,5vw,42px);font-weight:900;letter-spacing:5px;text-align:center;margin:10px 0 18px;color:#f0d69e}
+.mp-player-grid{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:12px 0}
+.mp-player{background:#202427;padding:14px;border:1px solid #62676a;border-radius:5px;min-height:70px}
+.mp-player strong{display:block;font-size:17px;margin-bottom:7px;overflow-wrap:anywhere}
+.mp-field{margin:12px 0}.mp-field label{display:block;margin-bottom:7px;color:#ddd}
+.mp-note{font-size:12px;color:#c9c9c9;line-height:1.6;margin-top:12px}
+.mp-status{color:#f0d69e;font-size:13px;text-align:center;margin-top:10px;line-height:1.5}
+.mp-back{align-self:flex-start;background:#383838;color:#fff;border:0;padding:10px 18px;font-size:18px;border-radius:3px}
+@media(max-width:700px){.mp-columns{grid-template-columns:1fr}.mp-chat,.mp-room-info{min-height:unset}.mp-chat-log{height:120px}}
+</style>
+
 </head>
 <body>
 
@@ -1175,7 +1199,7 @@
             <button type="button" class="ms-card" id="msSandbox"><span class="ms-v">沙盒模式</span><i>SANDBOX</i></button>
             <button type="button" class="ms-card" id="msElite"><span class="ms-v">菁英對決</span><i>ELITE DUEL</i></button>
             <button type="button" class="ms-card" id="msCampaign"><span class="ms-v">戰役模式</span><i>CAMPAIGN</i></button>
-            <button type="button" class="ms-card locked" id="msSoon"><span class="ms-v">敬請期待…</span><i>🔒 SOON</i></button>
+            <button type="button" class="ms-card" id="msSoon"><span class="ms-v">多人遊戲</span><i>MULTIPLAYER</i></button>
         </div>
     </div>
 
@@ -1665,8 +1689,8 @@ const homeMenu = document.getElementById('homeMenu');
 const eliteMenu = document.getElementById('eliteMenu');
 const modeSelectEl = document.getElementById('modeSelect');
 let gameMode = 'sandbox';   // 'sandbox'（沙盒模式）| 'elite'（菁英對決）
-function menuShowing() { return homeMenu.style.display !== 'none' || modeSelectEl.style.display !== 'none' || menuContainer.style.display !== 'none' || eliteMenu.style.display !== 'none'; }
-function hideAllMenus() { homeMenu.style.display = 'none'; modeSelectEl.style.display = 'none'; if (typeof stopLobbyFight === 'function') stopLobbyFight(); menuContainer.style.display = 'none'; eliteMenu.style.display = 'none'; }
+function menuShowing() { return homeMenu.style.display !== 'none' || modeSelectEl.style.display !== 'none' || menuContainer.style.display !== 'none' || eliteMenu.style.display !== 'none' || ['mpNameScreen','mpMenuScreen','mpRoomScreen'].some(id => { const e = document.getElementById(id); return !!e && window.getComputedStyle(e).display !== 'none'; }); }
+function hideAllMenus() { homeMenu.style.display = 'none'; modeSelectEl.style.display = 'none'; ['mpNameScreen','mpMenuScreen','mpRoomScreen'].forEach(id => { const e = document.getElementById(id); if (e) e.style.display = 'none'; }); if (typeof stopLobbyFight === 'function') stopLobbyFight(); menuContainer.style.display = 'none'; eliteMenu.style.display = 'none'; }
 const backToMenuBtn = document.getElementById('backToMenuBtn');
 
 // ===================== 戰鬥設定（齒輪）=====================
@@ -5067,7 +5091,7 @@ document.getElementById('lbStartBtn').addEventListener('click', showModeSelect);
 document.getElementById('msBackBtn').addEventListener('click', showHome);
 document.getElementById('msSandbox').addEventListener('click', showSandbox);
 document.getElementById('msElite').addEventListener('click', showElite);
-document.getElementById('msSoon').addEventListener('click', () => lobbyToast('更多模式 敬請期待'));
+document.getElementById('msSoon').addEventListener('click', () => { if (typeof window.openMultiplayerEntry === 'function') window.openMultiplayerEntry(); else lobbyToast('多人介面載入中，請稍候'); });
 document.getElementById('lbOtherCredits').addEventListener('click', () => lobbyToast('其他製作人員 敬請期待'));
 // 大廳設定：FOV 沿用戰鬥中齒輪的 viewZoomSetting（setViewZoom，同一個 localStorage 鍵），音量控制大廳＋戰鬥音樂
 const lobbySettingsEl = document.getElementById('lobbySettings');
@@ -16687,5 +16711,137 @@ defeatMenuBtn.addEventListener('click', () => { if (CP.active) cleanup(false); }
 })();
 
 </script>
+
+<!-- 多人模式介面：獨立覆蓋層，不重建或替換既有遊戲系統 -->
+<div id="mpNameScreen" aria-hidden="true">
+  <div class="mp-panel" style="max-width:520px">
+    <div class="mp-title">指揮官身分登記</div>
+    <div class="mp-sub">請輸入多人戰場使用的暱稱（2～16 個字）</div>
+    <input id="mpNicknameInput" class="mp-input" maxlength="16" placeholder="輸入你的暱稱" autocomplete="nickname">
+    <div class="mp-actions"><button type="button" id="mpNameConfirm">確認</button><button type="button" class="secondary" id="mpNameBack">返回</button></div>
+    <div class="mp-note">暱稱會顯示在房間名單；坦克上方暱稱顯示及跨玩家同步，需待多人戰鬥同步功能接通後實作。</div>
+  </div>
+</div>
+<div id="mpMenuScreen" aria-hidden="true">
+  <button type="button" class="mp-back" id="mpMenuBack">‹ 返回</button>
+  <div class="mp-panel" style="max-width:650px">
+    <div class="mp-title">多人作戰</div><div class="mp-sub">指揮官：<strong id="mpMenuNickname">未設定</strong></div>
+    <div class="mp-actions"><button type="button" id="mpCreateRoom">創建房間</button><button type="button" class="secondary" id="mpJoinRoom">加入房間</button></div>
+    <div class="mp-note">每個房間最多 2 名玩家。房主負責選擇地圖、遊戲模式與合作模式的敵方精英坦克。</div>
+    <div class="mp-status" id="mpFirebaseStatus">雲端連線：等待 Firebase 初始化……</div><div class="mp-note">目前已接上 Firebase 匿名登入；房間建立、加入、聊天與戰局同步仍在下一階段製作，現在尚不能進行真正的多人對戰。</div>
+  </div>
+</div>
+<div id="mpRoomScreen" aria-hidden="true">
+  <button type="button" class="mp-back" id="mpRoomBack">‹ 返回</button>
+  <div class="mp-title">多人作戰大廳</div>
+  <div class="mp-columns">
+    <div class="mp-chat"><strong>聊天區</strong><div id="mpChatLog" class="mp-chat-log">系統：等待玩家加入……</div><div style="display:flex;gap:8px"><input id="mpChatInput" class="mp-input" placeholder="輸入訊息" disabled><button class="mp-btn" type="button" disabled>傳送</button></div></div>
+    <div class="mp-room-info">
+      <div style="text-align:center">房間代碼</div><div id="mpRoomCode" class="mp-room-code">------</div>
+      <div class="mp-player-grid"><div class="mp-player"><strong id="mpHostName">房主</strong><span>房主</span></div><div class="mp-player"><strong id="mpGuestName">等待玩家</strong><span id="mpGuestStatus">尚未加入</span></div></div>
+      <div class="mp-field"><label for="mpMapSelect">選擇地圖（房主）</label><select id="mpMapSelect" class="mp-input"><option value="plains">廣袤平原</option><option value="city">絞肉機小鎮</option><option value="snow">霜雪市集</option><option value="harbor">海港工廠</option></select></div>
+      <div class="mp-field"><label for="mpModeSelect">選擇模式（房主）</label><select id="mpModeSelect" class="mp-input"><option value="pvp">PVP 對戰</option><option value="coop">合作模式</option></select></div>
+      <div id="mpCoopEnemies" class="mp-field" style="display:none"><label>合作模式：選擇兩台敵方精英 AI 坦克</label><select id="mpEnemyOne" class="mp-input"><option>虎王</option><option>豹式</option><option>虎式</option><option>IS-2</option></select><select id="mpEnemyTwo" class="mp-input" style="margin-top:8px"><option>豹式</option><option>虎王</option><option>虎式</option><option>IS-2</option></select></div>
+      <div class="mp-actions"><button type="button" id="mpCopyCode">複製代碼</button><button type="button" id="mpStartBattle" class="secondary">開始戰鬥</button></div>
+      <div class="mp-status" id="mpRoomStatus">房間代碼目前只在本機產生，尚未提供真正的網路連線。</div>
+    </div>
+  </div>
+</div>
+<!-- Firebase 多人連線基礎：只初始化匿名登入，不改動原有戰鬥系統 -->
+<script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-auth-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-database-compat.js"></script>
+<script id="armor-firebase-bootstrap">
+(()=>{
+  const config = {
+    apiKey: "AIzaSyCl9Vs9pCo8F4kCiuBExTFGmXUDHbOIkc",
+    authDomain: "armor-end.firebaseapp.com",
+    databaseURL: "https://armor-end-default-rtdb.asia-southeast1.firebasedatabase.app",
+    projectId: "armor-end",
+    storageBucket: "armor-end.firebasestorage.app",
+    messagingSenderId: "317989930676",
+    appId: "1:317989930676:web:9bce7df119723b9f3939e1"
+  };
+  const state = window.armorFirebase = { ready:false, user:null, error:null, app:null, auth:null, db:null };
+  function setStatus(message){
+    const el=document.getElementById('mpFirebaseStatus');
+    if(el) el.textContent=message;
+  }
+  window.addEventListener('load',()=>{
+    if(!window.firebase){ state.error='Firebase SDK 載入失敗'; setStatus('雲端連線：SDK 載入失敗，請檢查網路'); return; }
+    try {
+      state.app = firebase.apps.length ? firebase.app() : firebase.initializeApp(config);
+      state.auth = firebase.auth();
+      state.db = firebase.database();
+      setStatus('雲端連線：正在建立匿名登入……');
+      state.auth.onAuthStateChanged(user=>{
+        state.user=user||null;
+        state.ready=!!user;
+        if(user) setStatus('雲端登入：已連線（匿名身分已建立）');
+        else setStatus('雲端登入：尚未登入');
+      });
+      state.auth.signInAnonymously().catch(err=>{
+        state.error=err;
+        const msg=err && err.code==='auth/unauthorized-domain'
+          ? '登入失敗：請在 Firebase Authentication → Settings → Authorized domains 加入遊戲網站網域'
+          : '登入失敗：'+(err && err.message ? err.message : '未知錯誤');
+        setStatus(msg);
+        console.error('[Armor End Firebase]',err);
+      });
+    } catch(err){
+      state.error=err;
+      setStatus('雲端初始化失敗：'+(err && err.message ? err.message : '未知錯誤'));
+      console.error('[Armor End Firebase]',err);
+    }
+  },{once:true});
+})();
+</script>
+<script id="multiplayer-ui-script">
+(()=>{
+ const $=id=>document.getElementById(id);
+ const screens=['mpNameScreen','mpMenuScreen','mpRoomScreen'];
+ let mpNickname='';
+ try{mpNickname=localStorage.getItem('armor_mp_nickname')||'';}catch(e){}
+ let mpRoomCode='';
+ function show(id){screens.forEach(x=>{const el=$(x);el.style.display=x===id?'flex':'none';el.setAttribute('aria-hidden',String(x!==id));});}
+ function openMultiplayerEntry(){
+   if(!mpNickname){$('mpNicknameInput').value='';show('mpNameScreen');$('mpNicknameInput').focus();}
+   else {$('mpMenuNickname').textContent=mpNickname;show('mpMenuScreen');}
+ }
+ $('mpNameConfirm').addEventListener('click',()=>{
+   const n=$('mpNicknameInput').value.trim();
+   if(n.length<2){$('mpNicknameInput').focus();if(typeof lobbyToast==='function')lobbyToast('暱稱至少需要 2 個字');return;}
+   mpNickname=Array.from(n).slice(0,16).join('');
+   try{localStorage.setItem('armor_mp_nickname',mpNickname);}catch(e){}
+   $('mpMenuNickname').textContent=mpNickname;show('mpMenuScreen');
+ });
+ $('mpNicknameInput').addEventListener('keydown',e=>{if(e.key==='Enter')$('mpNameConfirm').click();});
+ $('mpNameBack').addEventListener('click',()=>show(''));
+ $('mpMenuBack').addEventListener('click',()=>show(''));
+ $('mpRoomBack').addEventListener('click',()=>show('mpMenuScreen'));
+ $('mpCreateRoom').addEventListener('click',()=>{
+   mpRoomCode=String(Math.floor(100000+Math.random()*900000));
+   $('mpRoomCode').textContent=mpRoomCode;$('mpHostName').textContent=mpNickname;
+   $('mpGuestName').textContent='等待玩家';$('mpGuestStatus').textContent='尚未加入';
+   $('mpRoomStatus').textContent='房間介面已建立；網路伺服器尚未部署，其他玩家目前無法加入。';
+   show('mpRoomScreen');
+ });
+ $('mpJoinRoom').addEventListener('click',()=>{
+   const code=prompt('請輸入六位數房間代碼：');
+   if(code===null)return;
+   if(!/^\d{6}$/.test(code.trim())){if(typeof lobbyToast==='function')lobbyToast('房間代碼必須是六位數字');return;}
+   if(typeof lobbyToast==='function')lobbyToast('尚未連接多人伺服器，目前無法加入其他玩家');
+ });
+ $('mpCopyCode').addEventListener('click',async()=>{
+   if(!mpRoomCode)return;
+   try{await navigator.clipboard.writeText(mpRoomCode);if(typeof lobbyToast==='function')lobbyToast('房間代碼已複製');}
+   catch(e){if(typeof lobbyToast==='function')lobbyToast('無法自動複製，請手動抄下代碼');}
+ });
+ $('mpModeSelect').addEventListener('change',()=>{$('mpCoopEnemies').style.display=$('mpModeSelect').value==='coop'?'block':'none';});
+ $('mpStartBattle').addEventListener('click',()=>{if(typeof lobbyToast==='function')lobbyToast('多人連線尚未完成，暫時不能開始戰鬥');});
+ window.openMultiplayerEntry=openMultiplayerEntry;
+})();
+</script>
+
 </body>
 </html>
