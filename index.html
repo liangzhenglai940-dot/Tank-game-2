@@ -1451,7 +1451,7 @@
                         <div class="turret"></div>
                         <div class="barrel"></div>
                     </div>
-                    <div class="tank-desc">【制導砲擊】<br>視野變大5倍，以搖桿控制紅色準心。發射後導彈從天空降落，造成 300 傷害，最多可砲擊 3 次。<br>CD：60秒</div>
+                    <div class="tank-desc">【空襲支援】<br>視野變大5倍，以搖桿移動紅色準心並開火呼叫轟炸機：飛機抵達後俯衝投彈，0.5秒後炸彈落地爆炸（只傷敵人，不會傷到自己與友軍）。共 3 發；瞄準中可再按技能鍵回到坦克，只要還有存量就不會進入冷卻，3 發全用完才開始冷卻。<br>CD：60秒</div>
                 </div>
                         <div class="tank-card" id="selectJackson">
                     <div class="tank-name">傑克遜 M36</div>
@@ -4379,7 +4379,7 @@ function initPlayerTankState() {
     tank.bt5Phase = 'none'; tank.bt5PhaseTimer = 0; tank.bt5TrackAlpha = 1;
     tank.skillMaxCd = tank.type === 'KingTiger' ? 30000 : 0;
     tank.jagdHunter = false; tank.jagdViewActive = false; tank.jagdViewTimer = -1; tank.stunTimer = 0;
-    skillBtn.innerText = tank.type === 'Panther' ? '戰術突擊' : tank.type === 'Jagdpanther' ? '隱蔽獵手' : (tank.type === 'Pershing' ? '制導砲擊' : (tank.type === 'Panzer38T' ? '直面恐懼' : (tank.type === 'KingTiger' ? '狂暴化' : (tank.type === 'Jackson' ? '追蹤彈' : (tank.type === 'T3485' ? '野蠻衝撞' : (tank.type === 'BT5' ? '卸下履帶' : (tank.type === 'Sherman' ? '車體煙幕' : 'SKILL')))))));
+    skillBtn.innerText = tank.type === 'Panther' ? '戰術突擊' : tank.type === 'Jagdpanther' ? '隱蔽獵手' : (tank.type === 'Pershing' ? '空襲支援' : (tank.type === 'Panzer38T' ? '直面恐懼' : (tank.type === 'KingTiger' ? '狂暴化' : (tank.type === 'Jackson' ? '追蹤彈' : (tank.type === 'T3485' ? '野蠻衝撞' : (tank.type === 'BT5' ? '卸下履帶' : (tank.type === 'Sherman' ? '車體煙幕' : 'SKILL')))))));
     tank.panzerRepairCountdown = 0; tank.su85Sharpshooter = false; tank.tigerWeakTimeLeft = 0; tank.tigerCooldownRemaining = 0; tank.pershingShotsLeft = 0; tank.pershingWaitingForImpact = false; tank.pershingCrosshair = { x: tank.x, y: tank.y };
 
     resetJoystick(joystickLeft); resetJoystick(joystickRight);
@@ -4438,7 +4438,7 @@ function setupNewGame() {
     initPlayerTankState();   // 依 tank.type 套用數值並重置技能狀態
     spectatorCamera.x = MAP_WIDTH / 2; spectatorCamera.y = MAP_HEIGHT / 2; spectatorCamera.zoom = 0.65;
 
-    allies = []; enemies = []; allyBullets = []; enemyBullets = []; rockets = []; guidedMissiles = []; sparks = [];
+    allies = []; enemies = []; allyBullets = []; enemyBullets = []; rockets = []; guidedMissiles = []; airStrikes.length = 0; sparks = [];
     bouncingShells = []; hitEffects = []; muzzleFlashes = []; smokeParticles = []; trackMarks = []; shermanSmokes = []; repairFx = []; infantrySquads = []; impactFx = [];
     wrecks = []; infantryCorpses = [];
 
@@ -4637,7 +4637,7 @@ function eliteSkillTick(e, dt) {
     }
 }
 
-// 制導砲擊：3 發，瞄準玩家的預判落點（每 0.7 秒一發）
+// 空襲支援：3 發，瞄準玩家的預判落點（每 0.7 秒一發）
 function eliteFirePershing(e) {
     const now = Date.now();
     if (e.pershingShotsLeft <= 0) { e.skillState = 'cooldown'; e.skillCdLeft = 60000; return; }
@@ -4645,8 +4645,7 @@ function eliteFirePershing(e) {
     const idx = 3 - e.pershingShotsLeft, k = [0, 0.6, 1.0][idx] || 0;
     const bx = e.lastSeenX !== undefined ? e.lastSeenX : tank.x, by = e.lastSeenY !== undefined ? e.lastSeenY : tank.y;
     const sp = tank.speed || 0, tx = bx + Math.cos(tank.bodyAngle) * sp * 300 * k, ty = by + Math.sin(tank.bodyAngle) * sp * 300 * k;
-    guidedMissiles.push({ targetX: Math.max(50, Math.min(MAP_WIDTH - 50, tx)), targetY: Math.max(50, Math.min(MAP_HEIGHT - 50, ty)), progress: 0, totalTime: 5000, damage: 300, isEliteMissile: true });
-    playRocketLaunchSound();
+    launchAirstrike({ x: Math.max(50, Math.min(MAP_WIDTH - 50, tx)), y: Math.max(50, Math.min(MAP_HEIGHT - 50, ty)), owner: 'enemy' });
     e.pershingShotsLeft--; e.pershingNext = now + 700;
 }
 
@@ -4735,7 +4734,7 @@ function updateEliteTank(e) {
 
     // ── 索敵：全圖掌握玩家；玩家隱身 / 躲在煙幕裡（240 以外）時，只能朝最後看到的位置推進 ──
     let dist = Math.hypot(tgt.x - e.x, tgt.y - e.y);
-    const hidden = dist > 240 && ((tgt.type === 'Chaffee' && tgt.skillState === 'active') || (tgt.type === 'Jagdpanther' && tgt.jagdHunter) || unitInSmoke(tgt));
+    const hidden = (tgt.type === 'Chaffee' && tgt.skillState === 'active') || (dist > 240 && ((tgt.type === 'Jagdpanther' && tgt.jagdHunter) || unitInSmoke(tgt)));   // 霞飛隱身：任何距離都不會被察覺
     if (!hidden || e.lastSeenX === undefined) { e.lastSeenX = tgt.x; e.lastSeenY = tgt.y; }
     const px = e.lastSeenX, py = e.lastSeenY;
     dist = Math.hypot(px - e.x, py - e.y);
@@ -4835,9 +4834,10 @@ function updateEliteTank(e) {
 
     // T34-85 衝撞：撞上玩家造成 500 傷害，之後進入疲勞
     if (T === 'T3485' && e.skillState === 'active' && e.t34ChargePhase === 'dash' && Math.hypot(e.x - tgt.x, e.y - tgt.y) < (tgt.size + e.size) * 0.48) {
+        if (tgt.mpGhost) { if (window.MP) MP.sendHit(tgt, { x: tgt.x, y: tgt.y, vx: Math.cos(e.bodyAngle), vy: Math.sin(e.bodyAngle) }, 500); triggerHitExplosionEffect(tgt.x, tgt.y, tgt.size * 1.5); playExplosionSound(); } else {
         tgt.hp -= 500; triggerHitExplosionEffect(tgt.x, tgt.y, tgt.size * 1.5); playExplosionSound();
         screenShakeIntensity = 18; redFlashAlpha = 0.8;
-        if (tgt.hp <= 0 && !tgt.isDead) { tgt.isDead = true; tgt.hp = 0; triggerTankDeathWreck(tgt); }
+        if (tgt.hp <= 0 && !tgt.isDead) { tgt.isDead = true; tgt.hp = 0; triggerTankDeathWreck(tgt); } }
         e.t34ChargePhase = 'fatigue'; e.t34PhaseTimer = 10000;
     }
 
@@ -5314,10 +5314,15 @@ function useTankSkill() {
         if (tank.skillState === 'ready') {
             tank.skillState = 'active';
             tank.pershingShotsLeft = 3;
+            tank.pershingView = true;
             tank.pershingCrosshair = { x: tank.x, y: tank.y };
             tank.skillDuration = 9999999;
             tank.skillTimeLeft = tank.skillDuration;
             tank.skillMaxCd = 60000;
+            ensureAirSfx();
+        } else if (tank.skillState === 'active') {   // 還有存量時，可隨時回到坦克／回到準心，不會進入冷卻
+            tank.pershingView = !tank.pershingView;
+            if (tank.pershingView) ensureAirSfx();
         }
     } else if (tank.type === 'IS2') {
         if (tank.skillState === 'ready') {
@@ -5389,6 +5394,19 @@ function useTankSkill() {
 canvas.addEventListener('touchstart', handleTouchStart, { passive: false });
 canvas.addEventListener('touchmove', handleTouchMove, { passive: false });
 canvas.addEventListener('touchend', handleTouchEnd, { passive: false });
+canvas.addEventListener('touchcancel', handleTouchEnd, { passive: false });   // iOS 手指滑出螢幕邊緣 / 系統手勢時只會送 touchcancel
+// 保險：以「螢幕上實際還存在的觸控點」為準，搖桿綁定的手指不見了就立刻放開
+function syncJoysticksWithTouches(touches) {
+    const ids = new Set();
+    for (let i = 0; i < touches.length; i++) ids.add(touches[i].identifier);
+    [joystickLeft, joystickRight].forEach(j => { if (j.active && typeof j.id === 'number' && !ids.has(j.id)) resetJoystick(j); });
+}
+function releaseAllJoysticks() { resetJoystick(joystickLeft); resetJoystick(joystickRight); isDraggingCamera = false; }
+window.addEventListener('touchend', e => syncJoysticksWithTouches(e.touches), { passive: true, capture: true });
+window.addEventListener('touchcancel', e => { syncJoysticksWithTouches(e.touches); if (!e.touches.length) releaseAllJoysticks(); }, { passive: true, capture: true });
+window.addEventListener('blur', releaseAllJoysticks);
+window.addEventListener('pagehide', releaseAllJoysticks);
+document.addEventListener('visibilitychange', () => { if (document.hidden) releaseAllJoysticks(); });
 
 canvas.addEventListener('mousedown', handleMouseDown);
 canvas.addEventListener('mousemove', handleMouseMove);
@@ -5401,6 +5419,7 @@ let lastDragX = 0;
 let lastDragY = 0;
 
 function handleTouchStart(e) {
+    syncJoysticksWithTouches(e.touches);   // 先清掉已經不存在的舊觸控，避免搖桿被殘留狀態佔住
     if(!gameActive) return;
     if (isSpectatorMode) {
         if (e.touches.length === 1) {
@@ -5421,6 +5440,7 @@ function handleTouchStart(e) {
 }
 
 function handleTouchMove(e) {
+    syncJoysticksWithTouches(e.touches);
     if(!gameActive) return;
     if (isSpectatorMode) {
         if (isDraggingCamera && e.touches.length === 1) {
@@ -5442,7 +5462,8 @@ function handleTouchMove(e) {
 }
 
 function handleTouchEnd(e) {
-    if (isSpectatorMode) { isDraggingCamera = false; return; }
+    syncJoysticksWithTouches(e.touches);
+    if (isSpectatorMode) { isDraggingCamera = false; releaseAllJoysticks(); return; }
     for (let i = 0; i < e.changedTouches.length; i++) {
         const touch = e.changedTouches[i];
         if (joystickLeft.active && touch.identifier === joystickLeft.id) resetJoystick(joystickLeft);
@@ -5685,21 +5706,11 @@ function getPlayerReloadDuration() {
 function shoot() {
     if(!gameActive || isSpectatorMode || tank.isDead) return;
     if (tank.stunTimer > 0) return;
-    if (tank.type === 'Pershing' && tank.skillState === 'active') {
-        if (tank.pershingShotsLeft > 0) {
-            tank.pershingShotsLeft--;
-            guidedMissiles.push({
-                targetX: tank.pershingCrosshair.x,
-                targetY: tank.pershingCrosshair.y,
-                progress: 0,
-                totalTime: 5000,
-                damage: 300,
-                isPershingMissile: true
-            });
-            playRocketLaunchSound();
-            if (tank.pershingShotsLeft <= 0) {
-                tank.pershingWaitingForImpact = true;
-            }
+    if (pershingAiming()) {
+        if (tank.pershingShotsLeft > 0 && !(tank.pershingLastCall && Date.now() - tank.pershingLastCall < 350)) {
+            tank.pershingShotsLeft--; tank.pershingLastCall = Date.now();
+            launchAirstrike({ x: tank.pershingCrosshair.x, y: tank.pershingCrosshair.y, owner: 'player' });
+            if (tank.pershingShotsLeft <= 0) { tank.skillState = 'cooldown'; tank.skillCdLeft = 60000; tank.pershingView = false; }   // 存量用完才進入冷卻，並立刻回到坦克
         }
         return;
     }
@@ -6209,7 +6220,14 @@ function drawFlyingTurret(w, alpha) {
 function processingArmorHit(bullet, targetTank, isPlayerTarget) {
     if (bullet.jagdShot && tank.jagdViewActive) tank.jagdViewTimer = 1000; // 命中後 1 秒回到主視野
     if (isPlayerTarget && (isSpectatorMode || tank.isDead)) return;
-    if (targetTank.mpGhost) { if (window.MP) MP.ghostHit(bullet, targetTank); return; }   // 多人：遠端玩家的傷害由對方自己結算
+    if (bullet.mpRemote) { if (window.MP) MP.cosmeticHit(bullet, targetTank); return; }   // 多人：網路複製的砲彈只負責畫面，傷害由「開炮的那一方」判定
+    if (targetTank.mpGhost && !targetTank.mpCalc) {   // 多人：我方砲彈打到遠端坦克 → 在我這邊擲穿甲、算傷害，再送給對方結算
+        const g = targetTank, hp0 = g.hp; g.hp = 1e9; g.mpCalc = true;
+        try { processingArmorHit(bullet, g, false); } finally { g.mpCalc = false; }
+        const dealt = 1e9 - g.hp; g.hp = hp0;
+        if (dealt > 0 && window.MP) MP.sendHit(g, bullet, dealt);
+        return;
+    }
 
     if (targetTank.isInfantry && targetTank.atGun) { atGunTakeHit(targetTank, bullet); return; }   // 反坦克炮：炮盾格擋 / 班組員分別受傷
     if (targetTank.isInfantry) {
@@ -8504,9 +8522,9 @@ function update() {
                     for (let e of enemies) {
                         if (e.hp > 0 && !e.isInfantry) {
                             if (Math.hypot(e.x - tank.x, e.y - tank.y) < (tank.size + e.size) * 0.48) {
-                                e.hp -= 500; triggerHitExplosionEffect(e.x, e.y, e.size * 1.5);
+                                if (e.mpGhost) { if (window.MP) MP.sendHit(e, { x: e.x, y: e.y, vx: Math.cos(tank.bodyAngle), vy: Math.sin(tank.bodyAngle) }, 500); } else e.hp -= 500; triggerHitExplosionEffect(e.x, e.y, e.size * 1.5);
                                 playExplosionSound();
-                                if (e.hp <= 0) triggerTankDeathWreck(e);
+                                if (!e.mpGhost && e.hp <= 0) triggerTankDeathWreck(e);
                                 tank.t34ChargePhase = 'fatigue'; tank.t34PhaseTimer = 10000;
                                 break;
                             }
@@ -8557,18 +8575,18 @@ function update() {
                     uiSkillBar.style.width = '100%';
                     uiSkillBar.style.backgroundColor = '#e67e22';
                 } else {
-                    uiSkillText.innerText = `制導砲擊中 (剩 ${tank.pershingShotsLeft} 次)`;
+                    uiSkillText.innerText = `空襲${tank.pershingView ? '瞄準' : '待命'} (剩 ${tank.pershingShotsLeft} 發)｜技能鍵：${tank.pershingView ? '回到坦克' : '回到準心'}`;
                     uiSkillBar.style.width = (tank.pershingShotsLeft / 3 * 100) + '%';
                     uiSkillBar.style.backgroundColor = '#f39c12';
                 }
             } else if (tank.skillState === 'cooldown') {
                 tank.skillCdLeft = Math.max(0, tank.skillCdLeft - deltaTime);
                 if (tank.skillCdLeft <= 0) tank.skillState = 'ready';
-                uiSkillText.innerText = `制導砲擊冷卻 (${(tank.skillCdLeft / 1000).toFixed(1)}s)`;
+                uiSkillText.innerText = `空襲支援冷卻 (${(tank.skillCdLeft / 1000).toFixed(1)}s)`;
                 uiSkillBar.style.width = (tank.skillCdLeft / 60000 * 100) + '%';
                 uiSkillBar.style.backgroundColor = '#e74c3c';
             } else {
-                uiSkillText.innerText = '制導砲擊就緒'; uiSkillBar.style.width = '100%'; uiSkillBar.style.backgroundColor = '#2ecc71';
+                uiSkillText.innerText = '空襲支援就緒'; uiSkillBar.style.width = '100%'; uiSkillBar.style.backgroundColor = '#2ecc71';
             }
         } else if (tank.type === 'KingTiger') {
             if (tank.skillState === 'active') {
@@ -8609,7 +8627,7 @@ function update() {
             else if (tank.jagdViewTimer >= 0) { tank.jagdViewTimer -= deltaTime; if (tank.jagdViewTimer <= 0) tank.jagdViewActive = false; }
         }
 
-        if (!tank.isDead && tank.type === 'Pershing' && tank.skillState === 'active') {
+        if (!tank.isDead && pershingAiming()) {
             if (joystickLeft.moveX !== 0 || joystickLeft.moveY !== 0) {
                 const speed = 7.0;
                 const moveDist = Math.hypot(joystickLeft.moveX, joystickLeft.moveY);
@@ -8765,6 +8783,7 @@ function update() {
     }
 
     
+    updateAirStrikes(deltaTime);
     for (let i = guidedMissiles.length - 1; i >= 0; i--) {
         const gm = guidedMissiles[i];
         gm.progress += deltaTime / gm.totalTime;
@@ -8971,15 +8990,15 @@ function update() {
 
                 if (tank.type === 'Pershing') {
             if (tank.skillState === 'active') {
-                uiSkillText.innerText = `制導砲擊中 (剩 ${tank.pershingShotsLeft} 次)`;
+                uiSkillText.innerText = `空襲${tank.pershingView ? '瞄準' : '待命'} (剩 ${tank.pershingShotsLeft} 發)｜技能鍵：${tank.pershingView ? '回到坦克' : '回到準心'}`;
                 uiSkillBar.style.width = (tank.pershingShotsLeft / 3 * 100) + '%';
                 uiSkillBar.style.backgroundColor = '#f39c12';
             } else if (tank.skillState === 'cooldown') {
-                uiSkillText.innerText = `制導砲擊冷卻 (${(tank.skillCdLeft / 1000).toFixed(1)}s)`;
+                uiSkillText.innerText = `空襲支援冷卻 (${(tank.skillCdLeft / 1000).toFixed(1)}s)`;
                 uiSkillBar.style.width = (tank.skillCdLeft / 60000 * 100) + '%';
                 uiSkillBar.style.backgroundColor = '#e74c3c';
             } else {
-                uiSkillText.innerText = '制導砲擊就緒'; uiSkillBar.style.width = '100%'; uiSkillBar.style.backgroundColor = '#2ecc71';
+                uiSkillText.innerText = '空襲支援就緒'; uiSkillBar.style.width = '100%'; uiSkillBar.style.backgroundColor = '#2ecc71';
             }
         } else if (tank.type === 'BT5') {
             if (tank.skillState === 'active') {
@@ -9639,7 +9658,7 @@ function draw() {
         ctx.translate(-spectatorCamera.x, -spectatorCamera.y);
     } else {
         let dynamicSight = tank.sight;
-        if (tank.type === 'Pershing' && tank.skillState === 'active') dynamicSight = tank.sight * 5.0;
+        if (pershingAiming()) dynamicSight = tank.sight * 5.0;
         else if (tank.type === 'BT5' && tank.skillState === 'active' && tank.bt5Phase === 'boost') dynamicSight = tank.sight * 1.25;
         else if ((tank.type === 'SU85' && tank.su85Sharpshooter) || jagdView()) dynamicSight = tank.sight * 2.0; 
         if (tank.type === 'KingTiger' && tank.skillState === 'weak') dynamicSight *= 0.75;
@@ -9648,7 +9667,7 @@ function draw() {
 
         ctx.translate(canvas.width / 2, canvas.height / 2); 
         ctx.scale(currentCameraScale, currentCameraScale);  
-        if (tank.type === 'Pershing' && tank.skillState === 'active') {
+        if (pershingAiming()) {
             ctx.translate(-tank.pershingCrosshair.x, -tank.pershingCrosshair.y);
         } else {
             const sniperCam = (tank.type === 'SU85' && tank.su85Sharpshooter) || jagdView();
@@ -9662,7 +9681,7 @@ function draw() {
 
     const __fogClipped = (!isSpectatorMode && !tank.isDead);   // [修正] 記住開頭是否 save 過，結尾以同一個旗標 restore
     if (__fogClipped) {
-        let visibilityPolygon = getVisibilityPolygon(tank.type === 'Pershing' && tank.skillState === 'active' ? tank.pershingCrosshair.x : tank.x, tank.type === 'Pershing' && tank.skillState === 'active' ? tank.pershingCrosshair.y : tank.y, tank.type === 'Pershing' && tank.skillState === 'active' ? tank.sight * 5 : (tank.type === 'BT5' && tank.skillState === 'active' && tank.bt5Phase === 'boost' ? tank.sight * 1.25 : tank.sight));
+        let visibilityPolygon = getVisibilityPolygon(pershingAiming() ? tank.pershingCrosshair.x : tank.x, pershingAiming() ? tank.pershingCrosshair.y : tank.y, pershingAiming() ? tank.sight * 5 : (tank.type === 'BT5' && tank.skillState === 'active' && tank.bt5Phase === 'boost' ? tank.sight * 1.25 : tank.sight));
         ctx.save();
         ctx.beginPath();
         if (visibilityPolygon.length > 0) {
@@ -9757,7 +9776,7 @@ function draw() {
     });
 
     
-    if (!isSpectatorMode && !tank.isDead && tank.type === 'Pershing' && tank.skillState === 'active') {
+    if (!isSpectatorMode && !tank.isDead && pershingAiming()) {
         // Draw Red Crosshair
         ctx.save();
         ctx.translate(tank.pershingCrosshair.x, tank.pershingCrosshair.y);
@@ -9778,54 +9797,11 @@ function draw() {
         ctx.fillStyle = '#fff';
         ctx.font = 'bold 14px sans-serif';
         ctx.textAlign = 'center';
-        ctx.fillText(`制導砲擊 剩餘: ${tank.pershingShotsLeft} 次`, 0, -42);
+        ctx.fillText(`空襲支援 剩餘: ${tank.pershingShotsLeft} 次`, 0, -42);
         ctx.restore();
     }
 
-    // Draw Falling Guided Missiles (from big to small, from sky above)
-    guidedMissiles.forEach(gm => {
-        ctx.save();
-        // Target indicator circle
-        ctx.strokeStyle = 'rgba(231, 76, 60, 0.8)';
-        ctx.lineWidth = 2;
-        ctx.beginPath(); ctx.arc(gm.targetX, gm.targetY, 40 * (1 - gm.progress), 0, Math.PI * 2); ctx.stroke();
-
-        // Sky position (from top-y offset downwards)
-        const startY = gm.targetY - 900;
-        const currentX = gm.targetX;
-        const currentY = startY + (gm.targetY - startY) * gm.progress;
-        
-        // Size scale goes from big (3.5x) down to small (0.8x) as it reaches target
-        const scale = 3.5 - 2.7 * gm.progress;
-
-        ctx.translate(currentX, currentY);
-        ctx.scale(scale, scale);
-        ctx.rotate(Math.PI); // Facing 90 degrees rotated right from original orientation
-
-        // Missile body
-        ctx.fillStyle = '#d35400';
-        ctx.beginPath();
-        ctx.moveTo(0, -15);
-        ctx.lineTo(6, 5);
-        ctx.lineTo(-6, 5);
-        ctx.closePath();
-        ctx.fill();
-
-        ctx.fillStyle = '#2c3e50';
-        ctx.fillRect(-4, 5, 8, 16);
-
-        // Fins
-        ctx.fillStyle = '#c0392b';
-        ctx.fillRect(-8, 15, 16, 4);
-
-        // Smoke / Fire Trail behind falling missile
-        ctx.fillStyle = '#f39c12';
-        ctx.beginPath();
-        ctx.arc(0, 23, 4 + Math.random() * 3, 0, Math.PI * 2);
-        ctx.fill();
-
-        ctx.restore();
-    });
+    drawAirStrikes();
 
     drawAimingSightLine();
 
@@ -9891,10 +9867,10 @@ function draw() {
     function checkVisible(unit) {
         if (isSpectatorMode) return true;
         if (unit.markedUntil > Date.now() && unit.markedBySide === 'ally') return true;   // 被通訊兵標記的敵人，我方看得到
-        const refX = (tank.type === 'Pershing' && tank.skillState === 'active') ? tank.pershingCrosshair.x : tank.x;
-        const refY = (tank.type === 'Pershing' && tank.skillState === 'active') ? tank.pershingCrosshair.y : tank.y;
+        const refX = (pershingAiming()) ? tank.pershingCrosshair.x : tank.x;
+        const refY = (pershingAiming()) ? tank.pershingCrosshair.y : tank.y;
         const dx = unit.x - refX; const dy = unit.y - refY; const distance = Math.hypot(dx, dy);
-        let visibleRadius = (tank.type === 'Pershing' && tank.skillState === 'active') ? tank.sight * 5.0 : ((tank.type === 'BT5' && tank.skillState === 'active' && tank.bt5Phase === 'boost') ? tank.sight * 1.25 : tank.sight);
+        let visibleRadius = (pershingAiming()) ? tank.sight * 5.0 : ((tank.type === 'BT5' && tank.skillState === 'active' && tank.bt5Phase === 'boost') ? tank.sight * 1.25 : tank.sight);
         if (tank.type === 'KingTiger' && tank.skillState === 'weak') visibleRadius *= 0.75;
 
         if ((tank.type === 'SU85' && tank.su85Sharpshooter) || jagdView()) {
@@ -9909,13 +9885,13 @@ function draw() {
     allies.forEach(a => {
         if (checkVisible(a)) {
             if (a.isInfantry) drawInfantryModel(a, false, true);
-            else renderSpecificTank(a, false, true);
+            else if (a.type === 'Chaffee' && a.skillState === 'active') withAlphaMul(0.38, () => renderSpecificTank(a, false, true)); else renderSpecificTank(a, false, true);
         }
     });
 
     enemies.forEach(e => {
         if (checkVisible(e)) {
-            if ((e.type === 'Chaffee' && !e.isInfantry && e.skillState === 'active' && !e.elite) || (e.type === 'Jagdpanther' && e.jagdHunter)) return;
+            if ((e.type === 'Chaffee' && !e.isInfantry && e.skillState === 'active') || (e.type === 'Jagdpanther' && e.jagdHunter)) return;
             if (e.isInfantry) drawInfantryModel(e, true, false);
             else if (e.elite) drawEliteTank(e);
             else renderSpecificTank(e, true, false);
@@ -9928,7 +9904,7 @@ function draw() {
             ctx.fillText(`維修中: ${tank.panzerRepairCountdown} 秒`, tank.x, tank.y - tank.size); ctx.restore();
         }
 
-        renderSpecificTank(tank, false, false);
+        if (tank.type === 'Chaffee' && tank.skillState === 'active') withAlphaMul(0.38, () => renderSpecificTank(tank, false, false)); else renderSpecificTank(tank, false, false);
 
         if (tank.type === 'KingTiger' && (tank.skillState === 'active' || tank.skillState === 'weak')) {
             ctx.save();
@@ -12294,6 +12270,7 @@ function getTankIconSprite(key) {
     if (x1 < 0) return null;
     const crop = document.createElement('canvas'); crop.width = x1 - x0 + 1; crop.height = y1 - y0 + 1;
     crop.getContext('2d').drawImage(off, x0, y0, crop.width, crop.height, 0, 0, crop.width, crop.height);
+    crop._rect = { x0, y0, w: crop.width, h: crop.height };
     return (_tankIconSprites[key] = crop);
 }
 let _tankIconRefW = 0;
@@ -12984,7 +12961,7 @@ function setupWorld() {
 
     }
     // ---- 重置戰場資料
-    allies = []; enemies = []; allyBullets = []; enemyBullets = []; rockets = []; guidedMissiles = []; sparks = [];
+    allies = []; enemies = []; allyBullets = []; enemyBullets = []; rockets = []; guidedMissiles = []; airStrikes.length = 0; sparks = [];
     bouncingShells = []; hitEffects = []; muzzleFlashes = []; smokeParticles = []; trackMarks = []; shermanSmokes = []; repairFx = []; infantrySquads = []; impactFx = [];
     wrecks = []; infantryCorpses = [];
 
@@ -16310,6 +16287,36 @@ setTimeout(checkPantherReward, 900);
         return result;
     };
 }
+// ===================== 圖鑑開炮：只讓主砲管後縮（與遊戲內同一套 getTankRecoilOffset） =====================
+let _iconFrameScratch = null;
+function codexBarrelRecoil(cv, key) {
+    const base = getTankIconSprite(key), tpl = TANK_TEMPLATES[key];
+    if (!base || !base._rect || !tpl) return;
+    const g = cv.getContext('2d'), R = base._rect, S = 640, K = 2.2 / TANK_SCALE;
+    let maxSize = 0; for (const q in TANK_TEMPLATES) maxSize = Math.max(maxSize, TANK_TEMPLATES[q].size || 0);
+    const rel = (tpl.size || maxSize) / maxSize;
+    const k = Math.min(cv.width * 0.98 / base.width, cv.height * 0.96 / base.height) * (0.66 + 0.34 * rel);   // 與 makeTankIconCanvas 相同的縮放，避免跳動
+    const w = base.width * k, h = base.height * k, dx = (cv.width - w) / 2, dy = (cv.height - h) / 2;
+    const off = _iconFrameScratch || (_iconFrameScratch = document.createElement('canvas'));
+    const t0 = Date.now();
+    const unit = { type: key, size: tpl.size, x: S / 2 / K, y: S / 2 / K, bodyAngle: 0, turretAngle: 0, hp: 1, maxHp: 1, speed: 0, skillState: 'ready', bt5TrackAlpha: 1, jagdHunter: false, recoilAt: t0 };
+    function frame() {
+        const done = Date.now() - t0 >= 560;
+        off.width = off.height = S;
+        const octx = off.getContext('2d'), saved = ctx; ctx = octx;
+        try {
+            octx.scale(K, K);
+            const raw = unit.size; octx.save(); octx.translate(unit.x, unit.y); octx.scale(TANK_SCALE, TANK_SCALE); octx.translate(-unit.x, -unit.y);
+            unit.size = raw / TANK_SCALE;
+            try { renderSpecificTankRaw(unit, false, false); } finally { unit.size = raw; octx.restore(); }
+        } finally { ctx = saved; }
+        g.clearRect(0, 0, cv.width, cv.height);
+        g.imageSmoothingEnabled = true; g.imageSmoothingQuality = 'high';
+        g.drawImage(off, R.x0, R.y0, R.w, R.h, dx, dy, w, h);
+        if (!done && cv.isConnected) requestAnimationFrame(frame);
+    }
+    requestAnimationFrame(frame);
+}
 // ===================== 圖鑑彩蛋：點坦克圖示，就開一炮 =====================
 {
     let busy = false;
@@ -16318,6 +16325,7 @@ setTimeout(checkPantherReward, 900);
         const cv = box.querySelector('canvas'), key = box.dataset.key; if (!cv || !key) return;
         busy = true; setTimeout(() => { busy = false; }, 900);
         try { playTankFireSound(key, null); } catch (err) {}
+        try { codexBarrelRecoil(cv, key); } catch (err) { console.error(err); }
         const power = ({ BT5: 0.5, Panzer38T: 0.5, Chaffee: 0.6, Sherman: 0.75, Panzer4: 0.78, T3485: 0.85, Panther: 0.95, SU85: 1, Jackson: 1.05, Pershing: 1.05, Jagdpanther: 1.1, KingTiger: 1.25, IS2: 1.4 })[key] || 0.9;
         const r = cv.getBoundingClientRect(), br = box.getBoundingClientRect(), keep = box.style.overflow; box.style.overflow = 'visible'; box.style.position = box.style.position || 'relative';
         const add = (css, anim, ms) => { const d = document.createElement('i'); d.style.cssText = 'position:absolute;pointer-events:none;z-index:5;border-radius:50%;' + css; box.appendChild(d); const a = d.animate(anim, { duration: ms, easing: 'ease-out', fill: 'forwards' }); a.onfinish = () => d.remove(); };
@@ -16471,7 +16479,8 @@ function buildFoeOptions() {
     boom.addEventListener('click', () => {
         if (tank.isDead) return;
         if (!armed || Date.now() - armed > 3500) { armed = Date.now(); boom.textContent = '⚠ 再按一次確認自爆'; return; }
-        armed = 0; closeSettings(); tank.hp = 0;   // 走原本的陣亡流程：觸發爆毀、顯示重選／戰敗畫面
+        armed = 0; closeSettings(); tank.hp = 0;
+        if (!tank.isDead) { tank.isDead = true; screenShakeIntensity = 18; redFlashAlpha = 0.8; triggerTankDeathWreck(tank); }   // 自爆：直接進入陣亡（爆炸、殘骸、死亡狀態）
     });
 }
 // ================================================================ 車頂狀態條與按鈕時鐘讀條
@@ -16814,6 +16823,215 @@ defeatMenuBtn.addEventListener('click', () => { if (CP.active) cleanup(false); }
   },{once:true});
 })();
 </script>
+<script id="airstrike-script">
+// ================================================================ 潘興「空襲支援」：飛機飛來 → 俯衝 → 投彈 → 0.5 秒後落地爆炸
+const airStrikes = [];
+const AS = { fly: 1150, dive: 520, fall: 500, drop: 260, R: 175, dmg: 300, V: 1.25 };   // 毫秒 / 距離：飛機約 1.15 秒抵達，炸彈落下 0.5 秒
+function pershingAiming() { return tank.type === 'Pershing' && tank.skillState === 'active' && !!tank.pershingView; }
+
+// ---- 音效：和開炮聲一樣從 GitHub 載入 ----
+const AS_BASE = encodeURI('https://raw.githubusercontent.com/liangzhenglai940-dot/Tank-game-2/main/坦克開炮聲/遊戲音效/');
+const AS_FILES = { plane: '飛機聲.mp3', boom: '航彈爆炸聲1.mp3', tail: '航彈爆炸聲，後續音效.mp3' };
+const AS_SFX = {}, asTried = {};
+function ensureAirSfx() {
+    if (typeof audioCtx === 'undefined' || !audioCtx) return;
+    const now = Date.now();
+    for (const key in AS_FILES) {
+        if (AS_SFX[key] || (asTried[key] && now - asTried[key] < 20000)) continue;
+        asTried[key] = now;
+        fetch(AS_BASE + encodeURIComponent(AS_FILES[key])).then(r => { if (!r.ok) throw new Error(r.status); return r.arrayBuffer(); })
+            .then(ab => audioCtx.decodeAudioData(ab, b => { AS_SFX[key] = b; }, () => {}))
+            .catch(() => {});
+    }
+}
+function asViewCenter() {
+    if (typeof isSpectatorMode !== 'undefined' && isSpectatorMode && typeof spectatorCamera !== 'undefined') return spectatorCamera;
+    return pershingAiming() ? tank.pershingCrosshair : tank;
+}
+function asVol(x, y) { const v = asViewCenter(); return Math.max(0.3, Math.min(1, 1.15 - Math.hypot(x - v.x, y - v.y) / 2600)); }
+function playAirSfx(key, vol, whenSec) {
+    const b = AS_SFX[key]; if (!b || typeof audioCtx === 'undefined' || !audioCtx) return null;
+    try {
+        if (audioCtx.state === 'suspended') audioCtx.resume();
+        const src = audioCtx.createBufferSource(); src.buffer = b;
+        const g = audioCtx.createGain(); g.gain.value = Math.max(0, Math.min(1.5, vol == null ? 1 : vol));
+        src.connect(g); g.connect(audioCtx.destination);
+        src.start(audioCtx.currentTime + (whenSec || 0));
+        return b;
+    } catch (e) { return null; }
+}
+
+// ---- 呼叫空襲 ----
+function launchAirstrike(o) {
+    const s = {
+        id: o.id || Math.random().toString(36).slice(2), x: o.x, y: o.y,
+        ang: o.ang !== undefined ? o.ang : Math.random() * Math.PI * 2,
+        owner: o.owner || 'player', cosmetic: !!o.cosmetic, damage: o.damage || AS.dmg,
+        t: 0, dived: false, exploded: false, exT: 0, sparks: [], puffs: []
+    };
+    airStrikes.push(s);
+    ensureAirSfx();
+    if (!s.cosmetic && window.MP && MP.active && (s.owner === 'player' || (s.owner === 'enemy' && MP.isHost))) MP.sendStrike(s);
+    return s;
+}
+function asDir(s) { return { x: Math.cos(s.ang), y: Math.sin(s.ang) }; }
+function asRelease(s) { const d = asDir(s); return { x: s.x - d.x * AS.drop, y: s.y - d.y * AS.drop }; }
+function asPlanePos(s) {
+    const d = asDir(s), r = asRelease(s), t = s.t;
+    const along = t <= AS.fly ? -AS.V * (AS.fly - t) : AS.V * (t - AS.fly) + 0.0009 * (t - AS.fly) * (t - AS.fly);
+    return { x: r.x + d.x * along, y: r.y + d.y * along };
+}
+function asPlaneLook(s) {   // 飛行高度：高處看起來較大；俯衝時降低並壓低機頭，投彈後拉升
+    const t = s.t, d0 = AS.fly - AS.dive;
+    if (t < d0) return { sc: 1.5, pitch: 0 };
+    if (t <= AS.fly) { const u = (t - d0) / AS.dive, e = u * u * (3 - 2 * u); return { sc: 1.5 - 0.5 * e, pitch: Math.sin(Math.PI * Math.min(1, u * 1.1)) }; }
+    const u = Math.min(1, (t - AS.fly) / 600), e = u * u * (3 - 2 * u);
+    return { sc: 1.0 + 0.5 * e, pitch: -0.5 * (1 - e) };
+}
+function asAng(a) { while (a > Math.PI) a -= Math.PI * 2; while (a < -Math.PI) a += Math.PI * 2; return a; }
+
+// ---- 爆炸與傷害：只傷害敵方（玩家的空襲不會傷到自己與友軍）----
+function asExplode(s) {
+    s.exploded = true; s.exT = s.t;
+    try { triggerHitExplosionEffect(s.x, s.y, 130); triggerHitExplosionEffect(s.x + 36, s.y - 18, 80); } catch (e) {}
+    const v = asViewCenter(), dist = Math.hypot(s.x - v.x, s.y - v.y);
+    screenShakeIntensity = Math.max(screenShakeIntensity, Math.max(5, 34 * (1 - dist / 1800)));
+    const vol = asVol(s.x, s.y), boom = AS_SFX.boom;
+    if (boom) { playAirSfx('boom', vol); if (AS_SFX.tail) playAirSfx('tail', vol, boom.duration * 0.5); }   // 後續音效：在爆炸聲播到一半時出現
+    else { try { playExplosionSound(); } catch (e) {} }
+    for (let i = 0; i < 46; i++) { const a = Math.random() * 6.283, sp = 0.25 + Math.random() * 0.85; s.sparks.push({ x: s.x, y: s.y, vx: Math.cos(a) * sp, vy: Math.sin(a) * sp, life: 500 + Math.random() * 600, max: 1100 }); }
+    for (let i = 0; i < 20; i++) { const a = Math.random() * 6.283, r = Math.random() * AS.R * 0.55; s.puffs.push({ x: s.x + Math.cos(a) * r, y: s.y + Math.sin(a) * r, vx: Math.cos(a) * 0.03, vy: -0.025 - Math.random() * 0.03, r0: 26 + Math.random() * 30, life: 1700 + Math.random() * 1400, max: 3100 }); }
+    if (s.cosmetic) return;
+    const list = s.owner === 'enemy' ? allies.concat((!isSpectatorMode && !tank.isDead) ? [tank] : []) : enemies.slice();
+    for (const t of list) {
+        if (!t || t.hp <= 0) continue;
+        const d = Math.hypot(t.x - s.x, t.y - s.y), reach = AS.R + (t.size || 30) * 0.5;
+        if (d > reach) continue;
+        const k = 1 - 0.5 * Math.min(1, d / reach), a = Math.atan2(t.y - s.y, t.x - s.x);
+        processingArmorHit({ kind: 'tankShell', pen: 999999, guaranteedPen: true, damage: Math.round(s.damage * k), x: s.x, y: s.y, vx: Math.cos(a), vy: Math.sin(a) }, t, t === tank);
+    }
+}
+function updateAirStrikes(dt) {
+    for (let i = airStrikes.length - 1; i >= 0; i--) {
+        const s = airStrikes[i]; s.t += dt;
+        if (!s.dived && s.t >= AS.fly - AS.dive) { s.dived = true; const p = asPlanePos(s); playAirSfx('plane', asVol(p.x, p.y)); }   // 快俯衝時：飛機聲
+        if (!s.exploded && s.t >= AS.fly + AS.fall) asExplode(s);
+        if (s.exploded) {
+            for (const q of s.sparks) { q.x += q.vx * dt; q.y += q.vy * dt; q.vx *= 0.985; q.vy *= 0.985; q.life -= dt; }
+            for (const q of s.puffs) { q.x += q.vx * dt; q.y += q.vy * dt; q.life -= dt; }
+        }
+        if (s.t > AS.fly + AS.fall + 6200) airStrikes.splice(i, 1);
+    }
+}
+
+// ---- 模型 ----
+function asDrawPlane(c, shadow) {   // 雙發轟炸機（俯視，機頭朝 +x）
+    const col = h => shadow ? '#000' : h;
+    c.lineJoin = 'round';
+    for (const m of [-1, 1]) {   // 主翼
+        c.fillStyle = col('#69714f'); c.beginPath(); c.moveTo(28, m * 16); c.lineTo(20, m * 130); c.lineTo(-8, m * 130); c.lineTo(-16, m * 16); c.closePath(); c.fill();
+        if (!shadow) { c.strokeStyle = 'rgba(0,0,0,.28)'; c.lineWidth = 1.3; c.beginPath(); c.moveTo(6, m * 20); c.lineTo(4, m * 128); c.moveTo(-4, m * 20); c.lineTo(-6, m * 128); c.stroke(); }
+    }
+    for (const m of [-1, 1]) {   // 尾翼
+        c.fillStyle = col('#5c6444'); c.beginPath(); c.moveTo(-68, m * 3); c.lineTo(-82, m * 44); c.lineTo(-97, m * 44); c.lineTo(-93, m * 3); c.closePath(); c.fill();
+    }
+    for (const m of [-1, 1]) {   // 發動機艙與螺旋槳
+        c.fillStyle = col('#575e3d'); c.beginPath(); c.roundRect ? c.roundRect(-28, m * 52 - 8, 70, 16, 7) : c.rect(-28, m * 52 - 8, 70, 16); c.fill();
+        if (!shadow) { c.fillStyle = 'rgba(215,220,225,.34)'; c.beginPath(); c.arc(46, m * 52, 22, 0, 6.283); c.fill(); c.fillStyle = '#25282a'; c.beginPath(); c.arc(46, m * 52, 4, 0, 6.283); c.fill(); }
+    }
+    c.fillStyle = col('#7a8259');   // 機身
+    c.beginPath(); c.moveTo(90, 0); c.quadraticCurveTo(72, -13, 30, -13); c.lineTo(-62, -8); c.lineTo(-94, -3); c.lineTo(-94, 3); c.lineTo(-62, 8); c.lineTo(30, 13); c.quadraticCurveTo(72, 13, 90, 0); c.closePath(); c.fill();
+    if (shadow) return;
+    c.fillStyle = '#a9cadb'; c.beginPath(); c.ellipse(46, 0, 15, 7, 0, 0, 6.283); c.fill();   // 座艙
+    c.fillStyle = 'rgba(255,255,255,.55)'; c.beginPath(); c.ellipse(50, -2, 7, 2.2, 0, 0, 6.283); c.fill();
+    for (const m of [-1, 1]) {   // 機翼國徽
+        c.fillStyle = '#23407d'; c.beginPath(); c.arc(4, m * 88, 12, 0, 6.283); c.fill();
+        c.fillStyle = '#f2f2f2'; c.beginPath();
+        for (let i = 0; i < 10; i++) { const r = i % 2 ? 3.4 : 8, a = -1.5708 + i * 0.6283; c.lineTo(4 + Math.cos(a) * r, m * 88 + Math.sin(a) * r); }
+        c.closePath(); c.fill();
+    }
+    c.strokeStyle = 'rgba(0,0,0,.25)'; c.lineWidth = 1; c.beginPath(); c.moveTo(-60, 0); c.lineTo(30, 0); c.stroke();
+}
+function asDrawBomb(c, len, shadow) {   // 航彈（俯視；len < 1 表示機頭下壓、看起來變短）
+    const L = 56 * len, W = 17;
+    c.fillStyle = shadow ? '#000' : '#4a4f3a'; c.beginPath(); c.ellipse(0, 0, L / 2, W / 2, 0, 0, 6.283); c.fill();
+    if (shadow) return;
+    c.fillStyle = '#2f3326'; c.beginPath(); c.moveTo(L / 2, 0); c.lineTo(L / 2 - 15 * len, -W / 2 + 1.5); c.lineTo(L / 2 - 15 * len, W / 2 - 1.5); c.closePath(); c.fill();   // 彈頭
+    c.fillStyle = '#d8b640'; c.fillRect(L * 0.04 - 3, -W / 2, 6, W);   // 黃色彈帶
+    c.fillStyle = '#3a3e2e';
+    for (const m of [-1, 1]) { c.beginPath(); c.moveTo(-L / 2, 0); c.lineTo(-L / 2 - 8 * len, m * 14); c.lineTo(-L / 2 + 15 * len, m * 14); c.lineTo(-L / 2 + 15 * len, 0); c.closePath(); c.fill(); }   // 尾翼
+    c.strokeStyle = 'rgba(255,255,255,.26)'; c.lineWidth = 2; c.beginPath(); c.moveTo(-L / 2 + 8 * len, -3); c.lineTo(L / 2 - 16 * len, -3); c.stroke();
+}
+function drawAirStrikes() {
+    if (!airStrikes.length) return;
+    const now = Date.now();
+    for (const s of airStrikes) {
+        const t = s.t;
+        if (!s.exploded) {   // 地面預警圈（敵人看得到，有機會閃避）
+            const k = Math.min(1, t / (AS.fly + AS.fall)), pulse = 0.5 + 0.5 * Math.sin(now * 0.012);
+            ctx.save(); ctx.translate(s.x, s.y);
+            ctx.fillStyle = 'rgba(231,76,60,' + (0.06 + 0.07 * pulse) + ')'; ctx.beginPath(); ctx.arc(0, 0, AS.R, 0, 6.283); ctx.fill();
+            ctx.strokeStyle = 'rgba(231,76,60,' + (0.4 + 0.35 * pulse) + ')'; ctx.lineWidth = 3; ctx.setLineDash([14, 10]); ctx.lineDashOffset = -now * 0.03;
+            ctx.beginPath(); ctx.arc(0, 0, AS.R, 0, 6.283); ctx.stroke(); ctx.setLineDash([]);
+            ctx.strokeStyle = 'rgba(255,100,80,.9)'; ctx.lineWidth = 2.5; ctx.beginPath(); ctx.arc(0, 0, 12 + AS.R * 0.5 * (1 - k), 0, 6.283); ctx.stroke();
+            ctx.beginPath(); ctx.moveTo(-26, 0); ctx.lineTo(-8, 0); ctx.moveTo(8, 0); ctx.lineTo(26, 0); ctx.moveTo(0, -26); ctx.lineTo(0, -8); ctx.moveTo(0, 8); ctx.lineTo(0, 26); ctx.stroke();
+            ctx.restore();
+        }
+        if (s.exploded) {   // 焦痕
+            const ex = t - s.exT, a = Math.max(0, 0.45 * (1 - ex / 6000));
+            if (a > 0) { const g = ctx.createRadialGradient(s.x, s.y, 4, s.x, s.y, AS.R * 0.95); g.addColorStop(0, 'rgba(18,14,10,' + a + ')'); g.addColorStop(1, 'rgba(18,14,10,0)'); ctx.fillStyle = g; ctx.beginPath(); ctx.arc(s.x, s.y, AS.R * 0.95, 0, 6.283); ctx.fill(); }
+        }
+        if (t < AS.fly + 1400) {   // 飛機
+            const p = asPlanePos(s), lk = asPlaneLook(s), sx = lk.sc * (1 - 0.2 * Math.abs(lk.pitch)), off = (lk.sc - 1) * 90;
+            ctx.save(); ctx.translate(p.x + off * 0.7, p.y + off * 0.9); ctx.rotate(s.ang); ctx.scale(sx, lk.sc); ctx.globalAlpha = 0.28; asDrawPlane(ctx, true); ctx.restore();
+            ctx.save(); ctx.translate(p.x, p.y); ctx.rotate(s.ang); ctx.scale(sx, lk.sc); asDrawPlane(ctx, false); ctx.restore();
+        }
+        if (t >= AS.fly && !s.exploded) {   // 炸彈：從投彈點帶著慣性往目標落下
+            const tau = Math.min(1, (t - AS.fly) / AS.fall), r = asRelease(s), d = asDir(s);
+            const gx = r.x + d.x * AS.drop * tau, gy = r.y + d.y * AS.drop * tau, h = 200 * (1 - tau * tau);
+            const ba = s.ang + asAng(Math.PI / 2 - s.ang) * tau * 0.85, len = 1 - 0.5 * tau;
+            ctx.save(); ctx.translate(gx, gy); ctx.rotate(ba); ctx.globalAlpha = 0.36; asDrawBomb(ctx, len, true); ctx.restore();
+            ctx.save(); ctx.translate(gx, gy - h * 0.45); ctx.rotate(ba); const sc = 1 + h / 260; ctx.scale(sc, sc); asDrawBomb(ctx, len, false); ctx.restore();
+        }
+        if (s.exploded) {   // 爆炸：閃光、火球、衝擊波、火花、濃煙
+            const ex = t - s.exT, R = AS.R;
+            if (ex < 780) {
+                const u = ex / 780, e = 1 - (1 - u) * (1 - u), rr = R * (0.2 + 0.62 * e), g = ctx.createRadialGradient(s.x, s.y, 2, s.x, s.y, rr);
+                g.addColorStop(0, 'rgba(255,248,205,' + (1 - u) + ')'); g.addColorStop(0.35, 'rgba(255,176,46,' + 0.95 * (1 - u) + ')'); g.addColorStop(0.75, 'rgba(224,75,18,' + 0.7 * (1 - u) + ')'); g.addColorStop(1, 'rgba(120,30,10,0)');
+                ctx.fillStyle = g; ctx.beginPath(); ctx.arc(s.x, s.y, rr, 0, 6.283); ctx.fill();
+            }
+            if (ex < 560) {
+                const u = ex / 560, e = 1 - (1 - u) * (1 - u);
+                ctx.strokeStyle = 'rgba(255,240,214,' + 0.85 * (1 - u) + ')'; ctx.lineWidth = 3 + 11 * (1 - u); ctx.beginPath(); ctx.arc(s.x, s.y, R * 1.15 * e + 8, 0, 6.283); ctx.stroke();
+                ctx.strokeStyle = 'rgba(190,160,120,' + 0.5 * (1 - u) + ')'; ctx.lineWidth = 6 * (1 - u) + 1; ctx.beginPath(); ctx.arc(s.x, s.y, R * 0.95 * e + 4, 0, 6.283); ctx.stroke();   // 塵土環
+            }
+            for (const q of s.puffs) {
+                if (q.life <= 0) continue;
+                const u = 1 - q.life / q.max, rr = q.r0 * (1 + 1.6 * u);
+                ctx.fillStyle = 'rgba(' + (60 + 40 * (1 - u) | 0) + ',' + (54 + 34 * (1 - u) | 0) + ',' + (48 + 26 * (1 - u) | 0) + ',' + 0.55 * (1 - u) * Math.min(1, ex / 160) + ')';
+                ctx.beginPath(); ctx.arc(q.x, q.y, rr, 0, 6.283); ctx.fill();
+            }
+            ctx.lineCap = 'round';
+            for (const q of s.sparks) {
+                if (q.life <= 0) continue;
+                const al = q.life / q.max, ln = 5 + 14 * al;
+                ctx.strokeStyle = 'rgba(255,' + (150 + 90 * al | 0) + ',70,' + al + ')'; ctx.lineWidth = 2.4 * al + 0.6;
+                ctx.beginPath(); ctx.moveTo(q.x, q.y); ctx.lineTo(q.x - q.vx * ln, q.y - q.vy * ln); ctx.stroke();
+            }
+            ctx.lineCap = 'butt';
+            if (ex < 140) { ctx.fillStyle = 'rgba(255,255,255,' + 0.55 * (1 - ex / 140) + ')'; ctx.beginPath(); ctx.arc(s.x, s.y, R * 1.5, 0, 6.283); ctx.fill(); }
+        }
+    }
+}
+
+// 暫時把繪圖透明度乘上 mul（模型內部即使把 globalAlpha 重設成 1 也有效）——用於隱形時的半透明自身
+function withAlphaMul(mul, fn) {
+    const d = Object.getOwnPropertyDescriptor(CanvasRenderingContext2D.prototype, 'globalAlpha'), c = ctx, prev = d.get.call(c);
+    Object.defineProperty(c, 'globalAlpha', { configurable: true, get() { return d.get.call(this) / mul; }, set(v) { d.set.call(this, v * mul); } });
+    try { d.set.call(c, prev * mul); fn(); } finally { delete c.globalAlpha; d.set.call(c, prev); }
+}
+
+</script>
 <script id="multiplayer-ui-script">
 (()=>{
 'use strict';
@@ -16941,7 +17159,7 @@ function buildLobbyControls(){
     if(sel.dataset.built==='1')return;sel.dataset.built='1';sel.innerHTML='';
     list.filter(k=>k!==skip).forEach(k=>{const o=document.createElement('option');o.value=k;o.textContent=tankName(k);sel.appendChild(o);});
   };
-  fill($('mpEnemyOne'),'Pershing');fill($('mpEnemyTwo'),'Pershing');   // 潘興的制導砲擊暫不支援同步
+  fill($('mpEnemyOne'));fill($('mpEnemyTwo'));
 }
 function setCard(slot,p){
   const el=$('mpP'+slot);el.textContent='';
@@ -17023,7 +17241,7 @@ function startMatch(){
   Object.assign(MP,{active:true,matchId:meta.matchId,mode:meta.mode,isHost:room.isHost,slot:me.slot,peer:null,peerUid:other,expectPeer:!!other,peerDead:false,peerGone:false,
     ended:false,spectating:false,seq:0,lastSend:0,endAt:0,eliteGhosts:{},hostElites:[],subs:[],resultShown:false,
     gref:room.base.child('g/'+meta.matchId)});
-  hideResult();
+  hideResult();try{ensureAirSfx();}catch(e){}
   chosenMap=meta.map;gameMode='elite';isSpectatorMode=false;
   tank.type=TANK_TEMPLATES[me.tank]?me.tank:'IS2';
   attachBattle();
@@ -17044,7 +17262,7 @@ MP.setupSpawn=function(){
   MP.hostElites=[];
   if(coop&&MP.isHost){
     [meta.e1,meta.e2].forEach((t,i)=>{
-      const tt=TANK_TEMPLATES[t]&&t!=='Pershing'?t:'KingTiger';
+      const tt=TANK_TEMPLATES[t]?t:'KingTiger';
       const q=spot(W-560,H/2+(i?200:-200),TANK_TEMPLATES[tt].size);
       const e=spawnEliteEnemy(tt,q.x,q.y);e.mpIdx=i;e.lastShotTime=Date.now()+2500;MP.hostElites.push(e);
     });
@@ -17113,7 +17331,7 @@ function onElites(s){
     let g=MP.eliteGhosts[k];
     if(!g){
       if(d.hp<=0)continue;
-      g=MP.eliteGhosts[k]=newTank(TANK_TEMPLATES[d.ty]?d.ty:'KingTiger',d.x,d.y,d.ba,{elite:true,isAlly:false});
+      g=MP.eliteGhosts[k]=newTank(TANK_TEMPLATES[d.ty]?d.ty:'KingTiger',d.x,d.y,d.ba,{elite:true,isAlly:false,mpEliteIdx:k});
       enemies.push(g);
     }
     if(g.mpDead)continue;
@@ -17145,16 +17363,31 @@ function scanBullets(){
 }
 function onEvent(s){
   if(!MP.active)return;const ev=s.val();
-  if(!ev||ev.f===room.uid||ev.k!=='s'||typeof ev.x!=='number')return;
+  if(!ev||ev.f===room.uid||typeof ev.x!=='number')return;
+  if(ev.k==='h'){try{applyHit(ev);}catch(e){console.error('[MP] hit',e);}return;}
+  if(ev.k==='a'){try{launchAirstrike({x:ev.x,y:ev.y,ang:ev.a,owner:'remote',cosmetic:true,id:ev.i});}catch(e){console.error('[MP] strike',e);}return;}
+  if(ev.k!=='s')return;
   const b={kind:ev.kd||'tankShell',x:ev.x,y:ev.y,vx:ev.vx,vy:ev.vy,life:ev.l||80,damage:ev.d,pen:ev.p,guaranteedPen:!!ev.g,shockStun:!!ev.st,mpRemote:true,mpSent:true};
   // 隊友的砲彈 → 友軍砲彈（在房主端真的會傷害菁英）；其餘（對手 / 菁英）→ 敵方砲彈（傷害自己）
   const fromMate=MP.mode==='coop'&&ev.s==='p';
   (fromMate?allyBullets:enemyBullets).push(b);
   try{addMuzzleFlash(b.x,b.y,Math.atan2(b.vy,b.vx),1);playTankFireSound(ev.ty,{x:b.x,y:b.y});}catch(e){}
 }
-MP.ghostHit=function(bullet,g){
-  try{triggerHitExplosionEffect(bullet.x,bullet.y,Math.max(28,g.size*0.55));playArmorHit('bounce',bullet.x,bullet.y,false);}catch(e){}
+// 命中判定一律由「開炮的那一方」決定：我方砲彈打到遠端坦克時，在我這邊擲穿甲、算傷害，再把傷害送給對方結算。
+// 網路複製出來的砲彈（mpRemote）只負責畫面，不會再造成傷害，所以不會因為兩邊畫面不同步而「看到打中卻沒傷害」。
+MP.cosmeticHit=function(b,t){try{spawnBulletImpact(b.x,b.y,b.vx,b.vy,'metal');}catch(e){}};
+MP.sendHit=function(g,b,dmg){
+  if(!MP.active||!(dmg>0))return;
+  const ev={k:'h',d:Math.min(1500,Math.round(dmg)),x:r1(b.x),y:r1(b.y),vx:r3(b.vx||0),vy:r3(b.vy||0),st:b.shockStun?1:0};
+  if(g.mpEliteIdx!==undefined){ev.to='host';ev.ei=String(g.mpEliteIdx);}else if(g.mpUid){ev.to=g.mpUid;}else return;
+  sendEvent(ev);
 };
+MP.sendStrike=function(s){if(!MP.active)return;sendEvent({k:'a',x:r1(s.x),y:r1(s.y),a:r3(s.ang),i:s.id});};
+function applyHit(ev){
+  const syn={kind:'tankShell',x:ev.x,y:ev.y,vx:ev.vx||1,vy:ev.vy||0,damage:Math.min(1500,ev.d|0),pen:99999,guaranteedPen:true,shockStun:!!ev.st,mpRemote:false,mpHit:true};
+  if(ev.to===room.uid){if(!tank.isDead&&!isSpectatorMode)processingArmorHit(syn,tank,true);}
+  else if(ev.to==='host'&&MP.isHost){const e=MP.hostElites[+ev.ei];if(e&&e.hp>0)processingArmorHit(syn,e,false);}
+}
 MP.eliteTarget=function(e){
   const c=[];if(!tank.isDead&&!isSpectatorMode)c.push(tank);
   const g=MP.peer;if(g&&!g.mpDead&&g.hp>0)c.push(g);
@@ -17215,7 +17448,7 @@ MP.onLocalDeath=function(){
 };
 MP.drawLabels=function(c){
   try{
-    const vis=g=>g&&!g.mpDead&&g.hp>0&&(isSpectatorMode||Math.hypot(g.x-tank.x,g.y-tank.y)<=tank.sight*1.05);
+    const vis=g=>g&&!g.mpDead&&g.hp>0&&!(MP.mode==='pvp'&&((g.type==='Chaffee'&&g.skillState==='active')||g.jagdHunter))&&(isSpectatorMode||Math.hypot(g.x-tank.x,g.y-tank.y)<=tank.sight*1.05);
     c.save();c.textAlign='center';c.font='bold 17px sans-serif';c.lineWidth=4;c.lineJoin='round';c.strokeStyle='rgba(0,0,0,.78)';
     const lab=(t,name,col)=>{const y=t.y-t.size*0.95;c.strokeText(name,t.x,y);c.fillStyle=col;c.fillText(name,t.x,y);};
     if(!tank.isDead&&!isSpectatorMode)lab(tank,nick,'#ffffff');
