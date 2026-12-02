@@ -1113,6 +1113,16 @@
 .ln-actions button { font: inherit; font-size: 12px; padding: 5px 11px; color: #f2ead6; background: #3d4630; border: 1px solid #8b926c; border-radius: 5px; cursor: pointer; touch-action: manipulation; }
 .ln-focus { outline: 3px solid #ffd54a !important; outline-offset: 3px; animation: lnFocus 1s ease-in-out infinite; }
 @keyframes lnFocus { 50% { outline-color: rgba(255,213,74,.25); } }
+#eliteFoeRow { display: flex; align-items: center; justify-content: center; gap: 10px; margin: 2px 0 10px; color: #e9e2c8; font-size: 16px; }
+#eliteFoeSelect { padding: 8px 10px; min-width: 190px; font-size: 15px; color: #fff; background: #20241a; border: 1px solid #c9a85a; border-radius: 6px; }
+.ls-save { margin: 6px 0 4px; } .ls-save-row { display: flex; gap: 8px; margin-bottom: 8px; } .ls-save-row .lb-btn { flex: 1; font-size: 14px; padding: 9px 6px; }
+#settingsPanel .sp-danger { color: #ffb3a8 !important; border-color: rgba(255,120,100,.7) !important; }
+#settingsPanel .sp-danger:disabled { opacity: .4; }
+#saveDialog { position: fixed; inset: 0; z-index: 100002; display: flex; align-items: center; justify-content: center; background: rgba(0,0,0,.65); }
+.sd-box { width: min(88vw, 440px); max-height: 90vh; overflow-y: auto; padding: 16px 18px; color: #e9e2c8; background: linear-gradient(180deg,#2a3021,#171a12); border: 1px solid #c9a85a; border-radius: 6px; box-shadow: 0 16px 40px rgba(0,0,0,.8); }
+.sd-title { font-size: 19px; font-weight: bold; margin-bottom: 10px; color: #e9c25a; } .sd-msg { font-size: 14px; line-height: 1.6; margin-bottom: 10px; } .sd-msg ul { margin: 6px 0 6px 18px; padding: 0; } .sd-note { font-size: 12.5px; opacity: .8; }
+.sd-text { width: 100%; box-sizing: border-box; margin-bottom: 10px; padding: 8px; font: 12px monospace; color: #e9e2c8; background: #0f110c; border: 1px solid #5d6648; border-radius: 4px; resize: vertical; }
+.sd-row { display: flex; gap: 8px; justify-content: flex-end; } .sd-row .lb-btn { min-width: 84px; }
     </style>
 </head>
 <body>
@@ -4524,8 +4534,13 @@ const ELITE_TACTIC = {
     SU85: { pref: 500, strafe: 0.4, heavy: true }, Jagdpanther: { pref: 500, strafe: 0.3, heavy: true }
 };
 
+function pickEliteFoe() {
+    const sel = document.getElementById('eliteFoeSelect'), v = sel ? sel.value : 'same';
+    if (v === 'random') { const pool = Object.keys(TANK_TEMPLATES).filter(k => { const c = document.getElementById('select' + k); return c && !c.dataset.locked; }); return pool[Math.floor(Math.random() * pool.length)] || tank.type; }
+    return v && v !== 'same' && TANK_TEMPLATES[v] ? v : tank.type;
+}
 function spawnEliteEnemy() {
-    const k = tank.type, tData = TANK_TEMPLATES[k];
+    const k = pickEliteFoe(), tData = TANK_TEMPLATES[k];
     let sx = MAP_WIDTH - 600, sy = MAP_HEIGHT / 2;
     for (let n = 0, ok = false; n < 1000 && !ok; n++) {
         const tx = MAP_WIDTH - 660 + Math.random() * 100, ty = MAP_HEIGHT / 2 + (Math.random() - 0.5) * 400;
@@ -6052,7 +6067,7 @@ function playArmorHit(kind, x, y, onPlayer) {
 // 開炮聲：從 GitHub 載入（要換音檔只改下面這張表）；反坦克砲與戰車陣亡聲內嵌在檔案裡
 const GUN_BASE = encodeURI('https://raw.githubusercontent.com/liangzhenglai940-dot/Tank-game-2/main/坦克開炮聲/');
 const GUN_FILES = { IS2: 'Is2炮聲.mp3', T3485: 'T34-85跟su85炮聲.mp3', BT5: 'Bt5炮聲.mp3', Panzer4: '4號開炮聲.mp3', Panther: '豹式跟獵豹開炮聲.mp3', KingTiger: '虎王開炮聲.mp3', Panzer38T: '38t開炮聲.mp3', Jackson: '傑克遜.wav', Sherman: '簡八謝爾曼炮聲.wav', Chaffee: '霞飛炮聲.wav' };
-const GUN_KEY = { IS2: 'IS2', T3485: 'T3485', SU85: 'T3485', BT5: 'BT5', Panzer4: 'Panzer4', Panther: 'Panther', Panther11: 'Panther', Jagdpanther: 'Panther', KingTiger: 'KingTiger', Panzer38T: 'Panzer38T', Jackson: 'Jackson', Sherman: 'Sherman', Chaffee: 'Chaffee', Pak40: 'atgun', Zis3: 'atgun', atgun: 'atgun' };   // Pershing 還沒有音檔，沿用原本的合成音
+const GUN_KEY = { IS2: 'IS2', T3485: 'T3485', SU85: 'T3485', BT5: 'BT5', Panzer4: 'Panzer4', Panther: 'Panther', Panther11: 'Panther', Jagdpanther: 'Panther', KingTiger: 'KingTiger', Panzer38T: 'Panzer38T', Jackson: 'Jackson', Pershing: 'Jackson', Sherman: 'Sherman', Chaffee: 'Chaffee', Pak40: 'atgun', Zis3: 'atgun', atgun: 'atgun' };   // Pershing 還沒有音檔，沿用原本的合成音
 const GUN_SFX = {};
 let gunLoading = false, gunVoices = [];
 const gunTried = {};
@@ -16150,7 +16165,7 @@ function applyPantherUnlock() {
     }
     for (const id of ['allyCount_Panther', 'enemyCount_Panther']) { const el = document.getElementById(id); el.parentNode.style.display = on ? '' : 'none'; if (!on) el.value = 0; }
 }
-function grantPanther() { if (!progress.panther) { progress.panther = true; saveProgress(); } applyPantherUnlock(); }
+function grantPanther() { if (!progress.panther) { progress.panther = true; saveProgress(); } applyPantherUnlock(); if (typeof buildFoeOptions === 'function') buildFoeOptions(); }
 function showPantherReward(onClose) {
     if (document.getElementById('pantherReward')) return;
     grantPanther();
@@ -16276,6 +16291,149 @@ setTimeout(checkPantherReward, 900);
         for (let i = 0; i < 5; i++) add('left:' + (mx - 6) + 'px;top:' + (my - 6 + (i - 2) * 3) + 'px;width:14px;height:14px;background:rgba(190,186,176,.55);filter:blur(1.5px);', [{ transform: 'translate(0,0) scale(.5)', opacity: 0.7 }, { transform: 'translate(' + (12 + i * 9) + 'px,' + ((i - 2) * 7 - 6) + 'px) scale(' + (1.6 + i * 0.25) + ')', opacity: 0 }], 800 + i * 80);
         add('left:' + (r.left - br.left + r.width * 0.12) + 'px;top:' + (r.top - br.top + r.height * 0.62) + 'px;width:' + r.width * 0.7 + 'px;height:10px;background:rgba(235,240,246,.38);filter:blur(3px);border-radius:50%;', [{ transform: 'scaleX(.5)', opacity: 0.8 }, { transform: 'scaleX(1.25)', opacity: 0 }], 650);   // 地面塵土
         setTimeout(() => { box.style.overflow = keep; }, 900);
+    });
+}
+// ================================================================ 存檔導出／導入、精英對手、遊戲內音樂與自爆
+const SAVE_FORMAT = 'armored-twilight-save', SAVE_PREFIX = 'tankGame.';
+const el = (tag, props, kids) => { const e = Object.assign(document.createElement(tag), props || {}); (kids || []).forEach(k => e.appendChild(typeof k === 'string' ? document.createTextNode(k) : k)); return e; };
+function collectSave() {
+    const data = {}; try { for (let i = 0; i < localStorage.length; i++) { const k = localStorage.key(i); if (k.startsWith(SAVE_PREFIX)) data[k] = localStorage.getItem(k); } } catch (e) {}
+    return { format: SAVE_FORMAT, version: 1, exportedAt: new Date().toISOString(), data };
+}
+const saveToText = obj => 'ATW1:' + btoa(unescape(encodeURIComponent(JSON.stringify(obj))));
+function parseSave(text) {
+    text = String(text || '').trim(); if (text.length > 1.5e6) throw new Error('檔案過大');
+    if (text.startsWith('ATW1:')) text = decodeURIComponent(escape(atob(text.slice(5).replace(/\s+/g, ''))));
+    const o = JSON.parse(text);
+    if (!o || o.format !== SAVE_FORMAT || typeof o.data !== 'object' || o.data === null) throw new Error('這不是《裝甲終焉》的存檔');
+    const clean = {}; for (const k of Object.keys(o.data)) if (k.startsWith(SAVE_PREFIX) && typeof o.data[k] === 'string' && o.data[k].length < 200000) clean[k] = o.data[k];
+    if (!Object.keys(clean).length) throw new Error('存檔裡沒有可用的資料');
+    return clean;
+}
+function describeSave(d) {
+    const out = [], is2 = (() => { try { return JSON.parse(d['tankGame.is2Progress']); } catch (e) { return null; } })();
+    if (is2 && Array.isArray(is2.done)) out.push('戰役進度：已通關 ' + new Set(is2.done.filter(n => n >= 1 && n <= 12)).size + ' / 12 章' + (is2.panther ? '，已獲得豹式' : ''));
+    if (d['tankGame.musicVolume'] !== undefined) out.push('音樂音量 ' + Math.round(parseFloat(d['tankGame.musicVolume']) * 100) + '%');
+    if (d['tankGame.viewZoom'] !== undefined) out.push('視野範圍 ' + Math.round(parseFloat(d['tankGame.viewZoom']) * 100) + '%');
+    return out.length ? out : ['（只有少量設定）'];
+}
+function mergeProgress(oldRaw, newRaw) {   // 進度取聯集，避免舊存檔蓋掉較新的進度
+    try {
+        const a = JSON.parse(oldRaw || '{}'), b = JSON.parse(newRaw || '{}'); const done = [...new Set([...(a.done || []), ...(b.done || [])])].filter(n => n >= 1 && n <= 12).sort((x, y) => x - y);
+        return JSON.stringify({ done, badgeSeen: !!(a.badgeSeen || b.badgeSeen), panther: !!(a.panther || b.panther), rewardSeen: !!(a.rewardSeen || b.rewardSeen) });
+    } catch (e) { return newRaw; }
+}
+function applySave(d) {
+    for (const k of Object.keys(d)) {
+        let v = d[k];
+        if (k === 'tankGame.is2Progress') v = mergeProgress(localStorage.getItem(k), v);
+        if (k === 'tankGame.lina') { try { const a = JSON.parse(localStorage.getItem(k) || '{}'), b = JSON.parse(v); v = JSON.stringify({ met: !!(a.met || b.met), praised: !!(a.praised || b.praised) }); } catch (e) {} }
+        try { localStorage.setItem(k, v); } catch (e) { throw new Error('瀏覽器無法寫入存檔（可能是無痕模式或儲存空間已滿）'); }
+    }
+}
+function saveDialog(title, build) {
+    const old = document.getElementById('saveDialog'); if (old) old.remove();
+    const wrap = el('div', { id: 'saveDialog' }), box = el('div', { className: 'sd-box', role: 'dialog' }), msg = el('div', { className: 'sd-msg' });
+    box.appendChild(el('div', { className: 'sd-title', textContent: title })); box.appendChild(msg); wrap.appendChild(box); document.body.appendChild(wrap);
+    wrap.addEventListener('pointerdown', e => { if (e.target === wrap) wrap.remove(); });
+    build(box, msg, () => wrap.remove()); return wrap;
+}
+const sdBtn = (text, fn, primary) => el('button', { type: 'button', className: 'lb-btn' + (primary ? ' lb-primary' : ''), onclick: fn }, [el('span', { textContent: text })]);
+function exportFile() {
+    const blob = new Blob([JSON.stringify(collectSave(), null, 1)], { type: 'application/json' }), a = el('a', { href: URL.createObjectURL(blob), download: '裝甲終焉存檔_' + new Date().toISOString().slice(0, 10).replace(/-/g, '') + '.json' });
+    document.body.appendChild(a); a.click(); setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 1500);
+}
+function importFlow(text) {
+    let d; try { d = parseSave(text); } catch (e) { return saveDialog('導入失敗', (box, msg, close) => { msg.textContent = '無法讀取存檔：' + (e.message || '格式不正確'); box.appendChild(el('div', { className: 'sd-row' }, [sdBtn('關閉', close, true)])); }); }
+    saveDialog('確認導入存檔', (box, msg, close) => {
+        msg.innerHTML = ''; msg.appendChild(el('div', { textContent: '這份存檔包含：' }));
+        msg.appendChild(el('ul', {}, describeSave(d).map(t => el('li', { textContent: t }))));
+        msg.appendChild(el('div', { className: 'sd-note', textContent: '戰役進度會與目前的進度合併（取較多者），其他設定以存檔為準。導入後遊戲會重新載入。' }));
+        box.appendChild(el('div', { className: 'sd-row' }, [sdBtn('取消', close), sdBtn('導入', () => { try { applySave(d); location.reload(); } catch (e) { msg.textContent = e.message; } }, true)]));
+    });
+}
+function textDialog(mode) {
+    saveDialog(mode === 'out' ? '存檔代碼' : '貼上存檔代碼', (box, msg, close) => {
+        const ta = el('textarea', { className: 'sd-text', spellcheck: false, rows: 5 });
+        if (mode === 'out') { ta.value = saveToText(collectSave()); ta.readOnly = true; msg.textContent = '複製這段代碼，到另一個瀏覽器的「導入存檔 → 貼上代碼」即可還原。'; ta.addEventListener('focus', () => ta.select()); }
+        else msg.textContent = '把之前複製的存檔代碼貼在下面。';
+        box.appendChild(ta);
+        box.appendChild(el('div', { className: 'sd-row' }, [sdBtn('關閉', close), mode === 'out' ? sdBtn('複製', () => { ta.select(); (navigator.clipboard ? navigator.clipboard.writeText(ta.value) : Promise.reject()).then(() => { msg.textContent = '已複製。'; }, () => { document.execCommand && document.execCommand('copy'); msg.textContent = '已複製。'; }); }, true) : sdBtn('導入', () => { close(); importFlow(ta.value); }, true)]));
+    });
+}
+{   // 大廳設定：存檔區
+    const box = document.querySelector('#lobbySettings .ls-box'), actions = box.querySelector('.ls-actions'), picker = el('input', { type: 'file', accept: '.json,application/json,text/plain', hidden: true });
+    const sec = el('div', { className: 'ls-save' }, [
+        el('div', { className: 'sp-row' }, [el('span', { textContent: '存檔' })]),
+        el('div', { className: 'ls-save-row' }, [sdBtn('導出存檔', exportFile), sdBtn('導入存檔', () => picker.click())]),
+        el('div', { className: 'ls-save-row' }, [sdBtn('複製存檔代碼', () => textDialog('out')), sdBtn('貼上代碼導入', () => textDialog('in'))]),
+        el('div', { className: 'sp-hint', textContent: '存檔只存在這個瀏覽器；換瀏覽器或裝置前，請先導出。' }), picker]);
+    box.insertBefore(sec, actions);
+    picker.addEventListener('change', () => { const f = picker.files[0]; picker.value = ''; if (!f) return; const r = new FileReader(); r.onload = () => importFlow(r.result); r.onerror = () => importFlow(''); r.readAsText(f); });
+}
+// ---------------------------------------------------------------- 菁英對決：選擇對手坦克
+const ELITE_FOE_KEY = 'tankGame.eliteFoe';
+function buildFoeOptions() {
+    const sel = document.getElementById('eliteFoeSelect'); if (!sel) return;
+    let keep = 'same'; try { keep = localStorage.getItem(ELITE_FOE_KEY) || 'same'; } catch (e) {}
+    sel.innerHTML = ''; sel.appendChild(el('option', { value: 'same', textContent: '與我相同車種' })); sel.appendChild(el('option', { value: 'random', textContent: '隨機' }));
+    const groups = {};
+    for (const k of Object.keys(TANK_TEMPLATES)) {
+        const card = document.getElementById('select' + k); if (!card || card.dataset.locked) continue;
+        const nat = (typeof TANK_NATION !== 'undefined' && TANK_NATION[k]) || '其他', n = card.querySelector('.tank-name');
+        (groups[nat] = groups[nat] || []).push([k, n ? n.textContent.trim() : k]);
+    }
+    for (const nat of ['蘇聯', '德國', '美國']) if (groups[nat]) { const g = el('optgroup', { label: nat }); groups[nat].forEach(([k, name]) => g.appendChild(el('option', { value: k, textContent: name }))); sel.appendChild(g); }
+    sel.value = [...sel.options].some(o => o.value === keep) ? keep : 'same';
+}
+{
+    const row = el('div', { id: 'eliteFoeRow' }, [el('label', { htmlFor: 'eliteFoeSelect', textContent: '對手坦克' }), el('select', { id: 'eliteFoeSelect' })]);
+    eliteStepTank.insertBefore(row, eliteStepTank.firstChild);
+    row.querySelector('select').addEventListener('change', e => { try { localStorage.setItem(ELITE_FOE_KEY, e.target.value); } catch (err) {} });
+    buildFoeOptions();
+}
+// 菁英豹式的專屬技能（一般模式的豹式沿用同一套數值）
+{
+    const _uet = updateEliteTank;
+    updateEliteTank = function (e) {
+        if (!e || e.type !== 'Panther' || e.cpPanther || !(e.hp > 0)) return _uet.apply(this, arguments);
+        const now = Date.now(), T = TANK_TEMPLATES.Panther;
+        if (e.pOn && now > e.pEnd) { e.pOn = false; e.pReady = now + PANTHER_SKILL.cd; }
+        if (!e.pOn && now > (e.pReady || 0) && !tank.isDead && Math.hypot(tank.x - e.x, tank.y - e.y) < (e.sight || 550) * 0.95) { e.pOn = true; e.pEnd = now + PANTHER_SKILL.duration; }
+        e.maxSpeed = T.maxSpeed * (e.pOn ? 1.3 : 1); e.shotCooldown = T.shotCooldown / (e.pOn ? PANTHER_SKILL.boost : 1);
+        const n = enemyBullets.length, r = _uet.apply(this, arguments);
+        if (e.pOn) for (let i = n; i < enemyBullets.length; i++) { enemyBullets[i].vx *= PANTHER_SKILL.boost; enemyBullets[i].vy *= PANTHER_SKILL.boost; }
+        return r;
+    };
+}
+// ---------------------------------------------------------------- 遊戲內設定：音樂與自爆
+{
+    const panel = document.getElementById('settingsPanel'), actions = panel.querySelector('.sp-actions');
+    const music = el('div', { id: 'gsExtra' }, [
+        el('div', { className: 'sp-row' }, [el('span', { textContent: '音樂音量' }), el('b', { id: 'gsMusicVal', textContent: '50%' })]),
+        el('input', { type: 'range', id: 'gsMusicSlider', min: 0, max: 100, step: 5, value: 50 }),
+        el('div', { className: 'sp-actions', style: 'justify-content:flex-start;margin-bottom:10px' }, [el('button', { type: 'button', id: 'gsMute', textContent: '🔇 靜音' })]),
+        el('div', { className: 'sp-row' }, [el('span', { textContent: '自爆' })]),
+        el('div', { className: 'sp-actions', style: 'justify-content:flex-start' }, [el('button', { type: 'button', id: 'gsBoom', className: 'sp-danger', textContent: '💥 自爆座駕' })]),
+        el('div', { className: 'sp-hint', id: 'gsBoomHint' })]);
+    panel.insertBefore(music, actions);
+    const slider = music.querySelector('#gsMusicSlider'), val = music.querySelector('#gsMusicVal'), mute = music.querySelector('#gsMute'), boom = music.querySelector('#gsBoom'), hint = music.querySelector('#gsBoomHint');
+    let prev = 0.5, armed = 0;
+    const sync = () => { slider.value = Math.round(musicVolume * 100); val.textContent = Math.round(musicVolume * 100) + '%'; mute.textContent = musicVolume <= 0 ? '🔈 取消靜音' : '🔇 靜音'; };
+    slider.addEventListener('input', () => { setMusicVolume(parseInt(slider.value, 10) / 100); sync(); });
+    slider.addEventListener('change', () => slider.blur());
+    mute.addEventListener('click', () => { if (musicVolume > 0) { prev = musicVolume; setMusicVolume(0); } else setMusicVolume(prev > 0 ? prev : 0.5); sync(); });
+    const refresh = () => {
+        sync(); const inCamp = typeof CP !== 'undefined' && CP.active;
+        boom.parentNode.style.display = hint.style.display = boom.parentNode.previousSibling.style.display = inCamp ? 'none' : '';
+        hint.textContent = gameMode === 'elite' ? '菁英對決中自爆，視同戰敗。' : '座駕被炸毀後，可以重新選擇戰車復活。';
+        boom.disabled = tank.isDead; boom.textContent = '💥 自爆座駕'; armed = 0;
+    };
+    settingsBtn.addEventListener('click', refresh, true);
+    boom.addEventListener('click', () => {
+        if (tank.isDead) return;
+        if (!armed || Date.now() - armed > 3500) { armed = Date.now(); boom.textContent = '⚠ 再按一次確認自爆'; return; }
+        armed = 0; closeSettings(); tank.hp = 0;   // 走原本的陣亡流程：觸發爆毀、顯示重選／戰敗畫面
     });
 }
 // ================================================================ 車頂狀態條與按鈕時鐘讀條
