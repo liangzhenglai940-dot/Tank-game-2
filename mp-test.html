@@ -16754,7 +16754,7 @@ defeatMenuBtn.addEventListener('click', () => { if (CP.active) cleanup(false); }
 <script id="armor-firebase-bootstrap">
 (()=>{
   const config = {
-    apiKey: "AIzaSyCl9Vs9pCo8F4kCiuBExTFGmXUDHbOIkc",
+    apiKey: "AIzaSyCl9Vs9pCo8F4kCiuBExTFgGmXUDHbOIkc",
     authDomain: "armor-end.firebaseapp.com",
     databaseURL: "https://armor-end-default-rtdb.asia-southeast1.firebasedatabase.app",
     projectId: "armor-end",
@@ -16770,23 +16770,49 @@ defeatMenuBtn.addEventListener('click', () => { if (CP.active) cleanup(false); }
   window.addEventListener('load',()=>{
     if(!window.firebase){ state.error='Firebase SDK 載入失敗'; setStatus('雲端連線：SDK 載入失敗，請檢查網路'); return; }
     try {
-      state.app = firebase.apps.length ? firebase.app() : firebase.initializeApp(config);
-      state.auth = firebase.auth();
-      state.db = firebase.database();
+      // 使用獨立且固定名稱的 Firebase App，避免誤用頁面中其他程式建立的 default app。
+      const appName = 'armor-end-multiplayer';
+      state.app = firebase.apps.find(app => app.name === appName)
+        || firebase.initializeApp(config, appName);
+
+      // 明確把 Auth / Realtime Database 綁定到上面這個 App。
+      state.auth = firebase.auth(state.app);
+      state.db = firebase.database(state.app);
+
+      console.info('[Armor End Firebase] 使用專用 App：', {
+        appName: state.app.name,
+        projectId: state.app.options.projectId,
+        authDomain: state.app.options.authDomain,
+        databaseURL: state.app.options.databaseURL
+      });
+
       setStatus('雲端連線：正在建立匿名登入……');
       state.auth.onAuthStateChanged(user=>{
         state.user=user||null;
         state.ready=!!user;
         if(user) setStatus('雲端登入：已連線（匿名身分已建立）');
         else setStatus('雲端登入：尚未登入');
+      }, err => {
+        state.error=err;
+        setStatus('登入狀態監聽失敗：'+(err && err.message ? err.message : '未知錯誤'));
+        console.error('[Armor End Firebase] Auth 狀態監聽錯誤：', err);
       });
+
       state.auth.signInAnonymously().catch(err=>{
         state.error=err;
-        const msg=err && err.code==='auth/unauthorized-domain'
+        const code = err && err.code ? err.code : 'unknown';
+        const message = err && err.message ? err.message : '未知錯誤';
+        const msg = code === 'auth/unauthorized-domain'
           ? '登入失敗：請在 Firebase Authentication → Settings → Authorized domains 加入遊戲網站網域'
-          : '登入失敗：'+(err && err.message ? err.message : '未知錯誤');
+          : '登入失敗（'+code+'）：'+message;
         setStatus(msg);
-        console.error('[Armor End Firebase]',err);
+        console.error('[Armor End Firebase] 匿名登入失敗：', {
+          code,
+          message,
+          appName: state.app && state.app.name,
+          projectId: state.app && state.app.options.projectId,
+          authDomain: state.app && state.app.options.authDomain
+        }, err);
       });
     } catch(err){
       state.error=err;
