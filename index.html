@@ -4752,6 +4752,46 @@ function eliteFire(e, now) {
     if (shock) { e.jagdHunter = false; e.hunterTime = 0; e.skillState = 'cooldown'; e.skillCdLeft = 30000; }
 }
 
+// 菁英 AI 搜索：看不到玩家時不再發呆，會沿路徑巡邏全圖（先往玩家出生側推進；剛丟失目標時先搜最後目擊點附近）
+function eliteSearchStep(e, dt, now) {
+    const W = MAP_WIDTH, H = MAP_HEIGHT, m = Math.max(260, e.size);
+    const pickWp = () => {
+        let cx, cy, r;
+        if (e.srchNear) { cx = e.srchNear.x; cy = e.srchNear.y; r = 480; e.srchNear = null; }
+        else if (!e.srchStarted) { cx = W * 0.4; cy = H / 2; r = Math.min(W, H) * 0.3; e.srchStarted = true; }
+        else { cx = W / 2; cy = H / 2; r = Math.max(W, H); }
+        for (let n = 0; n < 40; n++) {
+            const x = Math.max(m, Math.min(W - m, cx + (Math.random() * 2 - 1) * r)), y = Math.max(m, Math.min(H - m, cy + (Math.random() * 2 - 1) * r));
+            if (Math.hypot(x - e.x, y - e.y) < 300) continue;
+            if (typeof isSpawnPositionClear === 'function' && !isSpawnPositionClear(x, y, e.size * 0.5)) continue;
+            e.srchX = x; e.srchY = y; e.srchUntil = now + 14000; return;
+        }
+        e.srchX = Math.max(m, Math.min(W - m, W - e.x)); e.srchY = Math.max(m, Math.min(H - m, H - e.y)); e.srchUntil = now + 9000;
+    };
+    if (e.srchX === undefined || Math.hypot(e.srchX - e.x, e.srchY - e.y) < Math.max(110, e.size) || now > (e.srchUntil || 0)) pickWp();
+    const wx = e.srchX, wy = e.srchY;
+    let goal = Math.atan2(wy - e.y, wx - e.x);
+    const los = !buildings.some(b => segmentHitsRect(e.x, e.y, wx, wy, b));
+    const blocked = buildings.some(b => segmentHitsRect(e.x, e.y, e.x + Math.cos(e.bodyAngle) * 110, e.y + Math.sin(e.bodyAngle) * 110, b));
+    if (!los || blocked) {
+        const na = aiNavDir(e, wx, wy, 'tank');
+        if (na !== null) goal = na; else if (blocked) { pickWp(); e.speed = 0; return; }
+    }
+    const T = e.type, heavy = (ELITE_TACTIC[T] || {}).heavy;
+    e.bodyAngle = lerpAngle(e.bodyAngle, goal, e.bodyTurnSpeed);
+    let mod = 1; if (T === 'KingTiger') mod = 1; if (unitInSmoke(e)) mod *= 1.1;
+    e.speed = e.maxSpeed * (heavy ? 0.85 : 0.9) * mod * (0.3 + 0.7 * Math.max(0, Math.cos(atAng(goal - e.bodyAngle))));
+    const oldX = e.x, oldY = e.y;
+    e.x += Math.cos(e.bodyAngle) * e.speed; e.y += Math.sin(e.bodyAngle) * e.speed;
+    addTrackMark(e, oldX, oldY);
+    handleTankBuildingCollision(e);
+    e.x = Math.max(e.size * 0.5, Math.min(W - e.size * 0.5, e.x));
+    e.y = Math.max(e.size * 0.5, Math.min(H - e.size * 0.5, e.y));
+    const amp = (T === 'SU85' || T === 'Jagdpanther') ? 0.2 : 0.7;   // 砲塔左右掃視
+    e.turretAngle = lerpAngle(e.turretAngle, e.bodyAngle + Math.sin(now / 900 + (e.strafeDir || 1)) * amp, e.turretTurnSpeed);
+}
+
+
 function updateEliteTank(e) {
     if (e.hp <= 0) return;
     const now = Date.now();
@@ -4777,14 +4817,14 @@ function updateEliteTank(e) {
         e.lastSeenUid = tgt.mpUid || (tgt === tank ? 'local' : null);
     }
     // 沒有看見過任何玩家時，不允許用玩家即時座標追蹤。
-    if (e.lastSeenX === undefined || e.lastSeenY === undefined) { e.speed = 0; return; }
+    if (e.lastSeenX === undefined || e.lastSeenY === undefined) { eliteSearchStep(e, dt, now); return; }   // 還沒發現玩家：主動巡邏搜索，不再原地發呆
     const hidden = !canSee;
     const px = e.lastSeenX, py = e.lastSeenY;
     let dist = Math.hypot(px - e.x, py - e.y);
     const los = !buildings.some(b => segmentHitsRect(e.x, e.y, px, py, b));
     const toT = Math.atan2(py - e.y, px - e.x);
     // 抵達最後目擊位置後停止追蹤；必須重新看見玩家才會更新座標。
-    if (hidden && dist < Math.max(42, e.size * 0.65)) { e.speed = 0; return; }
+    if (hidden && dist < Math.max(42, e.size * 0.65)) { e.srchNear = { x: e.lastSeenX, y: e.lastSeenY }; e.srchX = undefined; e.lastSeenX = undefined; e.lastSeenY = undefined; eliteSearchStep(e, dt, now); return; }   // 抵達最後目擊點仍沒人：在附近搜索
 
     // ── 預判射擊：只有目前確實看見玩家時才讀取即時速度 ──
     const tvx = canSee ? Math.cos(tgt.bodyAngle) * (tgt.speed || 0) : 0, tvy = canSee ? Math.sin(tgt.bodyAngle) * (tgt.speed || 0) : 0;
