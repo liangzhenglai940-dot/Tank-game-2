@@ -1886,6 +1886,8 @@ function screenFitFactor() {
     const m = Math.min(window.innerWidth, window.innerHeight);
     return Math.max(SCREEN_FIT_MIN, Math.min(SCREEN_FIT_MAX, m / SCREEN_FIT_REF));
 }
+const PLAYER_SIGHT_MULT = 1;   // 一般視野倍率（維持原樣）
+const PERSHING_AIM_MULT = 3;   // 潘興導彈 / 空襲瞄準視角的視野倍率（原本 5 倍，改為 3 倍）
 function baseCameraScale(sight) {
     return 480 / sight * screenFitFactor() / viewZoomSetting;
 }
@@ -4405,7 +4407,7 @@ function initPlayerTankState() {
     tank.turretTurnSpeed = pTemplate.turretTurnSpeed; tank.size = pTemplate.size;
     tank.hp = pTemplate.hp; tank.maxHp = pTemplate.hp; tank.frontArmor = pTemplate.frontArmor;
     tank.sideArmor = pTemplate.sideArmor; tank.damage = pTemplate.damage; tank.pen = pTemplate.pen;
-    tank.sight = pTemplate.sight; tank.bodyAngle = 0; tank.turretAngle = 0; tank.speed = 0;
+    tank.sight = pTemplate.sight * PLAYER_SIGHT_MULT; tank.bodyAngle = 0; tank.turretAngle = 0; tank.speed = 0;
     tank.bullets = []; tank.deathAnimTimer = 0; tank.skillState = 'ready';
     tank.skillTimeLeft = 0; tank.skillCdLeft = 0; tank.skillDuration = 0;
     tank.bt5Phase = 'none'; tank.bt5PhaseTimer = 0; tank.bt5TrackAlpha = 1;
@@ -4471,7 +4473,7 @@ function setupNewGame() {
     spectatorCamera.x = MAP_WIDTH / 2; spectatorCamera.y = MAP_HEIGHT / 2; spectatorCamera.zoom = 0.65;
 
     allies = []; enemies = []; allyBullets = []; enemyBullets = []; rockets = []; guidedMissiles = []; airStrikes.length = 0; sparks = [];
-    bouncingShells = []; hitEffects = []; muzzleFlashes = []; smokeParticles = []; trackMarks = []; shermanSmokes = []; repairFx = []; infantrySquads = []; impactFx = [];
+    bouncingShells = []; hitEffects = []; muzzleFlashes = []; smokeParticles = []; trackMarks = []; fallenTrees.length = 0; shermanSmokes = []; repairFx = []; infantrySquads = []; impactFx = [];
     wrecks = []; infantryCorpses = [];
 
     if (!isSpectatorMode) {
@@ -6070,16 +6072,21 @@ function triggerInfantryDeath(inf) {
 
 function handleTankBuildingCollision(t) {
     const r = t.size * 0.45;
+    let hit = null;
     for (let b of buildings) {
         let closestX = Math.max(b.x, Math.min(t.x, b.x + b.w));
         let closestY = Math.max(b.y, Math.min(t.y, b.y + b.h));
         let dx = t.x - closestX; let dy = t.y - closestY;
         let distance = Math.hypot(dx, dy);
         if (distance < r) {
+            if (isTreeB(b)) { fellTree(b, t); if (t === tank && t.speed) t.speed *= 0.92; continue; }   // 樹木：直接輾過去，樹會倒下
+            hit = { cx: closestX, cy: closestY, nx: distance === 0 ? -1 : dx / distance, ny: distance === 0 ? 0 : dy / distance };
             if (distance === 0) { t.x -= r; }
             else { let overlap = r - distance; t.x += (dx / distance) * overlap; t.y += (dy / distance) * overlap; }
         }
     }
+    if (hit && t === tank) tankImpactFeel(t, hit);   // 玩家一頭撞上障礙：立刻急停 + 碰撞感
+    if (t.__inertial !== false && (Math.abs(t.speed || 0) > 0.05 || t === tank)) crushProps(t);   // 壓過灌木
 }
 
 // 車重級別：1 輕型 / 2 中型 / 3 重型（0 為步兵）。碰撞時，級別高的可以擠開級別低的；同級互相推擠。
@@ -8558,6 +8565,115 @@ function updateCapturePoints(deltaTime) {
 }
 
 let lastFrameTime = Date.now();
+// ===================== 樹木倒塌 / 壓過灌木 / 碰撞感 / AI 慣性 =====================
+const fallenTrees = [];
+function isTreeB(b) { return !!b && (b.isTree === true || b.hk === 'tree'); }
+function playTreeFallSound() {
+    const nowMs = Date.now(); if (nowMs - (playTreeFallSound.at || 0) < 90) return; playTreeFallSound.at = nowMs;
+    if (!ensureAudioRunning(() => {})) return;
+    const now = audioCtx.currentTime, osc = audioCtx.createOscillator(), g = audioCtx.createGain();
+    osc.type = 'sawtooth'; osc.frequency.setValueAtTime(190, now); osc.frequency.exponentialRampToValueAtTime(55, now + 0.16);
+    g.gain.setValueAtTime(0.06, now); g.gain.exponentialRampToValueAtTime(0.001, now + 0.2);
+    const flt = audioCtx.createBiquadFilter(); flt.type = 'lowpass'; flt.frequency.value = 900;
+    osc.connect(flt); flt.connect(g); g.connect(audioCtx.destination); osc.start(now); osc.stop(now + 0.22);
+    playNoiseBurst(now, 0.38, 0.05, 2600);   // 枝葉沙沙聲
+}
+function playThudSound(strength) {
+    if (!ensureAudioRunning(() => {})) return;
+    const now = audioCtx.currentTime, k = 0.6 + 0.4 * (strength || 1), osc = audioCtx.createOscillator(), g = audioCtx.createGain();
+    osc.type = 'sine'; osc.frequency.setValueAtTime(110, now); osc.frequency.exponentialRampToValueAtTime(38, now + 0.26);
+    g.gain.setValueAtTime(0.2 * k, now); g.gain.exponentialRampToValueAtTime(0.001, now + 0.32);
+    osc.connect(g); g.connect(audioCtx.destination); osc.start(now); osc.stop(now + 0.34);
+    playNoiseBurst(now, 0.16, 0.1 * k, 700);
+}
+function fellTree(b, src, ang, fromNet) {
+    if (!isTreeB(b) || b.__fell) return false;
+    if (buildings.indexOf(b) < 0) return false;
+    b.__fell = true;
+    buildings = buildings.filter(x => x !== b);   // 倒下的樹不再擋路、不擋視線
+    const cx = b.x + b.w / 2, cy = b.y + b.h / 2;
+    if (ang === undefined || ang === null || !isFinite(ang)) ang = src ? src.bodyAngle + ((src.speed || 0) < 0 ? Math.PI : 0) : Math.random() * 6.283;
+    fallenTrees.push({ pb: Object.assign({}, b, { __fell: true }), cx, cy, x0: b.x, y0: b.y, ang, rot: (Math.random() - 0.5) * 0.9, t0: Date.now() });
+    if (fallenTrees.length > 450) fallenTrees.shift();
+    const pal = (b.isTree && chosenMap !== 'harbor') ? ['#eef4fa', '#3f5f3a', '#6b4a2b', '#2f4a30'] : ['#8a6a3a', '#5b4630', '#a58a54', '#6f7a3a'];
+    for (let i = 0; i < 9; i++) { const a = ang + (Math.random() - 0.5) * 2.2, v = 0.6 + Math.random() * 1.6; smokeParticles.push({ x: cx + (Math.random() - 0.5) * 22, y: cy + (Math.random() - 0.5) * 22, vx: Math.cos(a) * v, vy: Math.sin(a) * v, life: 26 + Math.random() * 22, maxLife: 48, size: 2 + Math.random() * 3.5, color: pal[i % pal.length] }); }
+    if (Math.hypot(cx - tank.x, cy - tank.y) < 1100) playTreeFallSound();
+    if (!fromNet && window.MP && MP.active && MP.sendTree && (src === tank || (src && src.elite && MP.isHost))) MP.sendTree(b, ang);
+    return true;
+}
+function drawFallenTrees(vr) {
+    if (!fallenTrees.length) return;
+    const now = Date.now();
+    for (const ft of fallenTrees) {
+        if (ft.cx < vr.x0 - 130 || ft.cx > vr.x1 + 130 || ft.cy < vr.y0 - 130 || ft.cy > vr.y1 + 130) continue;
+        const p = Math.min(1, (now - ft.t0) / 520), e = 1 - Math.pow(1 - p, 3), c = Math.cos(ft.ang), s = Math.sin(ft.ang), L = 54 * e;
+        ctx.save(); ctx.lineCap = 'round';   // 樹幹
+        ctx.strokeStyle = 'rgba(0,0,0,.26)'; ctx.lineWidth = 10; ctx.beginPath(); ctx.moveTo(ft.cx + 3, ft.cy + 4); ctx.lineTo(ft.cx + c * L + 3, ft.cy + s * L + 4); ctx.stroke();
+        ctx.strokeStyle = '#5a4630'; ctx.lineWidth = 7; ctx.beginPath(); ctx.moveTo(ft.cx, ft.cy); ctx.lineTo(ft.cx + c * L, ft.cy + s * L); ctx.stroke();
+        ctx.strokeStyle = '#7d6646'; ctx.lineWidth = 2.4; ctx.beginPath(); ctx.moveTo(ft.cx, ft.cy - 1); ctx.lineTo(ft.cx + c * L, ft.cy + s * L - 1); ctx.stroke();
+        ctx.restore();
+        const pb = ft.pb; pb.x = ft.x0 + c * L * 0.95; pb.y = ft.y0 + s * L * 0.95;   // 樹冠：往倒下方向移動、略為壓扁
+        const ccx = pb.x + pb.w / 2, ccy = pb.y + pb.h / 2;
+        ctx.save(); ctx.globalAlpha = 1 - 0.12 * e; ctx.translate(ccx, ccy); ctx.rotate(ft.rot * e); ctx.scale(1 - 0.24 * e, 1 - 0.24 * e); ctx.translate(-ccx, -ccy);
+        try { if (chosenMap === 'harbor') drawHFBuilding(pb); else drawSnowBuilding(pb); } catch (err) {}
+        ctx.restore();
+    }
+}
+// 壓過灌木：灌木被壓扁（縮小、歪斜），並噴出枝葉
+let __bushSrc = null, __bushList = [];
+function crushProps(t) {
+    const src = chosenMap === 'harbor' ? hfProps : (chosenMap === 'snow' ? snowDecals : null);
+    if (!src) return;
+    if (__bushSrc !== src || __bushList.src !== src.length) { __bushSrc = src; __bushList = src.filter(d => d && ((d.type === 'bush') || (d.type === 'small' && d.kind === 'bush'))); __bushList.src = src.length; }
+    const R = t.size * 0.5;
+    for (const d of __bushList) {
+        if (d.crushed) continue;
+        const dx = d.x - t.x; if (dx > R || dx < -R) continue; const dy = d.y - t.y; if (dy > R || dy < -R) continue;
+        if (dx * dx + dy * dy > R * R) continue;
+        d.crushed = true; d.sc = (d.sc || 1) * 0.5; d.rot = (d.rot || 0) + (Math.random() - 0.5) * 1.4;
+        const a0 = t.bodyAngle;
+        for (let i = 0; i < 5; i++) { const a = a0 + (Math.random() - 0.5) * 2.4, v = 0.5 + Math.random() * 1.2; smokeParticles.push({ x: d.x, y: d.y, vx: Math.cos(a) * v, vy: Math.sin(a) * v, life: 20 + Math.random() * 16, maxLife: 36, size: 1.8 + Math.random() * 2.6, color: chosenMap === 'snow' ? (i % 2 ? '#eef4fa' : '#5b4630') : (i % 2 ? '#5f7a3a' : '#8a6a3a') }); }
+    }
+}
+// 玩家撞上障礙物：車身立刻停住、猛烈後仰、震動、火花與塵土、悶響
+function tankImpactFeel(t, h) {
+    const sp = t.speed || 0, ref = Math.max(t.maxSpeed || 3, 0.5), strength = Math.min(1, Math.abs(sp) / ref);
+    const into = -(Math.cos(t.bodyAngle) * h.nx + Math.sin(t.bodyAngle) * h.ny) * (sp >= 0 ? 1 : -1);   // 車頭（或倒車時的車尾）朝向障礙的程度
+    if (into < 0.35 || strength < 0.3) return;
+    t.speed = 0;
+    const now = Date.now(); if (now - (t.__hitAt || 0) < 380) return; t.__hitAt = now;
+    const m = t.__mv; if (m) { m.kv += (sp > 0 ? -1 : 1) * (1.6 + 2.6 * strength); m.peak = 0; }
+    screenShakeIntensity = Math.max(screenShakeIntensity, 5 + 10 * strength);
+    try { triggerSparkParticles(h.cx, h.cy); } catch (e) {}
+    const col = chosenMap === 'snow' ? '#e4eaf0' : '#a79c86';
+    for (let i = 0; i < 7; i++) { const a = Math.atan2(h.ny, h.nx) + (Math.random() - 0.5) * 1.8, v = 0.6 + Math.random() * 1.6; smokeParticles.push({ x: h.cx, y: h.cy, vx: Math.cos(a) * v, vy: Math.sin(a) * v, life: 22 + Math.random() * 18, maxLife: 40, size: 3 + Math.random() * 5, color: col }); }
+    playThudSound(strength);
+    if (strength > 0.7) { try { playClangSound(); } catch (e) {} }
+}
+// AI 坦克：位移套上慣性（起步漸進加速、放慢或停止時滑行煞車），車身隨加減速前後點頭
+function aiInertiaStep(u, ox, oy, f) {
+    if (!u || u.isInfantry || u.hp <= 0 || u.mpGhost) return;
+    if (u.stunTimer > 0) { u.__vs = 0; return; }
+    const dx = u.x - ox, dy = u.y - oy;
+    if (Math.hypot(dx, dy) > 14) { u.__vs = 0; return; }   // 瞬移 / 被大力推開：不處理
+    const c = Math.cos(u.bodyAngle), s = Math.sin(u.bodyAngle), along = dx * c + dy * s, lat = -dx * s + dy * c;
+    u.speed = u.__vs || 0;
+    const ns = tankInertia(u, along, f);
+    u.speed = ns; u.__vs = ns;
+    if (Math.abs(ns - along) > 0.002) {
+        u.x = ox + c * ns - s * lat; u.y = oy + s * ns + c * lat;
+        handleTankBuildingCollision(u);
+        u.x = Math.max(u.size * 0.5, Math.min(MAP_WIDTH - u.size * 0.5, u.x)); u.y = Math.max(u.size * 0.5, Math.min(MAP_HEIGHT - u.size * 0.5, u.y));
+    }
+    u.__inertial = true; tankMoveFeel(u, f);
+}
+// 多人遠端坦克：依實際位移推算速度，套用同樣的車身動態
+function ghostFeel(g, ox, oy) {
+    if (!g || g.mpDead || g.hp <= 0) return;
+    const along = (g.x - ox) * Math.cos(g.bodyAngle) + (g.y - oy) * Math.sin(g.bodyAngle);
+    g.__vs = (g.__vs || 0) + (along - (g.__vs || 0)) * 0.35; g.speed = g.__vs; g.__inertial = true; tankMoveFeel(g, 1);
+}
+
 // ===================== 移動慣性（戰爭雷霆式）：起步循序加速、放開搖桿滑行煞停、車身隨加減速前後點頭 =====================
 function tankChargingNow(t) { return t.type === 'T3485' && t.skillState === 'active' && (t.t34ChargePhase === 'windup' || t.t34ChargePhase === 'dash'); }
 function tankInertia(t, target, f) {
@@ -8574,7 +8690,7 @@ function tankMoveFeel(t, f) {
     if (m.s === undefined) { m.s = 0; m.kx = 0; m.kv = 0; m.af = 0; m.turn = 0; m.pa = t.bodyAngle || 0; }
     const fin = () => { m.x = Math.max(-7.5, Math.min(7.5, m.s + m.kx)); };
     if (t.isDead || isSpectatorMode || !t.__inertial) { m.s *= 0.8; m.kx *= 0.8; m.kv *= 0.8; m.af = 0; m.prev = t.speed || 0; m.pa = t.bodyAngle; fin(); return; }
-    const sp = t.speed || 0, pv = m.prev, a = (sp - pv) / Math.max(0.5, f), ref = Math.max(t.maxSpeed || 3, 0.5), now = Date.now();
+    const sp = t.speed || 0, pv = m.prev, a = (sp - pv) / Math.max(0.5, f), ref = Math.max(t.maxSpeed || 3, 0.5), now = Date.now(), me = (t === tank);
     m.prev = sp;
     // 轉彎強度（弧度 / 幀）：邊轉邊開時速度會起伏，這時抑制車身位移，避免前後亂晃像果凍
     let dAng = t.bodyAngle - m.pa; while (dAng > Math.PI) dAng -= Math.PI * 2; while (dAng < -Math.PI) dAng += Math.PI * 2; m.pa = t.bodyAngle;
@@ -8591,6 +8707,7 @@ function tankMoveFeel(t, f) {
     if (m.peak === undefined) m.peak = 0;
     if (a * sp >= 0 && Math.abs(sp) > m.peak) m.peak = Math.abs(sp);   // 記錄煞車前的最高速度
     const dust = (n, back, spread, color) => {
+        if (!me) { if (Math.hypot(t.x - tank.x, t.y - tank.y) > 900) return; n = Math.ceil(n / 2); }
         const b = t.bodyAngle, c = Math.cos(b), s = Math.sin(b), dir = back ? -1 : 1;
         for (let i = 0; i < n; i++) {
             const side = (i % 2 ? 1 : -1) * t.size * 0.32, along = dir * t.size * (0.42 + Math.random() * 0.12);
@@ -8601,7 +8718,7 @@ function tankMoveFeel(t, f) {
     const col = (typeof chosenMap !== 'undefined' && chosenMap === 'snow') ? '#e4eaf0' : '#a79c86';
     if (m.peak > ref * 0.5 && Math.abs(sp) < ref * 0.12 && a * sp <= 0 && Math.abs(a) > 0 && now - m.hardAt > 700) {   // 急停：從高速煞到幾乎停住 → 車頭下沉、揚起塵土、輕微震動
         m.hardAt = now; m.peak = 0; m.kv += (pv >= 0 ? 1 : -1) * 0.9; dust(6, pv < 0, 1.4, col);
-        if (typeof screenShakeIntensity !== 'undefined') screenShakeIntensity = Math.max(screenShakeIntensity, 3);
+        if (me && typeof screenShakeIntensity !== 'undefined') screenShakeIntensity = Math.max(screenShakeIntensity, 3);
     } else if (Math.abs(pv) < ref * 0.1 && Math.abs(sp) > Math.abs(pv) && m.turn < 0.5 && now - m.startAt > 700) {   // 起步：履帶蹬地、車尾揚塵
         m.startAt = now; dust(4, sp > 0, 1.1, col);
     }
@@ -8869,7 +8986,7 @@ function update() {
         const a = allies[idx];
         if (a.hp <= 0) { allies.splice(idx, 1); continue; }
         if (a.mpGhost) continue;   // 多人：遠端玩家由網路同步，不跑 AI
-        updateAiTank(a, enemies, allyBullets);
+        { const ox = a.x, oy = a.y; updateAiTank(a, enemies, allyBullets); aiInertiaStep(a, ox, oy, fFrame); }
     }
 
     const enemyTargets = (isSpectatorMode || tank.isDead) ? allies : [tank, ...allies];
@@ -8877,7 +8994,7 @@ function update() {
         const e = enemies[idx];
         if (e.hp <= 0) { enemies.splice(idx, 1); continue; }
         if (e.mpGhost) continue;   // 多人：遠端玩家 / 遠端菁英由網路同步，不跑 AI
-        if (e.elite) updateEliteTank(e); else updateAiTank(e, enemyTargets, enemyBullets);
+        { const ox = e.x, oy = e.y; if (e.elite) updateEliteTank(e); else updateAiTank(e, enemyTargets, enemyBullets); aiInertiaStep(e, ox, oy, fFrame); }
     }
     // 菁英對決：精英被擊毀 → 稍等爆炸演出後顯示勝利
     if (gameMode === 'elite' && gameActive && !tank.isDead && enemies.length === 0 && !(window.MP && MP.active)) {
@@ -8901,6 +9018,7 @@ function update() {
         let hitHappened = false;
         for (let b of buildings) {
             if (r.x > b.x && r.x < b.x + b.w && r.y > b.y && r.y < b.y + b.h) {
+                    if (isTreeB(b)) fellTree(b, null, Math.atan2(r.vy || 0, r.vx || 1));
                 triggerHitExplosionEffect(r.x, r.y, 25); playExplosionSound(); rockets.splice(i, 1); hitHappened = true; break;
             }
         }
@@ -8984,6 +9102,7 @@ function update() {
             
             for (let bg of buildings) {
                 if (b.x > bg.x && b.x < bg.x + bg.w && b.y > bg.y && b.y < bg.y + bg.h) {
+                    if (isTreeB(bg) && b.kind !== 'rifle') fellTree(bg, null, Math.atan2(b.vy, b.vx));
                     spawnWallImpactFx(b); if (b.jagdShot) tank.jagdViewTimer = 1; tank.bullets.splice(i, 1); bulletRemoved = true; break;
                 }
             }
@@ -9011,6 +9130,7 @@ function update() {
         let bulletRemoved = false;
         for (let bg of buildings) {
             if (ab.x > bg.x && ab.x < bg.x + bg.w && ab.y > bg.y && ab.y < bg.y + bg.h) {
+                    if (isTreeB(bg) && ab.kind !== 'rifle') fellTree(bg, null, Math.atan2(ab.vy, ab.vx));
                 spawnWallImpactFx(ab); allyBullets.splice(i, 1); bulletRemoved = true; break;
             }
         }
@@ -9044,6 +9164,7 @@ function update() {
         let bulletRemoved = false;
         for (let bg of buildings) {
             if (eb.x > bg.x && eb.x < bg.x + bg.w && eb.y > bg.y && eb.y < bg.y + bg.h) {
+                    if (isTreeB(bg) && eb.kind !== 'rifle') fellTree(bg, null, Math.atan2(eb.vy, eb.vx));
                 spawnWallImpactFx(eb); enemyBullets.splice(i, 1); bulletRemoved = true; break;
             }
         }
@@ -9800,11 +9921,11 @@ function draw() {
         ctx.translate(-spectatorCamera.x, -spectatorCamera.y);
     } else {
         let dynamicSight = tank.sight;
-        if (pershingAiming()) dynamicSight = tank.sight * 5.0;
+        if (pershingAiming()) dynamicSight = tank.sight * PERSHING_AIM_MULT;   // 導彈視角：視野為 3 倍
         else if (tank.type === 'BT5' && tank.skillState === 'active' && tank.bt5Phase === 'boost') dynamicSight = tank.sight * 1.25;
         else if ((tank.type === 'SU85' && tank.su85Sharpshooter) || jagdView()) dynamicSight = tank.sight * 2.0; 
         if (tank.type === 'KingTiger' && tank.skillState === 'weak') dynamicSight *= 0.75;
-        const targetScale = baseCameraScale(dynamicSight);
+        const targetScale = Math.max(0.1, baseCameraScale(dynamicSight));   // 下限避免拉得過遠
         currentCameraScale += (targetScale - currentCameraScale) * 0.05;
 
         ctx.translate(canvas.width / 2, canvas.height / 2); 
@@ -9823,7 +9944,7 @@ function draw() {
 
     const __fogClipped = (!isSpectatorMode && !tank.isDead);   // [修正] 記住開頭是否 save 過，結尾以同一個旗標 restore
     if (__fogClipped) {
-        let visibilityPolygon = getVisibilityPolygon(pershingAiming() ? tank.pershingCrosshair.x : tank.x, pershingAiming() ? tank.pershingCrosshair.y : tank.y, pershingAiming() ? tank.sight * 5 : (tank.type === 'BT5' && tank.skillState === 'active' && tank.bt5Phase === 'boost' ? tank.sight * 1.25 : tank.sight));
+        let visibilityPolygon = getVisibilityPolygon(pershingAiming() ? tank.pershingCrosshair.x : tank.x, pershingAiming() ? tank.pershingCrosshair.y : tank.y, pershingAiming() ? tank.sight * PERSHING_AIM_MULT : (tank.type === 'BT5' && tank.skillState === 'active' && tank.bt5Phase === 'boost' ? tank.sight * 1.25 : tank.sight));
         ctx.save();
         ctx.beginPath();
         if (visibilityPolygon.length > 0) {
@@ -9883,6 +10004,7 @@ function draw() {
         ctx.restore();
     });
 
+    drawFallenTrees(viewRect);   // 被壓倒 / 打倒的樹
     buildings.forEach(b => {
         if (b.isHQ) { drawHQ(b, viewRect); return; }
         if (b.x + b.w < viewRect.x0 - 70 || b.x > viewRect.x1 + 70 || b.y + b.h < viewRect.y0 - 70 || b.y > viewRect.y1 + 70) return;   // 畫面外的建築不畫
@@ -10012,7 +10134,7 @@ function draw() {
         const refX = (pershingAiming()) ? tank.pershingCrosshair.x : tank.x;
         const refY = (pershingAiming()) ? tank.pershingCrosshair.y : tank.y;
         const dx = unit.x - refX; const dy = unit.y - refY; const distance = Math.hypot(dx, dy);
-        let visibleRadius = (pershingAiming()) ? tank.sight * 5.0 : ((tank.type === 'BT5' && tank.skillState === 'active' && tank.bt5Phase === 'boost') ? tank.sight * 1.25 : tank.sight);
+        let visibleRadius = (pershingAiming()) ? tank.sight * PERSHING_AIM_MULT : ((tank.type === 'BT5' && tank.skillState === 'active' && tank.bt5Phase === 'boost') ? tank.sight * 1.25 : tank.sight);
         if (tank.type === 'KingTiger' && tank.skillState === 'weak') visibleRadius *= 0.75;
 
         if ((tank.type === 'SU85' && tank.su85Sharpshooter) || jagdView()) {
@@ -13117,7 +13239,7 @@ function setupWorld() {
     }
     // ---- 重置戰場資料
     allies = []; enemies = []; allyBullets = []; enemyBullets = []; rockets = []; guidedMissiles = []; airStrikes.length = 0; sparks = [];
-    bouncingShells = []; hitEffects = []; muzzleFlashes = []; smokeParticles = []; trackMarks = []; shermanSmokes = []; repairFx = []; infantrySquads = []; impactFx = [];
+    bouncingShells = []; hitEffects = []; muzzleFlashes = []; smokeParticles = []; trackMarks = []; fallenTrees.length = 0; shermanSmokes = []; repairFx = []; infantrySquads = []; impactFx = [];
     wrecks = []; infantryCorpses = [];
 
     // ---- IS-2（停在訓練場）
@@ -13918,7 +14040,7 @@ function nightScene() {
     narrate('戰鬥結束後，玩家成功保護偵察兵，並與 T-34-85 一同返回部隊。', 3800, setupNight);
 }
 function setupNight() {
-    wrecks = []; enemies = []; enemyBullets = []; allyBullets = []; tank.bullets = []; smokeParticles = []; impactFx = []; muzzleFlashes = []; trackMarks = []; hitEffects = []; sparks = []; shermanSmokes = [];
+    wrecks = []; enemies = []; enemyBullets = []; allyBullets = []; tank.bullets = []; smokeParticles = []; impactFx = []; muzzleFlashes = []; trackMarks = []; fallenTrees.length = 0; hitEffects = []; sparks = []; shermanSmokes = [];
     tank.x = TANK2.x; tank.y = TANK2.y; tank.bodyAngle = tank.turretAngle = -Math.PI / 2; tank.speed = 0; tank.hp = tank.maxHp; tank.isDead = false;
     allies = []; CP.t34 = [mkT34(1290, 5610, 0), mkT34(1470, 5610, 1)]; CP.t34.forEach(t => { t.parked = true; allies.push(t); });
     CP.night = true; CP.step = 'night'; CP.busy = true; CP.canMove = false; CP.camFocus = tank; CP.zoomWant = CP.heroZoom * 1.2;
@@ -14935,7 +15057,7 @@ function aftermath5() {
         cutscene5(); const dt = CP.t34[0];
         runScript([
             out(1800), fn(() => {
-                playSong('calmMusicData'); infantrySquads = []; infantryCorpses = []; enemies = []; enemyBullets = []; allyBullets = []; smokeParticles = []; impactFx = []; muzzleFlashes = []; hitEffects = []; sparks = []; trackMarks = []; wrecks = [];
+                playSong('calmMusicData'); infantrySquads = []; infantryCorpses = []; enemies = []; enemyBullets = []; allyBullets = []; smokeParticles = []; impactFx = []; muzzleFlashes = []; hitEffects = []; sparks = []; trackMarks = []; fallenTrees.length = 0; wrecks = [];
                 tank.x = REST5.x; tank.y = REST5.y; tank.bodyAngle = tank.turretAngle = 0; tank.hp = tank.maxHp;
                 allies = []; dt.cpScripted = true; dt.cpEscort = false; Object.assign(dt, { x: REST5.x - 620, y: REST5.y + 200, bodyAngle: 0, turretAngle: 0, hp: dt.maxHp }); CP.t34 = [dt]; allies.push(dt);
                 d.hidden = true; CP.inst.hidden = true; CP.inf5.forEach(p => { p.hidden = false; }); crew(REST5.x + 10, REST5.y + 100); snap(REST5.x, REST5.y + 60, 0.9);
@@ -15534,7 +15656,7 @@ function fail8(msg) {
 }
 function retry8() {
     clearTimers(); hideBanter(); $('cpDefeat').style.display = 'none'; defeatMenuContainer.style.display = 'none'; try { document.getElementById('respawnPanel').style.display = 'none'; } catch (e) {}
-    wrecks = []; enemyBullets = []; allyBullets = []; smokeParticles = []; impactFx = []; muzzleFlashes = []; hitEffects = []; sparks = []; trackMarks = []; grayFlashAlpha = 0; redFlashAlpha = 0; screenShakeIntensity = 0;
+    wrecks = []; enemyBullets = []; allyBullets = []; smokeParticles = []; impactFx = []; muzzleFlashes = []; hitEffects = []; sparks = []; trackMarks = []; fallenTrees.length = 0; grayFlashAlpha = 0; redFlashAlpha = 0; screenShakeIntensity = 0;
     allies = []; enemies = []; infantrySquads = []; infantryCorpses = []; CP.riders = []; CP.retreat = false; CP.flagOn = false; CP.flag8 = 0;
     initPlayerTankState(); tank.x = 4600; tank.y = 2560; tank.bodyAngle = tank.turretAngle = -Math.PI / 2; tank.isDead = false; tank.deathAnimTimer = 0;
     guards8(); fort8(); sappers8(4, 4470, 2680); dismounted8(); setDefenders8(); giveControl5(); startDefense8(); playCh5Music();
@@ -15699,7 +15821,7 @@ function clear9() {
 }
 function retry9() {
     clearTimers(); hideBanter(); $('cpDefeat').style.display = 'none'; defeatMenuContainer.style.display = 'none'; try { document.getElementById('respawnPanel').style.display = 'none'; } catch (e) {}
-    wrecks = []; enemyBullets = []; allyBullets = []; smokeParticles = []; impactFx = []; muzzleFlashes = []; hitEffects = []; sparks = []; trackMarks = []; grayFlashAlpha = 0; redFlashAlpha = 0; screenShakeIntensity = 0;
+    wrecks = []; enemyBullets = []; allyBullets = []; smokeParticles = []; impactFx = []; muzzleFlashes = []; hitEffects = []; sparks = []; trackMarks = []; fallenTrees.length = 0; grayFlashAlpha = 0; redFlashAlpha = 0; screenShakeIntensity = 0;
     const n = Math.max(0, CP.enc - 1), s = along9(encs()[n].trig, 2600) + 20, q = routePos(CP.route9, s);
     allies = []; enemies = []; initPlayerTankState(); tank.x = q.x; tank.y = q.y; tank.bodyAngle = tank.turretAngle = routeAng(CP.route9, s); tank.isDead = false; tank.deathAnimTimer = 0;
     mkAllies9(s); CP.defeatShown = false; giveControl5(); startEnc9(n);
@@ -16017,7 +16139,7 @@ function setSkill11(on) {
 }
 function retry11() {
     clearTimers(); hideBanter(); $('cpDefeat').style.display = 'none'; defeatMenuContainer.style.display = 'none'; try { document.getElementById('respawnPanel').style.display = 'none'; } catch (e) {}
-    wrecks = []; enemyBullets = []; allyBullets = []; smokeParticles = []; impactFx = []; muzzleFlashes = []; hitEffects = []; sparks = []; trackMarks = []; bouncingShells = []; grayFlashAlpha = 0; redFlashAlpha = 0; screenShakeIntensity = 0;
+    wrecks = []; enemyBullets = []; allyBullets = []; smokeParticles = []; impactFx = []; muzzleFlashes = []; hitEffects = []; sparks = []; trackMarks = []; fallenTrees.length = 0; bouncingShells = []; grayFlashAlpha = 0; redFlashAlpha = 0; screenShakeIntensity = 0;
     initPlayerTankState(); tank.x = 3180; tank.y = 2525; tank.isDead = false; tank.deathAnimTimer = 0;
     CP.panther = mkPanther11(); Object.assign(CP.panther, { x: 3520, y: 2130 }); CP.panther.bodyAngle = CP.panther.turretAngle = aim11(CP.panther, tank); tank.bodyAngle = -Math.PI / 2; tank.turretAngle = aim11(tank, CP.panther);
     giveControl5(); startDuel11(); playDuelMusic();
@@ -16617,8 +16739,8 @@ function buildFoeOptions() {
 {
     const _rstMove = renderSpecificTank;
     renderSpecificTank = function (t) {
-        const m = t && t === tank && t.__mv;
-        if (!m || Math.abs(m.x) < 0.05) return _rstMove.apply(this, arguments);
+        const m = t && !t.isInfantry && t.__mv;
+        if (!m || !(Math.abs(m.x) >= 0.05) || t.hp <= 0) return _rstMove.apply(this, arguments);
         ctx.save(); ctx.translate(Math.cos(t.bodyAngle) * m.x, Math.sin(t.bodyAngle) * m.x);
         try { return _rstMove.apply(this, arguments); } finally { ctx.restore(); }
     };
@@ -16936,7 +17058,7 @@ defeatMenuBtn.addEventListener('click', () => { if (CP.active) cleanup(false); }
       <div class="mp-player-grid"><div class="mp-player" id="mpP0"></div><div class="mp-player" id="mpP1"></div><div class="mp-player" id="mpP2"></div><div class="mp-player" id="mpP3"></div></div>
       <div class="mp-field"><label for="mpMapSelect">地圖（房主）</label><select id="mpMapSelect" class="mp-input"><option value="plains">廣袤平原</option><option value="city">絞肉機小鎮</option><option value="snow">霜雪市集</option><option value="harbor">海港工廠</option></select></div>
       <div class="mp-field"><label for="mpModeSelect">模式（房主）</label><select id="mpModeSelect" class="mp-input"><option value="pvp">PVP 對戰</option><option value="coop">合作模式</option></select></div>
-      <div id="mpCoopEnemies" class="mp-field" style="display:none"><label>合作模式：兩台敵方菁英 AI 坦克（房主）</label><select id="mpEnemyOne" class="mp-input"></select><select id="mpEnemyTwo" class="mp-input" style="margin-top:8px"></select></div>
+      <div id="mpCoopEnemies" class="mp-field" style="display:none"><label>合作模式：敵方菁英 AI 坦克車型（房主設定，依序輪流出場）</label><select id="mpEnemyOne" class="mp-input"></select><select id="mpEnemyTwo" class="mp-input" style="margin-top:8px"></select><label style="margin-top:10px">敵方數量（挑戰你們的極限）</label><select id="mpEnemyCount" class="mp-input"><option value="1">1 輛</option><option value="2">2 輛</option><option value="3">3 輛</option><option value="4">4 輛</option><option value="5">5 輛</option><option value="6">6 輛</option><option value="8">8 輛</option><option value="10">10 輛</option></select></div>
       <div class="mp-field"><label>我的坦克</label><div id="mpTankGrid" class="mp-tank-grid"></div></div>
       <div class="mp-actions"><button type="button" id="mpCopyCode">複製代碼</button><button type="button" id="mpStartBattle" class="secondary">開始戰鬥</button></div>
       <div class="mp-status" id="mpRoomStatus"></div>
@@ -17010,7 +17132,7 @@ setSkillIcon('default');
 <script id="airstrike-script">
 // ================================================================ 潘興「空襲支援」：飛機飛來 → 俯衝 → 投彈 → 0.5 秒後落地爆炸
 const airStrikes = [];
-const AS = { fly: 1150, dive: 520, fall: 500, drop: 260, R: 175, dmg: 300, V: 1.25 };   // 毫秒 / 距離：飛機約 1.15 秒抵達，炸彈落下 0.5 秒
+const AS = { fly: 2300, dive: 800, fall: 650, drop: 260, R: 175, dmg: 300, V: 0.65 };   // 毫秒 / 距離：飛機約 2.3 秒抵達，炸彈落下 0.65 秒（從呼叫到爆炸約 3 秒，看到紅圈後有時間跑出去）
 function pershingAiming() { return tank.type === 'Pershing' && tank.skillState === 'active' && !!tank.pershingView; }
 
 // ---- 音效：和開炮聲一樣從 GitHub 載入 ----
@@ -17068,7 +17190,7 @@ function asDir(s) { return { x: Math.cos(s.ang), y: Math.sin(s.ang) }; }
 function asRelease(s) { const d = asDir(s); return { x: s.x - d.x * AS.drop, y: s.y - d.y * AS.drop }; }
 function asPlanePos(s) {
     const d = asDir(s), r = asRelease(s), t = s.t;
-    const along = t <= AS.fly ? -AS.V * (AS.fly - t) : AS.V * (t - AS.fly) + 0.0009 * (t - AS.fly) * (t - AS.fly);
+    const along = t <= AS.fly ? -AS.V * (AS.fly - t) : AS.V * (t - AS.fly) + 0.0004 * (t - AS.fly) * (t - AS.fly);
     return { x: r.x + d.x * along, y: r.y + d.y * along };
 }
 function asPlaneLook(s) {   // 飛行高度：高處看起來較大；俯衝時降低並壓低機頭，投彈後拉升
@@ -17289,7 +17411,7 @@ async function createRoom(){
     const isPrivate=$('mpRoomPrivacy').value==='private';
     for(let i=0;i<8;i++){
       const code=String(Math.floor(100000+Math.random()*900000));
-      const res=await f.db.ref('rooms/'+code+'/meta').transaction(cur=>cur===null?{hostUid:f.user.uid,createdAt:Date.now(),map:'plains',mode:'pvp',e1:'KingTiger',e2:'IS2',status:'lobby',matchId:0,isPrivate}:undefined);
+      const res=await f.db.ref('rooms/'+code+'/meta').transaction(cur=>cur===null?{hostUid:f.user.uid,createdAt:Date.now(),map:'plains',mode:'pvp',e1:'KingTiger',e2:'IS2',eN:2,status:'lobby',matchId:0,isPrivate}:undefined);
       if(res.committed){
         if(!isPrivate) await f.db.ref('publicRooms/'+code).set({code,host:nick,hostUid:f.user.uid,mode:'pvp',count:1,status:'lobby',createdAt:Date.now()});
         await enterRoom(code,true);return;
@@ -17395,7 +17517,7 @@ function renderLobby(){
   for(let slot=0;slot<4;slot++){const pair=arr.find(([u,p])=>Number(p.slot)===slot);setCard(slot,pair&&pair[1],pair&&pair[0]);}
   const lock=!room.isHost||meta.status!=='lobby';
   const setSel=(id,val)=>{const el=$(id);if(val!==undefined&&el.value!==val&&document.activeElement!==el)el.value=val;el.disabled=lock;};
-  setSel('mpMapSelect',meta.map);setSel('mpModeSelect',meta.mode);setSel('mpEnemyOne',meta.e1);setSel('mpEnemyTwo',meta.e2);
+  setSel('mpMapSelect',meta.map);setSel('mpModeSelect',meta.mode);setSel('mpEnemyOne',meta.e1);setSel('mpEnemyTwo',meta.e2);setSel('mpEnemyCount',String(meta.eN||2));
   $('mpCoopEnemies').style.display=meta.mode==='coop'?'block':'none';
   const mine=players[room.uid];
   document.querySelectorAll('#mpTankGrid .mp-tank').forEach(b=>b.classList.toggle('on',!!mine&&b.dataset.k===mine.tank));
@@ -17423,9 +17545,9 @@ function sendChat(){
 }
 function hostUpdateMeta(){
   if(!room||!room.isHost||!meta||meta.status!=='lobby')return;
-  room.base.child('meta').update({map:$('mpMapSelect').value,mode:$('mpModeSelect').value,e1:$('mpEnemyOne').value,e2:$('mpEnemyTwo').value});room.base.child('meta').once('value').then(s=>{const v=s.val();if(v&&!v.isPrivate)fbs().db.ref('publicRooms/'+room.code).update({mode:v.mode}).catch(()=>{});});
+  room.base.child('meta').update({map:$('mpMapSelect').value,mode:$('mpModeSelect').value,e1:$('mpEnemyOne').value,e2:$('mpEnemyTwo').value,eN:parseInt($('mpEnemyCount').value)||2});room.base.child('meta').once('value').then(s=>{const v=s.val();if(v&&!v.isPrivate)fbs().db.ref('publicRooms/'+room.code).update({mode:v.mode}).catch(()=>{});});
 }
-['mpMapSelect','mpModeSelect','mpEnemyOne','mpEnemyTwo'].forEach(id=>$(id).addEventListener('change',hostUpdateMeta));
+['mpMapSelect','mpModeSelect','mpEnemyOne','mpEnemyTwo','mpEnemyCount'].forEach(id=>$(id).addEventListener('change',hostUpdateMeta));
 $('mpTankGrid').addEventListener('click',e=>{
   const b=e.target.closest('.mp-tank');if(!b||!room||!meta||meta.status!=='lobby')return;
   myTank=b.dataset.k;try{localStorage.setItem('armor_mp_tank',myTank);}catch(err){}
@@ -17475,7 +17597,7 @@ function startMatch(){
   try{setupNewGame();}
   catch(err){console.error('[MP] setupNewGame failed',err);toast('戰鬥初始化失敗：'+(err&&err.message));MP.active=false;clearSubs(MP.subs);}
   finally{Math.random=orig;}
-  if(MP.active)hud('戰鬥開始！'+(MP.mode==='coop'?'與隊友合力擊毀 2 輛菁英坦克':'擊毀對手'),4000);
+  if(MP.active)hud('戰鬥開始！'+(MP.mode==='coop'?'與隊友合力擊毀 '+Math.max(1,Math.min(10,parseInt(meta.eN)||2))+' 輛菁英坦克':'擊毀對手'),4000);
 }
 MP.setupSpawn=function(){
   const W=MAP_WIDTH,H=MAP_HEIGHT,coop=MP.mode==='coop';
@@ -17487,11 +17609,13 @@ MP.setupSpawn=function(){
   const p=spot(cx,cy,tank.size);tank.x=p.x;tank.y=p.y;tank.bodyAngle=ang;tank.turretAngle=ang;
   MP.hostElites=[];
   if(coop&&MP.isHost){
-    [meta.e1,meta.e2].forEach((t,i)=>{
-      const tt=TANK_TEMPLATES[t]?t:'KingTiger';
-      const q=spot(W-560,H/2+(i?200:-200),TANK_TEMPLATES[tt].size);
+    const n=Math.max(1,Math.min(10,parseInt(meta.eN)||2)),types=[meta.e1,meta.e2];
+    for(let i=0;i<n;i++){
+      const tt=TANK_TEMPLATES[types[i%2]]?types[i%2]:'KingTiger',col=Math.floor(i/5),row=i%5,rc=Math.min(5,n-col*5);
+      const gy=Math.max(320,Math.min(H-320,H/2+(row-(rc-1)/2)*Math.min(300,(H-640)/Math.max(1,rc-1))));
+      const q=spot(W-560-col*330,gy,TANK_TEMPLATES[tt].size);
       const e=spawnEliteEnemy(tt,q.x,q.y);e.mpIdx=i;e.lastShotTime=Date.now()+2500;MP.hostElites.push(e);
-    });
+    }
   }
 };
 
@@ -17589,12 +17713,16 @@ function onEvent(s){
   if(ev.k==='h'){try{applyHit(ev);}catch(e){console.error('[MP] hit',e);}return;}
   if(ev.k==='m'){try{remoteSmoke(ev);}catch(e){console.error('[MP] smoke',e);}return;}
   if(ev.k==='a'){try{launchAirstrike({x:ev.x,y:ev.y,ang:ev.a,owner:'remote',cosmetic:true,id:ev.i});}catch(e){console.error('[MP] strike',e);}return;}
+  if(ev.k==='t'){try{const tb=buildings.find(q=>isTreeB(q)&&Math.abs(q.x-ev.x)<3&&Math.abs(q.y-ev.y)<3);if(tb)fellTree(tb,null,ev.a,true);}catch(e){}return;}
   if(ev.k!=='s')return;
   const b={kind:ev.kd||'tankShell',x:ev.x,y:ev.y,vx:ev.vx,vy:ev.vy,life:ev.l||80,damage:ev.d,pen:ev.p,guaranteedPen:!!ev.g,shockStun:!!ev.st,mpRemote:true,mpSent:true};
   // 隊友的砲彈 → 友軍砲彈（在房主端真的會傷害菁英）；其餘（對手 / 菁英）→ 敵方砲彈（傷害自己）
   const fromMate=MP.mode==='coop'&&ev.s==='p';
   (fromMate?allyBullets:enemyBullets).push(b);
   try{addMuzzleFlash(b.x,b.y,Math.atan2(b.vy,b.vx),1);playTankFireSound(ev.ty,{x:b.x,y:b.y});}catch(e){}
+  // 開炮動畫：讓開炮的那台遠端坦克（對手 / 隊友 / 房主的菁英）也播放後座力、炮口火光與車身震動
+  try{let sg=null;if(ev.s==='p'){sg=MP.remotes&&MP.remotes[ev.f];}else{let bd=150;for(const k in MP.eliteGhosts){const g=MP.eliteGhosts[k];if(!g||g.mpDead)continue;const d=Math.hypot(g.x-b.x,g.y-b.y);if(d<bd){bd=d;sg=g;}}}
+    if(sg&&!sg.mpDead){sg.recoilAt=Date.now();sg.lastShotTime=Date.now();spawnMuzzleFx(b.x,b.y,Math.atan2(b.vy,b.vx));}}catch(e){}
 }
 // 命中判定一律由「開炮的那一方」決定：我方砲彈打到遠端坦克時，在我這邊擲穿甲、算傷害，再把傷害送給對方結算。
 // 網路複製出來的砲彈（mpRemote）只負責畫面，不會再造成傷害，所以不會因為兩邊畫面不同步而「看到打中卻沒傷害」。
@@ -17617,6 +17745,7 @@ function remoteSmoke(ev){
   const c=shermanSmokes[shermanSmokes.length-1];if(shermanSmokes.length>n&&c){c.mpRemote=true;c.foe=ev.el?true:MP.mode==='pvp';}
 }
 MP.sendStrike=function(s){if(!MP.active)return;sendEvent({k:'a',x:r1(s.x),y:r1(s.y),a:r3(s.ang),i:s.id});};
+MP.sendTree=function(b,a){if(!MP.active)return;sendEvent({k:'t',x:r1(b.x),y:r1(b.y),a:r3(a)});};   // 坦克壓倒樹：通知其他玩家同一棵樹也倒下
 function applyHit(ev){
   const syn={kind:'tankShell',x:ev.x,y:ev.y,vx:ev.vx||1,vy:ev.vy||0,damage:Math.min(1500,ev.d|0),pen:99999,guaranteedPen:true,shockStun:!!ev.st,mpRemote:false,mpHit:true};
   if(ev.to===room.uid){if(!tank.isDead&&!isSpectatorMode)processingArmorHit(syn,tank,true);}
@@ -17637,7 +17766,7 @@ MP.eliteTarget=function(e){
 /* ───────────── 戰鬥：每幀掛勾 ───────────── */
 MP.beforeUpdate=function(){
   try{
-    for(const k in (MP.remotes||{}))smooth(MP.remotes[k]);for(const k in MP.eliteGhosts)smooth(MP.eliteGhosts[k]);
+    for(const k in (MP.remotes||{})){const g=MP.remotes[k];if(!g)continue;const ox=g.x,oy=g.y;smooth(g);ghostFeel(g,ox,oy);}for(const k in MP.eliteGhosts){const g=MP.eliteGhosts[k];if(!g)continue;const ox=g.x,oy=g.y;smooth(g);ghostFeel(g,ox,oy);}
     if(MP.spectating){
       let t=Object.values(MP.remotes||{}).find(x=>x&&!x.mpDead)||null;
       if(!t){for(const k in MP.eliteGhosts){if(!MP.eliteGhosts[k].mpDead){t=MP.eliteGhosts[k];break;}}}
@@ -17703,7 +17832,7 @@ function hideResult(){$('mpResult').style.display='none';}
 function showResult(res){
   if(MP.resultShown)return;MP.resultShown=true;MP.ended=true;
   let title,desc,col;
-  if(MP.mode==='coop'){if(res==='win'){title='戰鬥勝利';desc='兩輛菁英坦克都被擊毀了！';col='#2ecc71';}else{title='戰鬥失敗';desc='所有玩家都被擊毀了。';col='#c0392b';}}
+  if(MP.mode==='coop'){if(res==='win'){title='戰鬥勝利';desc='所有菁英坦克都被擊毀了！';col='#2ecc71';}else{title='戰鬥失敗';desc='所有玩家都被擊毀了。';col='#c0392b';}}
   else{
     const iWon=(res==='host'&&MP.slot===0)||(res===room.uid)||(res==='guest'&&MP.slot!==0);
     if(res==='draw'){title='平手';desc='雙方同時被擊毀。';col='#f1c40f';}
