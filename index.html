@@ -1135,32 +1135,55 @@
     </style>
 
 <style id="multiplayer-ui-style">
-#mpNameScreen,#mpMenuScreen,#mpRoomScreen{position:fixed;inset:0;z-index:10020;display:none;flex-direction:column;align-items:center;justify-content:center;gap:16px;padding:18px;background:rgba(0,0,0,.94);color:#eee;font-family:inherit;overflow:auto}
-.mp-panel{width:min(920px,96vw);background:rgba(42,45,47,.97);border:1px solid rgba(220,205,170,.35);box-shadow:0 12px 40px #0009;padding:clamp(16px,3vw,30px);border-radius:8px}
-.mp-title{font-size:clamp(24px,4vw,38px);font-weight:800;text-align:center;letter-spacing:2px;margin-bottom:8px}
-.mp-sub{color:#c4c4c4;text-align:center;font-size:14px;margin-bottom:18px}
-.mp-input{width:100%;box-sizing:border-box;background:#17191b;color:#fff;border:1px solid #777;padding:13px 14px;border-radius:5px;font-size:18px}
+/* ===== 多人模式：沿用大廳（橄欖綠 + 金）配色 ===== */
+#mpNameScreen,#mpMenuScreen,#mpRoomScreen{position:fixed;inset:0;z-index:10020;display:none;flex-direction:column;align-items:center;justify-content:center;gap:16px;padding:18px;color:#e9e2c8;font-family:inherit;overflow:auto;
+  background:linear-gradient(180deg,rgba(10,12,8,.55),rgba(10,12,8,.30) 45%,rgba(10,12,8,.50)),var(--lobby-bg) center center / cover no-repeat,linear-gradient(160deg,#1b1f1a,#0c0e0c)}
+.mp-panel{position:relative;width:min(920px,96vw);box-sizing:border-box;background:linear-gradient(180deg,rgba(46,53,36,.93),rgba(22,26,18,.95));border:1px solid #5d6648;border-radius:6px;
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.10),0 0 0 4px rgba(18,21,16,.85),0 12px 36px rgba(0,0,0,.65);padding:clamp(16px,3vw,30px)}
+.mp-panel::before{content:'';position:absolute;inset:7px;border:1px dashed rgba(233,226,200,.12);border-radius:4px;pointer-events:none}
+.mp-title{font-size:clamp(24px,4vw,38px);font-weight:800;text-align:center;letter-spacing:8px;margin-bottom:8px;color:#e8d9a8;text-shadow:0 2px 0 #000,0 0 18px rgba(214,170,70,.45)}
+.mp-sub{color:#b9b39b;text-align:center;font-size:14px;margin-bottom:18px;letter-spacing:1px}
+.mp-sub strong{color:#e9c25a}
+.mp-input{width:100%;box-sizing:border-box;background:rgba(10,12,8,.72);color:#f0e6cf;border:1px solid #5d6648;padding:13px 14px;border-radius:4px;font-size:18px;font-family:inherit;outline:none;transition:border-color .15s,box-shadow .15s}
+.mp-input:focus{border-color:#e9c25a;box-shadow:0 0 0 2px rgba(233,194,90,.2)}
+.mp-input::placeholder{color:#8d8460}
+.mp-input option{background:#1d2116;color:#e9e2c8}
 .mp-actions{display:flex;gap:12px;flex-wrap:wrap;justify-content:center;margin-top:16px}
-.mp-actions button,.mp-btn{border:1px solid #b49a68;background:linear-gradient(#e3d2ad,#b69a68);color:#211b12;font-weight:800;padding:12px 20px;border-radius:4px;font-size:16px;cursor:pointer}
-.mp-actions .secondary{background:#35393c;color:#eee;border-color:#777}
+.mp-actions button,.mp-btn{position:relative;cursor:pointer;font-family:inherit;font-weight:bold;letter-spacing:3px;font-size:16px;padding:12px 22px;border-radius:4px;color:#1d1607;border:1px solid #f0cf72;
+  background:linear-gradient(180deg,#e9c25a 0%,#b88a2b 100%);box-shadow:inset 0 1px 0 rgba(255,255,255,.45),0 4px 0 #5b4210,0 0 18px rgba(233,194,90,.22);
+  transition:transform .08s,box-shadow .08s,filter .15s;-webkit-tap-highlight-color:transparent;touch-action:manipulation}
+.mp-actions button:hover,.mp-btn:hover{filter:brightness(1.12)}
+.mp-actions button:active,.mp-btn:active{transform:translateY(3px);box-shadow:inset 0 1px 0 rgba(255,255,255,.3),0 1px 0 #5b4210}
+.mp-actions button:disabled{filter:grayscale(.7) brightness(.7);cursor:default}
+.mp-actions .secondary{color:#e9e2c8;border:1px solid #5d6648;background:linear-gradient(180deg,#3d4630 0%,#262c1e 100%);box-shadow:inset 0 1px 0 rgba(255,255,255,.12),0 4px 0 #11140d,0 6px 12px rgba(0,0,0,.5)}
+.mp-actions .secondary:hover{border-color:#c9a85a}
+.mp-actions .secondary:active{box-shadow:inset 0 1px 0 rgba(255,255,255,.08),0 1px 0 #11140d}
 .mp-columns{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.5fr);gap:16px;width:min(1100px,96vw)}
-.mp-chat,.mp-room-info{background:#34383b;padding:16px;border-radius:5px;min-height:280px}
-.mp-chat-log{height:190px;overflow:auto;background:#17191b;padding:10px;margin:12px 0;color:#ddd;font-size:14px}
-.mp-room-code{font-size:clamp(26px,5vw,42px);font-weight:900;letter-spacing:5px;text-align:center;margin:10px 0 18px;color:#f0d69e}
+.mp-chat,.mp-room-info{background:linear-gradient(180deg,rgba(40,46,31,.90),rgba(20,24,16,.92));border:1px solid #4b5338;box-shadow:0 0 0 3px rgba(18,21,16,.8),0 10px 26px rgba(0,0,0,.55);padding:16px;border-radius:6px;min-height:280px;color:#e9e2c8}
+.mp-chat strong{color:#e8d9a8;letter-spacing:3px}
+.mp-chat-log{height:190px;overflow:auto;background:rgba(8,10,6,.72);border:1px solid #333a2a;border-radius:4px;padding:10px;margin:12px 0;color:#d6d0b8;font-size:14px}
+.mp-room-code{font-size:clamp(26px,5vw,42px);font-weight:900;letter-spacing:5px;text-align:center;margin:10px 0 18px;color:#e9c25a;text-shadow:0 0 16px rgba(233,194,90,.35)}
 .mp-player-grid{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:12px 0}
-.mp-player{background:#202427;padding:14px;border:1px solid #62676a;border-radius:5px;min-height:70px}
-.mp-player strong{display:block;font-size:17px;margin-bottom:7px;overflow-wrap:anywhere}
-.mp-field{margin:12px 0}.mp-field label{display:block;margin-bottom:7px;color:#ddd}
-.mp-note{font-size:12px;color:#c9c9c9;line-height:1.6;margin-top:12px}
-.mp-status{color:#f0d69e;font-size:13px;text-align:center;margin-top:10px;line-height:1.5}
-.mp-back{align-self:flex-start;background:#383838;color:#fff;border:0;padding:10px 18px;font-size:18px;border-radius:3px}
+.mp-public-rooms{display:grid;gap:8px;max-height:220px;overflow:auto}
+.mp-public-room{display:flex;align-items:center;justify-content:space-between;gap:10px;background:rgba(10,12,8,.60);border:1px solid #4b5338;border-radius:4px;padding:10px;color:#e9e2c8}
+.mp-public-room button,.mp-kick{cursor:pointer;font-family:inherit;color:#e9e2c8;border:1px solid #5d6648;border-radius:4px;padding:7px 12px;background:linear-gradient(180deg,#3d4630 0%,#262c1e 100%);box-shadow:inset 0 1px 0 rgba(255,255,255,.12),0 2px 0 #11140d}
+.mp-public-room button:hover,.mp-kick:hover{border-color:#e9c25a}
+.mp-kick{margin-top:7px;font-size:12px}
+.mp-player{background:rgba(10,12,8,.60);padding:14px;border:1px solid #5d6648;border-radius:4px;min-height:70px;color:#e9e2c8}
+.mp-player strong{display:block;font-size:17px;margin-bottom:7px;overflow-wrap:anywhere;color:#e8d9a8}
+.mp-field{margin:12px 0}.mp-field label{display:block;margin-bottom:7px;color:#d9c27a;letter-spacing:1px}
+.mp-note{font-size:12px;color:#b9b39b;line-height:1.6;margin-top:12px}
+.mp-status{color:#e9c25a;font-size:13px;text-align:center;margin-top:10px;line-height:1.5}
+.mp-back{align-self:flex-start;cursor:pointer;font-family:inherit;font-weight:bold;letter-spacing:2px;color:#e9e2c8;border:1px solid #5d6648;padding:10px 18px;font-size:17px;border-radius:4px;background:linear-gradient(180deg,#3d4630 0%,#262c1e 100%);box-shadow:inset 0 1px 0 rgba(255,255,255,.12),0 4px 0 #11140d,0 6px 12px rgba(0,0,0,.5)}
+.mp-back:hover{border-color:#c9a85a}.mp-back:active{transform:translateY(3px);box-shadow:0 1px 0 #11140d}
 .mp-tank-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(92px,1fr));gap:8px;max-height:190px;overflow:auto;padding:2px}
-.mp-tank{background:#202427;color:#ddd;border:2px solid #4b5256;border-radius:5px;padding:6px 4px;cursor:pointer;display:flex;flex-direction:column;align-items:center;gap:4px;font-size:13px}
+.mp-tank{background:rgba(10,12,8,.60);color:#d6d0b8;border:2px solid #4b5338;border-radius:5px;padding:6px 4px;cursor:pointer;display:flex;flex-direction:column;align-items:center;gap:4px;font-size:13px;font-family:inherit;transition:border-color .15s,background .15s}
+.mp-tank:hover{border-color:#8d8460}
 .mp-tank img{width:100%;height:42px;object-fit:contain;pointer-events:none}
-.mp-tank.on{border-color:#e3c46f;background:#3a3629;color:#fff}
-#mpResult{position:fixed;inset:0;z-index:10030;display:none;align-items:center;justify-content:center;background:rgba(0,0,0,.62);flex-direction:column}
+.mp-tank.on{border-color:#e9c25a;background:rgba(233,194,90,.14);color:#fff;box-shadow:0 0 12px rgba(233,194,90,.3)}
+#mpResult{position:fixed;inset:0;z-index:10030;display:none;align-items:center;justify-content:center;background:rgba(6,8,4,.68);flex-direction:column}
 #mpResult .mp-panel{text-align:center;max-width:460px}
-#mpHud{position:fixed;top:10px;left:50%;transform:translateX(-50%);z-index:10025;display:none;pointer-events:none;background:rgba(0,0,0,.6);color:#f4e6bd;padding:8px 18px;border-radius:6px;font-size:16px;border:1px solid rgba(220,205,170,.4)}
+#mpHud{position:fixed;top:10px;left:50%;transform:translateX(-50%);z-index:10025;display:none;pointer-events:none;background:rgba(18,22,14,.78);color:#e8d9a8;padding:8px 18px;border-radius:4px;font-size:16px;letter-spacing:2px;border:1px solid #5d6648;box-shadow:0 4px 12px rgba(0,0,0,.5)}
 @media(max-width:700px){.mp-columns{grid-template-columns:1fr}.mp-chat,.mp-room-info{min-height:unset}.mp-chat-log{height:120px}}
 </style>
 
@@ -4741,17 +4764,30 @@ function updateEliteTank(e) {
     const T = e.type, tgt = __mpT, tac = ELITE_TACTIC[T] || { pref: 350, strafe: 0.6, heavy: false };
     const hpRatio = e.hp / Math.max(1, e.maxHp);
 
-    // ── 索敵：全圖掌握玩家；玩家隱身 / 躲在煙幕裡（240 以外）時，只能朝最後看到的位置推進 ──
-    let dist = Math.hypot(tgt.x - e.x, tgt.y - e.y);
-    const hidden = (tgt.type === 'Chaffee' && tgt.skillState === 'active') || unitInSmoke(tgt) || (dist > 240 && (tgt.type === 'Jagdpanther' && tgt.jagdHunter));   // 霞飛隱身：任何距離都不會被察覺
-    if (!hidden || e.lastSeenX === undefined) { e.lastSeenX = tgt.x; e.lastSeenY = tgt.y; }
+    // ── 正常視野索敵：必須同時符合視野距離、沒有遮蔽物及目標未隱蔽 ──
+    const liveDist = Math.hypot(tgt.x - e.x, tgt.y - e.y);
+    const concealed = (tgt.type === 'Chaffee' && tgt.skillState === 'active') || unitInSmoke(tgt) ||
+        (liveDist > 240 && tgt.type === 'Jagdpanther' && tgt.jagdHunter);
+    const sightRange = Math.max(0, Number(e.sight) || 0);
+    const liveLos = !buildings.some(b => segmentHitsRect(e.x, e.y, tgt.x, tgt.y, b));
+    const canSee = !concealed && liveDist <= sightRange && liveLos;
+    if (canSee) {
+        e.lastSeenX = tgt.x; e.lastSeenY = tgt.y;
+        e.lastSeenAt = now;
+        e.lastSeenUid = tgt.mpUid || (tgt === tank ? 'local' : null);
+    }
+    // 沒有看見過任何玩家時，不允許用玩家即時座標追蹤。
+    if (e.lastSeenX === undefined || e.lastSeenY === undefined) { e.speed = 0; return; }
+    const hidden = !canSee;
     const px = e.lastSeenX, py = e.lastSeenY;
-    dist = Math.hypot(px - e.x, py - e.y);
+    let dist = Math.hypot(px - e.x, py - e.y);
     const los = !buildings.some(b => segmentHitsRect(e.x, e.y, px, py, b));
     const toT = Math.atan2(py - e.y, px - e.x);
+    // 抵達最後目擊位置後停止追蹤；必須重新看見玩家才會更新座標。
+    if (hidden && dist < Math.max(42, e.size * 0.65)) { e.speed = 0; return; }
 
-    // ── 預判射擊：依玩家速度與砲彈飛行時間計算提前量 ──
-    const tvx = hidden ? 0 : Math.cos(tgt.bodyAngle) * (tgt.speed || 0), tvy = hidden ? 0 : Math.sin(tgt.bodyAngle) * (tgt.speed || 0);
+    // ── 預判射擊：只有目前確實看見玩家時才讀取即時速度 ──
+    const tvx = canSee ? Math.cos(tgt.bodyAngle) * (tgt.speed || 0) : 0, tvy = canSee ? Math.sin(tgt.bodyAngle) * (tgt.speed || 0) : 0;
     const bSpeed = (T === 'SU85' && e.su85Sharpshooter) ? 17 : ((T === 'Jagdpanther' && e.jagdHunter) ? 25.5 : 8.5);
     let ax = px, ay = py;
     for (let i = 0; i < 3; i++) { const tt = Math.min(90, Math.hypot(ax - e.x, ay - e.y) / bSpeed); ax = px + tvx * tt; ay = py + tvy * tt; }
@@ -4842,7 +4878,7 @@ function updateEliteTank(e) {
     e.y = Math.max(e.size * 0.5, Math.min(MAP_HEIGHT - e.size * 0.5, e.y));
 
     // T34-85 衝撞：撞上玩家造成 500 傷害，之後進入疲勞
-    if (T === 'T3485' && e.skillState === 'active' && e.t34ChargePhase === 'dash' && Math.hypot(e.x - tgt.x, e.y - tgt.y) < (tgt.size + e.size) * 0.48) {
+    if (canSee && T === 'T3485' && e.skillState === 'active' && e.t34ChargePhase === 'dash' && Math.hypot(e.x - tgt.x, e.y - tgt.y) < (tgt.size + e.size) * 0.48) {
         if (tgt.mpGhost) { if (window.MP) MP.sendHit(tgt, { x: tgt.x, y: tgt.y, vx: Math.cos(e.bodyAngle), vy: Math.sin(e.bodyAngle) }, 500); triggerHitExplosionEffect(tgt.x, tgt.y, tgt.size * 1.5); playExplosionSound(); } else {
         tgt.hp -= 500; triggerHitExplosionEffect(tgt.x, tgt.y, tgt.size * 1.5); playExplosionSound();
         screenShakeIntensity = 18; redFlashAlpha = 0.8;
@@ -16758,9 +16794,9 @@ defeatMenuBtn.addEventListener('click', () => { if (CP.active) cleanup(false); }
   <button type="button" class="mp-back" id="mpMenuBack">‹ 返回</button>
   <div class="mp-panel" style="max-width:650px">
     <div class="mp-title">多人作戰</div><div class="mp-sub">指揮官：<strong id="mpMenuNickname">未設定</strong></div>
-    <div class="mp-actions"><button type="button" id="mpCreateRoom">創建房間</button><button type="button" class="secondary" id="mpJoinRoom">加入房間</button></div>
+    <div class="mp-field"><label for="mpRoomPrivacy">創建房間時的隱私設定</label><select id="mpRoomPrivacy" class="mp-input"><option value="public">公開房間（顯示在房間大廳）</option><option value="private">私人房間（只能用房號加入）</option></select></div><div class="mp-actions"><button type="button" id="mpCreateRoom">創建房間</button><button type="button" class="secondary" id="mpJoinRoom">輸入房號加入</button><button type="button" class="secondary" id="mpRefreshRooms">刷新公開房間</button></div><div class="mp-field"><label>公開房間大廳</label><div id="mpPublicRooms" class="mp-public-rooms"><div class="mp-note">正在載入公開房間……</div></div></div>
     <div id="mpJoinRow" style="display:none;margin-top:14px"><input id="mpJoinCode" class="mp-input" inputmode="numeric" maxlength="6" placeholder="輸入 6 位數房間代碼" autocomplete="off"><div class="mp-actions"><button type="button" id="mpJoinGo">加入</button></div></div>
-    <div class="mp-note">每個房間最多 2 名玩家。房主負責選擇地圖、遊戲模式與合作模式的敵方精英坦克；每位玩家各自選擇坦克。</div>
+    <div class="mp-note">每個房間最多 4 名玩家，至少 2 人即可開始。私人房間不會出現在公開房間大廳；房主可以移除房間內的其他玩家。</div>
     <div class="mp-status" id="mpFirebaseStatus">雲端連線：等待 Firebase 初始化……</div>
   </div>
 </div>
@@ -16771,7 +16807,7 @@ defeatMenuBtn.addEventListener('click', () => { if (CP.active) cleanup(false); }
     <div class="mp-chat"><strong>聊天區</strong><div id="mpChatLog" class="mp-chat-log"></div><div style="display:flex;gap:8px"><input id="mpChatInput" class="mp-input" maxlength="120" placeholder="輸入訊息" autocomplete="off"><button class="mp-btn" type="button" id="mpChatSend">傳送</button></div></div>
     <div class="mp-room-info">
       <div style="text-align:center">房間代碼</div><div id="mpRoomCode" class="mp-room-code">------</div>
-      <div class="mp-player-grid"><div class="mp-player" id="mpP0"></div><div class="mp-player" id="mpP1"></div></div>
+      <div class="mp-player-grid"><div class="mp-player" id="mpP0"></div><div class="mp-player" id="mpP1"></div><div class="mp-player" id="mpP2"></div><div class="mp-player" id="mpP3"></div></div>
       <div class="mp-field"><label for="mpMapSelect">地圖（房主）</label><select id="mpMapSelect" class="mp-input"><option value="plains">廣袤平原</option><option value="city">絞肉機小鎮</option><option value="snow">霜雪市集</option><option value="harbor">海港工廠</option></select></div>
       <div class="mp-field"><label for="mpModeSelect">模式（房主）</label><select id="mpModeSelect" class="mp-input"><option value="pvp">PVP 對戰</option><option value="coop">合作模式</option></select></div>
       <div id="mpCoopEnemies" class="mp-field" style="display:none"><label>合作模式：兩台敵方菁英 AI 坦克（房主）</label><select id="mpEnemyOne" class="mp-input"></select><select id="mpEnemyTwo" class="mp-input" style="margin-top:8px"></select></div>
@@ -17097,6 +17133,7 @@ function clearSubs(bucket){while(bucket.length){try{bucket.pop()();}catch(e){}}}
 
 /* ───────────── 暱稱 / 入口 ───────────── */
 function openMultiplayerEntry(){
+  watchPublicRooms();
   if(!nick){$('mpNicknameInput').value='';show('mpNameScreen');$('mpNicknameInput').focus();}
   else{$('mpMenuNickname').textContent=nick;show('mpMenuScreen');}
 }
@@ -17105,7 +17142,7 @@ $('mpNameConfirm').addEventListener('click',()=>{
   if(Array.from(n).length<2){$('mpNicknameInput').focus();toast('暱稱至少需要 2 個字');return;}
   nick=Array.from(n).slice(0,16).join('');
   try{localStorage.setItem('armor_mp_nickname',nick);}catch(e){}
-  $('mpMenuNickname').textContent=nick;show('mpMenuScreen');
+  $('mpMenuNickname').textContent=nick;show('mpMenuScreen');watchPublicRooms();
 });
 $('mpNicknameInput').addEventListener('keydown',e=>{if(e.key==='Enter')$('mpNameConfirm').click();});
 $('mpNameBack').addEventListener('click',()=>show(''));
@@ -17121,10 +17158,14 @@ async function createRoom(){
   const f=cloudReady();if(!f)return;
   $('mpCreateRoom').disabled=true;
   try{
+    const isPrivate=$('mpRoomPrivacy').value==='private';
     for(let i=0;i<8;i++){
       const code=String(Math.floor(100000+Math.random()*900000));
-      const res=await f.db.ref('rooms/'+code+'/meta').transaction(cur=>cur===null?{hostUid:f.user.uid,createdAt:Date.now(),map:'plains',mode:'pvp',e1:'KingTiger',e2:'IS2',status:'lobby',matchId:0}:undefined);
-      if(res.committed){await enterRoom(code,true);return;}
+      const res=await f.db.ref('rooms/'+code+'/meta').transaction(cur=>cur===null?{hostUid:f.user.uid,createdAt:Date.now(),map:'plains',mode:'pvp',e1:'KingTiger',e2:'IS2',status:'lobby',matchId:0,isPrivate}:undefined);
+      if(res.committed){
+        if(!isPrivate) await f.db.ref('publicRooms/'+code).set({code,host:nick,hostUid:f.user.uid,mode:'pvp',count:1,status:'lobby',createdAt:Date.now()});
+        await enterRoom(code,true);return;
+      }
     }
     toast('建立房間失敗，請再試一次');
   }catch(err){console.error('[MP] create',err);toast('建立房間失敗：'+(err&&err.code==='PERMISSION_DENIED'?'資料庫權限不足（需要設定 Realtime Database 規則）':(err&&err.message||'未知錯誤')));}
@@ -17136,18 +17177,24 @@ async function joinRoom(code){
     const snap=await f.db.ref('rooms/'+code).once('value');const v=snap.val();
     if(!v||!v.meta){toast('找不到這個房間');return;}
     if(v.meta.status!=='lobby'){toast('這個房間已經開戰，無法加入');return;}
+    if(v.meta.isPrivate && !code){toast('私人房間必須輸入房號');return;}
     const ps=v.players||{};
-    if(!ps[f.user.uid]&&Object.keys(ps).length>=2){toast('房間已滿（最多 2 名玩家）');return;}
+    if(!ps[f.user.uid]&&Object.keys(ps).length>=4){toast('房間已滿（最多 4 名玩家）');return;}
     await enterRoom(code,false);
   }catch(err){console.error('[MP] join',err);toast('加入失敗：'+(err&&err.code==='PERMISSION_DENIED'?'資料庫權限不足':(err&&err.message||'未知錯誤')));}
 }
 async function enterRoom(code,isHost){
   const f=fbs();const base=f.db.ref('rooms/'+code);
   room={code,isHost,uid:f.user.uid,base,subs:[]};meta=null;players={};chatSeen={};lastMatch=0;
-  const me={name:nick,tank:TANK_TEMPLATES[myTank]&&$('select'+myTank)?myTank:'IS2',slot:isHost?0:1,t:Date.now()};
-  await base.child('players/'+room.uid).set(me);
+  const me={name:nick,tank:TANK_TEMPLATES[myTank]&&$('select'+myTank)?myTank:'IS2',t:Date.now()};
+  const claim=await base.child('players').transaction(cur=>{
+    cur=cur||{};if(cur[room.uid])return cur;
+    const used=Object.values(cur).map(p=>Number(p.slot));let slot=isHost?0:[1,2,3].find(x=>!used.includes(x));
+    if(slot===undefined)return;cur[room.uid]={...me,slot};return cur;
+  });
+  if(!claim.committed||!claim.snapshot.child(room.uid).exists()){room=null;toast('房間已滿或加入失敗');return;}
   base.child('players/'+room.uid).onDisconnect().remove();
-  if(isHost)base.onDisconnect().remove();
+  if(isHost){base.onDisconnect().remove();base.child('meta').once('value').then(ms=>{if(ms.exists()&&!ms.val().isPrivate)base.root.child('publicRooms/'+code).onDisconnect().remove();}).catch(()=>{});}
   $('mpChatLog').textContent='';
   sub(base.child('meta'),'value',onMeta,room.subs);
   sub(base.child('players'),'value',onPlayers,room.subs);
@@ -17159,7 +17206,7 @@ function leaveRoom(){
   if(!room){show('');return;}
   const r=room;room=null;clearSubs(r.subs);
   try{r.base.child('players/'+r.uid).onDisconnect().cancel();r.base.onDisconnect().cancel();}catch(e){}
-  try{if(r.isHost)r.base.remove();else r.base.child('players/'+r.uid).remove();}catch(e){}
+  try{if(r.isHost){r.base.remove();fbs().db.ref('publicRooms/'+r.code).remove();}else r.base.child('players/'+r.uid).remove();}catch(e){}
   meta=null;players={};show('');
 }
 function onMeta(s){
@@ -17178,7 +17225,9 @@ function onPlayers(s){
   for(const u in players)if(!prev[u]&&u!==room.uid)sysChat((players[u].name||'玩家')+' 加入了房間');
   for(const u in prev)if(!players[u]&&u!==room.uid)sysChat((prev[u].name||'玩家')+' 離開了房間');
   renderLobby();
-  if(MP.active&&MP.peerUid&&!players[MP.peerUid])peerLeft();
+  if(room&&!players[room.uid]){toast('你已被房主移出房間');const oldRoom=room;if(MP.active)leaveBattle(false);clearSubs(oldRoom.subs);room=null;show('mpMenuScreen');return;}
+  if(MP.active){for(const u of Object.keys(MP.remotes||{}))if(!players[u])removeRemotePlayer(u);}
+  if(room&&room.isHost){const count=Object.keys(players).length;const publicRef=fbs().db.ref('publicRooms/'+room.code);if(meta&&!meta.isPrivate)publicRef.update({count,mode:meta.mode,status:meta.status}).catch(()=>{});}
 }
 
 /* ───────────── 大廳畫面 ───────────── */
@@ -17201,18 +17250,21 @@ function buildLobbyControls(){
   };
   fill($('mpEnemyOne'));fill($('mpEnemyTwo'));
 }
-function setCard(slot,p){
+function setCard(slot,p,uid){
   const el=$('mpP'+slot);el.textContent='';
   const s1=document.createElement('strong'),s2=document.createElement('span');
   if(!p){s1.textContent=slot===0?'（房主離線）':'等待玩家';s2.textContent='尚未加入';}
-  else{s1.textContent=p.name||'玩家';s2.textContent=(slot===0?'房主 · ':'')+tankName(p.tank||'IS2');}
+  else{
+    s1.textContent=p.name||'玩家';s2.textContent=(slot===0?'房主 · ':'')+tankName(p.tank||'IS2');
+    if(room&&room.isHost&&uid!==room.uid){const kick=document.createElement('button');kick.className='mp-kick';kick.type='button';kick.textContent='踢出房間';kick.dataset.kick=uid;el.appendChild(kick);}
+  }
   el.appendChild(s1);el.appendChild(s2);
 }
 function renderLobby(){
   if(!room||!meta)return;
   $('mpRoomCode').textContent=room.code;
-  const arr=Object.values(players);
-  setCard(0,arr.find(p=>p.slot===0));setCard(1,arr.find(p=>p.slot===1));
+  const arr=Object.entries(players);
+  for(let slot=0;slot<4;slot++){const pair=arr.find(([u,p])=>Number(p.slot)===slot);setCard(slot,pair&&pair[1],pair&&pair[0]);}
   const lock=!room.isHost||meta.status!=='lobby';
   const setSel=(id,val)=>{const el=$(id);if(val!==undefined&&el.value!==val&&document.activeElement!==el)el.value=val;el.disabled=lock;};
   setSel('mpMapSelect',meta.map);setSel('mpModeSelect',meta.mode);setSel('mpEnemyOne',meta.e1);setSel('mpEnemyTwo',meta.e2);
@@ -17222,9 +17274,9 @@ function renderLobby(){
   const startBtn=$('mpStartBattle');
   startBtn.style.display=room.isHost?'':'none';
   const cnt=arr.length;
-  startBtn.disabled=meta.status!=='lobby'||(meta.mode==='pvp'&&cnt<2);
+  startBtn.disabled=meta.status!=='lobby'||cnt<2;
   $('mpRoomStatus').textContent=meta.status==='playing'||meta.status==='ended'?'戰鬥進行中……':
-    (cnt<2?(meta.mode==='pvp'?'等待另一位玩家加入（PVP 需要 2 人）':'可單人開始，或等待隊友加入'):(room.isHost?'玩家已到齊，可以開始戰鬥':'玩家已到齊，等待房主開始'));
+    (cnt<2?'等待另一位玩家加入（至少 2 人即可開始）':(room.isHost?'玩家已到齊，可以開始戰鬥':'玩家已到齊，等待房主開始'));
 }
 function sysChat(t){
   const log=$('mpChatLog');const d=document.createElement('div');d.style.color='#c9b98a';d.textContent='系統：'+t;log.appendChild(d);log.scrollTop=log.scrollHeight;
@@ -17243,7 +17295,7 @@ function sendChat(){
 }
 function hostUpdateMeta(){
   if(!room||!room.isHost||!meta||meta.status!=='lobby')return;
-  room.base.child('meta').update({map:$('mpMapSelect').value,mode:$('mpModeSelect').value,e1:$('mpEnemyOne').value,e2:$('mpEnemyTwo').value});
+  room.base.child('meta').update({map:$('mpMapSelect').value,mode:$('mpModeSelect').value,e1:$('mpEnemyOne').value,e2:$('mpEnemyTwo').value});room.base.child('meta').once('value').then(s=>{const v=s.val();if(v&&!v.isPrivate)fbs().db.ref('publicRooms/'+room.code).update({mode:v.mode}).catch(()=>{});});
 }
 ['mpMapSelect','mpModeSelect','mpEnemyOne','mpEnemyTwo'].forEach(id=>$(id).addEventListener('change',hostUpdateMeta));
 $('mpTankGrid').addEventListener('click',e=>{
@@ -17254,6 +17306,12 @@ $('mpTankGrid').addEventListener('click',e=>{
 $('mpChatSend').addEventListener('click',sendChat);
 $('mpChatInput').addEventListener('keydown',e=>{if(e.key==='Enter')sendChat();});
 $('mpCreateRoom').addEventListener('click',createRoom);
+let publicRoomsRef=null,publicRoomsHandler=null;
+function watchPublicRooms(){const f=cloudReady();if(!f)return; if(publicRoomsRef&&publicRoomsHandler)publicRoomsRef.off('value',publicRoomsHandler);publicRoomsRef=f.db.ref('publicRooms');publicRoomsHandler=s=>{const list=$('mpPublicRooms');list.textContent='';const vals=s.val()||{};const items=Object.values(vals).filter(v=>v&&v.status==='lobby'&&Number(v.count||0)<4).sort((a,b)=>(b.createdAt||0)-(a.createdAt||0));if(!items.length){const d=document.createElement('div');d.className='mp-note';d.textContent='目前沒有可加入的公開房間';list.appendChild(d);return;}items.forEach(v=>{const row=document.createElement('div');row.className='mp-public-room';const info=document.createElement('span');info.textContent='房號 '+v.code+' · '+(v.host||'房主')+' · '+(v.mode==='coop'?'合作':'PVP')+' · '+(v.count||1)+'/4';const btn=document.createElement('button');btn.type='button';btn.textContent='加入';btn.dataset.room=v.code;row.append(info,btn);list.appendChild(row);});};publicRoomsRef.on('value',publicRoomsHandler);}
+$('mpRefreshRooms').addEventListener('click',watchPublicRooms);
+$('mpPublicRooms').addEventListener('click',e=>{const b=e.target.closest('button[data-room]');if(b)joinRoom(b.dataset.room);});
+$('mpRoomScreen').addEventListener('click',e=>{const b=e.target.closest('button[data-kick]');if(!b||!room||!room.isHost)return;const uid=b.dataset.kick;if(uid===room.uid)return;if(!confirm('確定要將這位玩家踢出房間嗎？'))return;room.base.child('players/'+uid).remove().then(()=>toast('已移除玩家')).catch(err=>toast('踢人失敗：'+(err.message||'資料庫權限不足')));});
+watchPublicRooms();
 $('mpJoinRoom').addEventListener('click',()=>{const r=$('mpJoinRow');r.style.display=r.style.display==='none'?'block':'none';if(r.style.display==='block')$('mpJoinCode').focus();});
 function doJoin(){const c=$('mpJoinCode').value.trim();if(!/^\d{6}$/.test(c)){toast('房間代碼必須是六位數字');return;}joinRoom(c);}
 $('mpJoinGo').addEventListener('click',doJoin);
@@ -17266,10 +17324,10 @@ $('mpCopyCode').addEventListener('click',async()=>{
 $('mpStartBattle').addEventListener('click',()=>{
   if(!room||!room.isHost||!meta||meta.status!=='lobby')return;
   const cnt=Object.keys(players).length;
-  if(meta.mode==='pvp'&&cnt<2){toast('PVP 需要 2 位玩家');return;}
+  if(cnt<2){toast('至少需要 2 位玩家才能開始');return;}
   const id=1+Math.floor(Math.random()*2000000000);
   room.base.child('g').remove().catch(()=>{});
-  room.base.child('meta').update({status:'playing',matchId:id,result:null}).catch(e=>{console.error(e);toast('無法開始戰鬥');});
+  room.base.child('meta').update({status:'playing',matchId:id,result:null}).then(()=>{if(!meta.isPrivate)fbs().db.ref('publicRooms/'+room.code).update({status:'playing'}).catch(()=>{});}).catch(e=>{console.error(e);toast('無法開始戰鬥');});
 });
 
 /* ───────────── 戰鬥：開始 ───────────── */
@@ -17277,8 +17335,8 @@ function startMatch(){
   if(!room||!meta||MP.active)return;
   const me=players[room.uid];if(!me)return;
   lastMatch=meta.matchId;
-  const other=Object.keys(players).find(u=>u!==room.uid)||null;
-  Object.assign(MP,{active:true,matchId:meta.matchId,mode:meta.mode,isHost:room.isHost,slot:me.slot,peer:null,peerUid:other,expectPeer:!!other,peerDead:false,peerGone:false,
+  const others=Object.keys(players).filter(u=>u!==room.uid);
+  Object.assign(MP,{active:true,matchId:meta.matchId,mode:meta.mode,isHost:room.isHost,slot:me.slot,peer:null,peerUid:others[0]||null,expectPeer:others.length>0,peerDead:false,peerGone:false,remotes:{},remoteDead:{},
     ended:false,spectating:false,seq:0,lastSend:0,endAt:0,eliteGhosts:{},hostElites:[],subs:[],resultShown:false,
     gref:room.base.child('g/'+meta.matchId)});
   hideResult();try{ensureAirSfx();}catch(e){}
@@ -17296,8 +17354,8 @@ MP.setupSpawn=function(){
   const rnd=mulberry32((MP.matchId>>>0)^0x5bd1e995);
   const spot=(cx,cy,size)=>{for(let n=0;n<600;n++){const r=40+n*1.5,x=cx+(rnd()-0.5)*r,y=cy+(rnd()-0.5)*r;if(isSpawnPositionClear(x,y,size*0.5))return{x,y};}return{x:cx,y:cy};};
   let cx,cy,ang;
-  if(coop){cx=560;cy=H/2+(MP.slot===0?-170:170);ang=0;}
-  else{cx=MP.slot===0?560:W-560;cy=H/2;ang=MP.slot===0?0:Math.PI;}
+  const spawns=coop?[[560,H/2-210,0],[560,H/2+210,0],[850,H/2-210,0],[850,H/2+210,0]]:[[560,H/2-220,0],[W-560,H/2-220,Math.PI],[560,H/2+220,0],[W-560,H/2+220,Math.PI]];
+  [cx,cy,ang]=spawns[Math.max(0,Math.min(3,MP.slot))];
   const p=spot(cx,cy,tank.size);tank.x=p.x;tank.y=p.y;tank.bodyAngle=ang;tank.turretAngle=ang;
   MP.hostElites=[];
   if(coop&&MP.isHost){
@@ -17344,25 +17402,21 @@ function ghostDie(g){
 function onLive(s){
   if(!MP.active||s.key===room.uid)return;
   const v=s.val();if(!v||typeof v.x!=='number')return;
-  MP.peerUid=s.key;
-  let g=MP.peer;
+  const uid=s.key;let g=MP.remotes[uid];
   if(!g){
-    if(v.d){MP.peerDead=true;return;}
-    const p=players[s.key]||{};
-    const coop=MP.mode==='coop';
-    g=MP.peer=newTank(TANK_TEMPLATES[v.ty]?v.ty:'IS2',v.x,v.y,v.ba,{isAlly:coop,mpUid:s.key,mpName:p.name||'玩家',elite:false});
-    (coop?allies:enemies).push(g);
+    if(v.d){MP.remoteDead[uid]=true;return;}
+    const p=players[uid]||{};const coop=MP.mode==='coop';
+    g=MP.remotes[uid]=newTank(TANK_TEMPLATES[v.ty]?v.ty:'IS2',v.x,v.y,v.ba,{isAlly:coop,mpUid:uid,mpName:p.name||'玩家',elite:false,mpSlot:p.slot});
+    (coop?allies:enemies).push(g);if(!MP.peer){MP.peer=g;MP.peerUid=uid;}
   }
-  if(g.mpDead)return;
-  applyState(g,v);
-  if(v.d||v.hp<=0){ghostDie(g);MP.peerDead=true;}
+  if(g.mpDead)return;applyState(g,v);
+  if(v.d||v.hp<=0){ghostDie(g);MP.remoteDead[uid]=true;}
 }
-function onLiveGone(s){if(MP.active&&s.key!==room.uid)peerLeft();}
-function peerLeft(){
-  if(!MP.active||MP.peerGone)return;
-  MP.peerGone=true;
-  if(MP.peer){MP.peer.mpDead=true;removeFromArrays(MP.peer);}
-  toast(MP.mode==='coop'?'隊友已離線':'對手已離線');
+function onLiveGone(s){if(MP.active&&s.key!==room.uid)removeRemotePlayer(s.key);}
+function removeRemotePlayer(uid){
+  const g=MP.remotes&&MP.remotes[uid];if(g){g.mpDead=true;removeFromArrays(g);delete MP.remotes[uid];}
+  if(MP.peerUid===uid){const next=Object.keys(MP.remotes||{})[0]||null;MP.peerUid=next;MP.peer=next?MP.remotes[next]:null;}
+  if(MP.active)toast(MP.mode==='coop'?'隊友已離線':'有玩家離開了戰場');
 }
 function onElites(s){
   if(!MP.active)return;const v=s.val();if(!v)return;
@@ -17442,17 +17496,22 @@ function applyHit(ev){
 }
 MP.eliteTarget=function(e){
   const c=[];if(!tank.isDead&&!isSpectatorMode)c.push(tank);
-  const g=MP.peer;if(g&&!g.mpDead&&g.hp>0)c.push(g);
-  let best=null,bd=1e9;for(const t of c){const d=Math.hypot(t.x-e.x,t.y-e.y);if(d<bd){bd=d;best=t;}}
-  return best;
+  for(const g of Object.values(MP.remotes||{}))if(g&&!g.mpDead&&g.hp>0)c.push(g);
+  let visible=null,vd=1e9,best=null,bd=1e9;
+  for(const t of c){const d=Math.hypot(t.x-e.x,t.y-e.y);if(d<bd){bd=d;best=t;}
+    const conceal=(t.type==='Chaffee'&&t.skillState==='active')||unitInSmoke(t)||(d>240&&t.type==='Jagdpanther'&&t.jagdHunter);
+    const sight=Math.max(0,Number(e.sight)||0);const clear=!buildings.some(b=>segmentHitsRect(e.x,e.y,t.x,t.y,b));
+    if(!conceal&&d<=sight&&clear&&d<vd){vd=d;visible=t;}
+  }
+  return visible||best;
 };
 
 /* ───────────── 戰鬥：每幀掛勾 ───────────── */
 MP.beforeUpdate=function(){
   try{
-    smooth(MP.peer);for(const k in MP.eliteGhosts)smooth(MP.eliteGhosts[k]);
+    for(const k in (MP.remotes||{}))smooth(MP.remotes[k]);for(const k in MP.eliteGhosts)smooth(MP.eliteGhosts[k]);
     if(MP.spectating){
-      let t=MP.peer&&!MP.peer.mpDead?MP.peer:null;
+      let t=Object.values(MP.remotes||{}).find(x=>x&&!x.mpDead)||null;
       if(!t){for(const k in MP.eliteGhosts){if(!MP.eliteGhosts[k].mpDead){t=MP.eliteGhosts[k];break;}}}
       if(!t)t=MP.hostElites.find(e=>e.hp>0)||null;
       if(t){spectatorCamera.x+=(t.x-spectatorCamera.x)*0.15;spectatorCamera.y+=(t.y-spectatorCamera.y)*0.15;}
@@ -17476,17 +17535,17 @@ MP.afterUpdate=function(){
   }catch(e){console.error('[MP] after',e);}
 };
 function hostJudge(now){
-  const hostDead=tank.isDead,peerOut=!MP.expectPeer||MP.peerDead||MP.peerGone;
+  const alive=[!tank.isDead,...Object.entries(players).filter(([u])=>u!==room.uid).map(([u])=>{const g=MP.remotes&&MP.remotes[u];return !!g&&!g.mpDead&&g.hp>0;})];
+  const anyAlive=alive.some(Boolean),allDead=!anyAlive;
   let result=null;
   if(MP.mode==='pvp'){
-    if(hostDead||peerOut){
-      if(!MP.endAt)MP.endAt=now+400;
-      if(now>=MP.endAt)result=hostDead&&peerOut?'draw':(hostDead?'guest':'host');
-    }
+    if(allDead){if(!MP.endAt)MP.endAt=now+500;if(now>=MP.endAt)result='draw';}
+    else if(alive.filter(Boolean).length===1){if(!MP.endAt)MP.endAt=now+500;if(now>=MP.endAt){const winner=alive.findIndex(Boolean);result=winner===0?'host':(Object.keys(players).filter(u=>u!==room.uid)[winner-1]||'guest');}}
+    else MP.endAt=0;
   }else{
     const elitesDead=MP.hostElites.length>0&&MP.hostElites.every(e=>e.hp<=0);
     if(elitesDead){if(!MP.endAt)MP.endAt=now+1800;if(now>=MP.endAt)result='win';}
-    else if(hostDead&&peerOut){if(!MP.endAt)MP.endAt=now+1500;if(now>=MP.endAt)result='lose';}
+    else if(allDead){if(!MP.endAt)MP.endAt=now+1500;if(now>=MP.endAt)result='lose';}
     else MP.endAt=0;
   }
   if(result){MP.ended=true;room.base.child('meta').update({status:'ended',result}).catch(()=>{});}
@@ -17504,7 +17563,7 @@ MP.drawLabels=function(c){
     c.save();c.textAlign='center';c.font='bold 17px sans-serif';c.lineWidth=4;c.lineJoin='round';c.strokeStyle='rgba(0,0,0,.78)';
     const lab=(t,name,col)=>{const y=t.y-t.size*0.95;c.strokeText(name,t.x,y);c.fillStyle=col;c.fillText(name,t.x,y);};
     if(!tank.isDead&&!isSpectatorMode)lab(tank,nick,'#ffffff');
-    const g=MP.peer;if(vis(g))lab(g,g.mpName||'玩家',MP.mode==='coop'?'#7bed9f':'#ff6b6b');
+    for(const g of Object.values(MP.remotes||{})){if(vis(g))lab(g,g.mpName||'玩家',MP.mode==='coop'?'#7bed9f':'#ff6b6b');}
     c.restore();
   }catch(e){}
 };
@@ -17518,7 +17577,7 @@ function showResult(res){
   let title,desc,col;
   if(MP.mode==='coop'){if(res==='win'){title='戰鬥勝利';desc='兩輛菁英坦克都被擊毀了！';col='#2ecc71';}else{title='戰鬥失敗';desc='所有玩家都被擊毀了。';col='#c0392b';}}
   else{
-    const iWon=(res==='host'&&MP.slot===0)||(res==='guest'&&MP.slot===1);
+    const iWon=(res==='host'&&MP.slot===0)||(res===room.uid)||(res==='guest'&&MP.slot!==0);
     if(res==='draw'){title='平手';desc='雙方同時被擊毀。';col='#f1c40f';}
     else if(iWon){title='勝利';desc=MP.peerGone?'對手離線，你獲勝。':'你擊毀了對手！';col='#2ecc71';}
     else{title='失敗';desc='你被對手擊毀了。';col='#c0392b';}
@@ -17529,7 +17588,7 @@ function leaveBattle(toLobby){
   if(!MP.active)return;
   MP.active=false;clearSubs(MP.subs);
   try{if(MP.gref&&room){MP.gref.child('live/'+room.uid).onDisconnect().cancel();MP.gref.child('live/'+room.uid).remove();}}catch(e){}
-  MP.peer=null;MP.eliteGhosts={};MP.hostElites=[];MP.spectating=false;hideResult();$('mpHud').style.display='none';
+  MP.peer=null;MP.remotes={};MP.remoteDead={};MP.eliteGhosts={};MP.hostElites=[];MP.spectating=false;hideResult();$('mpHud').style.display='none';
   try{_origBack();}catch(e){console.error(e);}
   gameMode='sandbox';isSpectatorMode=false;tank.isDead=false;
   if(toLobby&&room){show('mpRoomScreen');renderLobby();}else show('');
@@ -17538,13 +17597,13 @@ let _origBack=window.backToMenuAction;
 window.backToMenuAction=function(){
   if(MP.active){
     if(!MP.ended&&!confirm('要離開戰鬥並返回大廳嗎？'))return;
-    if(room&&room.isHost)room.base.child('meta').update({status:'lobby',result:null}).catch(()=>{});
+    if(room&&room.isHost)room.base.child('meta').update({status:'lobby',result:null}).catch(()=>{});if(!meta.isPrivate)fbs().db.ref('publicRooms/'+room.code).update({status:'lobby'}).catch(()=>{});
     leaveBattle(true);return;
   }
   return _origBack.apply(this,arguments);
 };
 $('mpResultLobby').addEventListener('click',()=>{
-  if(room&&room.isHost)room.base.child('meta').update({status:'lobby',result:null}).catch(()=>{});
+  if(room&&room.isHost)room.base.child('meta').update({status:'lobby',result:null}).catch(()=>{});if(!meta.isPrivate)fbs().db.ref('publicRooms/'+room.code).update({status:'lobby'}).catch(()=>{});
   leaveBattle(true);
 });
 $('mpResultLeave').addEventListener('click',()=>{leaveBattle(false);leaveRoom();});
