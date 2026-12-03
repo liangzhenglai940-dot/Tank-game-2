@@ -16385,19 +16385,24 @@ function codexBarrelRecoil(cv, key) {
     });
 }
 // ================================================================ 存檔導出／導入、精英對手、遊戲內音樂與自爆
-const SAVE_FORMAT = 'armored-twilight-save', SAVE_PREFIX = 'tankGame.';
+const SAVE_FORMAT = 'armored-twilight-save', SAVE_PREFIX = 'tankGame.', SAVE_NICK_KEY = 'armor_mp_nickname';   // 多人暱稱也跟著存檔走
 const el = (tag, props, kids) => { const e = Object.assign(document.createElement(tag), props || {}); (kids || []).forEach(k => e.appendChild(typeof k === 'string' ? document.createTextNode(k) : k)); return e; };
 function collectSave() {
-    const data = {}; try { for (let i = 0; i < localStorage.length; i++) { const k = localStorage.key(i); if (k.startsWith(SAVE_PREFIX)) data[k] = localStorage.getItem(k); } } catch (e) {}
+    const data = {}; try { for (let i = 0; i < localStorage.length; i++) { const k = localStorage.key(i); if (k.startsWith(SAVE_PREFIX) || k === SAVE_NICK_KEY) data[k] = localStorage.getItem(k); } } catch (e) {}
     return { format: SAVE_FORMAT, version: 1, exportedAt: new Date().toISOString(), data };
 }
 const saveToText = obj => 'ATW1:' + btoa(unescape(encodeURIComponent(JSON.stringify(obj))));
 function parseSave(text) {
-    text = String(text || '').trim(); if (text.length > 1.5e6) throw new Error('檔案過大');
-    if (text.startsWith('ATW1:')) text = decodeURIComponent(escape(atob(text.slice(5).replace(/\s+/g, ''))));
-    const o = JSON.parse(text);
+    text = String(text || '').replace(/^\uFEFF/, '').trim(); if (text.length > 1.5e6) throw new Error('檔案過大');
+    if (!text.startsWith('{')) {   // 存檔代碼：前綴大小寫不拘（手機輸入法常把 ATW1 改成 atw1）、冒號可為全形，空白與換行會被忽略
+        const m = text.match(/atw1\s*[:：]\s*([A-Za-z0-9+\/=_\-\s]+)/i);
+        if (!m) throw new Error('找不到存檔代碼（應以 ATW1: 開頭），請重新複製完整的代碼');
+        let b = m[1].replace(/\s+/g, '').replace(/-/g, '+').replace(/_/g, '/'); while (b.length % 4) b += '=';
+        try { text = decodeURIComponent(escape(atob(b))); } catch (e) { throw new Error('存檔代碼不完整或已被改動（大小寫不能變），請重新複製完整的代碼，或改用「導出存檔」檔案'); }
+    }
+    let o; try { o = JSON.parse(text); } catch (e) { throw new Error('存檔內容損毀，請重新導出'); }
     if (!o || o.format !== SAVE_FORMAT || typeof o.data !== 'object' || o.data === null) throw new Error('這不是《裝甲終焉》的存檔');
-    const clean = {}; for (const k of Object.keys(o.data)) if (k.startsWith(SAVE_PREFIX) && typeof o.data[k] === 'string' && o.data[k].length < 200000) clean[k] = o.data[k];
+    const clean = {}; for (const k of Object.keys(o.data)) if ((k.startsWith(SAVE_PREFIX) || k === SAVE_NICK_KEY) && typeof o.data[k] === 'string' && o.data[k].length < 200000) clean[k] = o.data[k];
     if (!Object.keys(clean).length) throw new Error('存檔裡沒有可用的資料');
     return clean;
 }
@@ -16406,6 +16411,7 @@ function describeSave(d) {
     if (is2 && Array.isArray(is2.done)) out.push('戰役進度：已通關 ' + new Set(is2.done.filter(n => n >= 1 && n <= 12)).size + ' / 12 章' + (is2.panther ? '，已獲得豹式' : ''));
     if (d['tankGame.musicVolume'] !== undefined) out.push('音樂音量 ' + Math.round(parseFloat(d['tankGame.musicVolume']) * 100) + '%');
     if (d['tankGame.viewZoom'] !== undefined) out.push('視野範圍 ' + Math.round(parseFloat(d['tankGame.viewZoom']) * 100) + '%');
+    if (d[SAVE_NICK_KEY]) out.push('多人暱稱：' + d[SAVE_NICK_KEY].slice(0, 16));
     return out.length ? out : ['（只有少量設定）'];
 }
 function mergeProgress(oldRaw, newRaw) {   // 進度取聯集，避免舊存檔蓋掉較新的進度
@@ -16445,7 +16451,7 @@ function importFlow(text) {
 }
 function textDialog(mode) {
     saveDialog(mode === 'out' ? '存檔代碼' : '貼上存檔代碼', (box, msg, close) => {
-        const ta = el('textarea', { className: 'sd-text', spellcheck: false, rows: 5 });
+        const ta = el('textarea', { className: 'sd-text', spellcheck: false, rows: 5 }); ta.setAttribute('autocapitalize', 'off'); ta.setAttribute('autocorrect', 'off'); ta.setAttribute('autocomplete', 'off');
         if (mode === 'out') { ta.value = saveToText(collectSave()); ta.readOnly = true; msg.textContent = '複製這段代碼，到另一個瀏覽器的「導入存檔 → 貼上代碼」即可還原。'; ta.addEventListener('focus', () => ta.select()); }
         else msg.textContent = '把之前複製的存檔代碼貼在下面。';
         box.appendChild(ta);
@@ -16846,20 +16852,22 @@ defeatMenuBtn.addEventListener('click', () => { if (CP.active) cleanup(false); }
       state.auth = firebase.auth();
       state.db = firebase.database();
       setStatus('雲端連線：正在建立匿名登入……');
+      let firstAuthEvent=true;
       state.auth.onAuthStateChanged(user=>{
         state.user=user||null;
         state.ready=!!user;
         if(user) setStatus('雲端登入：已連線（匿名身分已建立）');
         else setStatus('雲端登入：尚未登入');
+        if(firstAuthEvent){firstAuthEvent=false;if(!user)signInNew();}   // 這個瀏覽器已有匿名身分就沿用，不重複建立
       });
-      state.auth.signInAnonymously().catch(err=>{
+      function signInNew(){ state.auth.signInAnonymously().catch(err=>{
         state.error=err;
         const msg=err && err.code==='auth/unauthorized-domain'
           ? '登入失敗：請在 Firebase Authentication → Settings → Authorized domains 加入遊戲網站網域'
           : '登入失敗：'+(err && err.message ? err.message : '未知錯誤');
         setStatus(msg);
         console.error('[Armor End Firebase]',err);
-      });
+      }); }
     } catch(err){
       state.error=err;
       setStatus('雲端初始化失敗：'+(err && err.message ? err.message : '未知錯誤'));
