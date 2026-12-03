@@ -8564,18 +8564,31 @@ function tankInertia(t, target, f) {
     if (tankChargingNow(t)) return target;   // T34 衝鋒維持原本的速度控制
     const cur = t.speed || 0, ref = Math.max(t.maxSpeed || 3, 0.5);
     const speeding = Math.abs(target) > Math.abs(cur) && target * cur >= 0;
-    const rate = (speeding ? ref / 34 : ref / 11) * f;   // 起步約 0.55 秒到全速；放開 / 反向約 0.18 秒煞停
+    const hardBrake = target * cur < 0 || Math.abs(target) < ref * 0.05;   // 放開搖桿或反向才是真正的煞車；邊轉邊開的速度起伏只做溫和減速
+    const rate = (speeding ? ref / 34 : (hardBrake ? ref / 11 : ref / 26)) * f;   // 起步約 0.55 秒到全速；放開 / 反向約 0.18 秒煞停
     const d = target - cur;
     return Math.abs(d) <= rate ? target : cur + Math.sign(d) * rate;
 }
 function tankMoveFeel(t, f) {
-    const m = t.__mv || (t.__mv = { prev: t.speed || 0, x: 0, v: 0, hardAt: 0, startAt: 0, peak: 0 });
-    if (t.isDead || isSpectatorMode || !t.__inertial) { m.v *= 0.8; m.x *= 0.8; m.prev = t.speed || 0; return; }
+    const m = t.__mv || (t.__mv = { prev: t.speed || 0, pa: t.bodyAngle || 0, af: 0, turn: 0, s: 0, kx: 0, kv: 0, x: 0, hardAt: 0, startAt: 0, peak: 0 });
+    if (m.s === undefined) { m.s = 0; m.kx = 0; m.kv = 0; m.af = 0; m.turn = 0; m.pa = t.bodyAngle || 0; }
+    const fin = () => { m.x = Math.max(-7.5, Math.min(7.5, m.s + m.kx)); };
+    if (t.isDead || isSpectatorMode || !t.__inertial) { m.s *= 0.8; m.kx *= 0.8; m.kv *= 0.8; m.af = 0; m.prev = t.speed || 0; m.pa = t.bodyAngle; fin(); return; }
     const sp = t.speed || 0, pv = m.prev, a = (sp - pv) / Math.max(0.5, f), ref = Math.max(t.maxSpeed || 3, 0.5), now = Date.now();
     m.prev = sp;
+    // 轉彎強度（弧度 / 幀）：邊轉邊開時速度會起伏，這時抑制車身位移，避免前後亂晃像果凍
+    let dAng = t.bodyAngle - m.pa; while (dAng > Math.PI) dAng -= Math.PI * 2; while (dAng < -Math.PI) dAng += Math.PI * 2; m.pa = t.bodyAngle;
+    m.turn += (Math.min(1, Math.abs(dAng) / Math.max(0.5, f) / 0.03) - m.turn) * Math.min(1, 0.25 * f);
+    // 加速度低通濾波 + 死區：小幅抖動直接忽略
+    m.af += (a - m.af) * Math.min(1, 0.28 * f);
+    const dead = ref * 0.02, ae = Math.abs(m.af) < dead ? 0 : m.af - Math.sign(m.af) * dead;
     // 慣性力與加速度反向：起步車身往後縮、急停車身往前衝（沿車頭方向，模型座標）
-    const target = Math.max(-1.2, Math.min(1.2, -a / (ref / 16))) * 5.5;
-    m.v += (target - m.x) * 0.22 * f; m.v *= Math.pow(0.78, f); m.x += m.v * f; m.x = Math.max(-7.5, Math.min(7.5, m.x));
+    const target = Math.max(-1, Math.min(1, -ae / (ref / 16))) * 4.5 * (1 - 0.75 * m.turn);
+    const step = Math.max(-0.45 * f, Math.min(0.45 * f, (target - m.s) * Math.min(1, 0.16 * f)));   // 平滑跟隨，單幀位移有上限（不會彈來彈去）
+    m.s += step;
+    // 彈跳只在「急停」時才有（輕微過衝一次就回正）
+    m.kv += (0 - m.kx) * 0.22 * f; m.kv *= Math.pow(0.72, f); m.kx += m.kv * f;
+    if (m.peak === undefined) m.peak = 0;
     if (a * sp >= 0 && Math.abs(sp) > m.peak) m.peak = Math.abs(sp);   // 記錄煞車前的最高速度
     const dust = (n, back, spread, color) => {
         const b = t.bodyAngle, c = Math.cos(b), s = Math.sin(b), dir = back ? -1 : 1;
@@ -8586,13 +8599,14 @@ function tankMoveFeel(t, f) {
         }
     };
     const col = (typeof chosenMap !== 'undefined' && chosenMap === 'snow') ? '#e4eaf0' : '#a79c86';
-    if (m.peak > ref * 0.5 && Math.abs(sp) < ref * 0.12 && a * sp <= 0 && Math.abs(a) > 0 && now - m.hardAt > 450) {   // 急停：從高速煞到幾乎停住 → 車頭下沉、揚起塵土、輕微震動
-        m.hardAt = now; m.peak = 0; m.v += (pv >= 0 ? 1 : -1) * 1.0; dust(6, pv < 0, 1.4, col);
+    if (m.peak > ref * 0.5 && Math.abs(sp) < ref * 0.12 && a * sp <= 0 && Math.abs(a) > 0 && now - m.hardAt > 700) {   // 急停：從高速煞到幾乎停住 → 車頭下沉、揚起塵土、輕微震動
+        m.hardAt = now; m.peak = 0; m.kv += (pv >= 0 ? 1 : -1) * 0.9; dust(6, pv < 0, 1.4, col);
         if (typeof screenShakeIntensity !== 'undefined') screenShakeIntensity = Math.max(screenShakeIntensity, 3);
-    } else if (Math.abs(pv) < ref * 0.1 && Math.abs(sp) > Math.abs(pv) && now - m.startAt > 500) {   // 起步：履帶蹬地、車尾揚塵
+    } else if (Math.abs(pv) < ref * 0.1 && Math.abs(sp) > Math.abs(pv) && m.turn < 0.5 && now - m.startAt > 700) {   // 起步：履帶蹬地、車尾揚塵
         m.startAt = now; dust(4, sp > 0, 1.1, col);
     }
     if (Math.abs(sp) < ref * 0.12) m.peak = 0;
+    fin();
 }
 
 function update() {
