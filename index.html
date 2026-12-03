@@ -1083,6 +1083,15 @@
 #shootBtn { background-color: #3b3f44; border-color: #25282c; box-shadow: 0 6px #141619, 0 10px 15px rgba(0,0,0,.5); }
 #shootBtn:active { background-color: #2f3337; box-shadow: 0 2px #141619, 0 5px 10px rgba(0,0,0,.5); }
 #shootBtn svg { width: 66%; height: 66%; pointer-events: none; }
+/* 技能鈕：與開炮鈕同樣的黑灰色＋圖示 */
+#skillBtn { background-color: #3b3f44; border-color: #25282c; box-shadow: 0 6px #141619, 0 10px 15px rgba(0,0,0,.5); }
+#skillBtn:active { background-color: #2f3337; box-shadow: 0 2px #141619, 0 5px 10px rgba(0,0,0,.5); }
+#skillBtn svg { width: 66%; height: 66%; pointer-events: none; }
+/* 圖鑑：左邊技能圖標、右邊技能介紹 */
+.cdx-skillrow { display: flex; align-items: center; gap: 14px; }
+.cdx-skillicon { flex: 0 0 76px; width: 76px; height: 76px; box-sizing: border-box; border-radius: 50%; background: #3b3f44; border: 4px solid #25282c; box-shadow: 0 4px #141619, 0 7px 10px rgba(0,0,0,.45); display: flex; align-items: center; justify-content: center; }
+.cdx-skillicon svg { width: 66%; height: 66%; }
+.cdx-skilltext { flex: 1 1 auto; min-width: 0; }
 /* 時鐘讀條 */
 #shootBtn::after, #skillBtn::after { content: ''; position: absolute; inset: -5px; border-radius: 50%; pointer-events: none; opacity: 0; }
 #shootBtn[data-sweep="cd"]::after, #skillBtn[data-sweep="cd"]::after { opacity: 1; background: conic-gradient(transparent 0deg var(--sw), #fff var(--sw) calc(var(--sw) + 4deg), rgba(0,0,0,.68) calc(var(--sw) + 4deg) 360deg); }
@@ -1466,7 +1475,7 @@
                         <div class="turret"></div>
                         <div class="barrel"></div>
                     </div>
-                    <div class="tank-desc">【車體煙幕】<br>在車體前方施放一片煙幕，持續 12 秒（含漸現與漸隱）。煙幕內的我方單位無法被敵方索敵，且獲得全向加成：裝甲、傷害、移動速度各 +10%；我方視野不受煙幕影響。<br>CD：30秒</div>
+                    <div class="tank-desc">【車體煙幕】<br>在車體前方施放一片煙幕，持續 12 秒（含漸現與漸隱）。煙幕內的我方單位對敵方完全隱形：敵人看不到、也無法索敵（同在一片煙幕內才看得見），並獲得全向加成：裝甲、傷害、移動速度各 +10%；我方視野不受煙幕影響。<br>CD：30秒</div>
                 </div>
                     </div>
                 </section>
@@ -4379,7 +4388,7 @@ function initPlayerTankState() {
     tank.bt5Phase = 'none'; tank.bt5PhaseTimer = 0; tank.bt5TrackAlpha = 1;
     tank.skillMaxCd = tank.type === 'KingTiger' ? 30000 : 0;
     tank.jagdHunter = false; tank.jagdViewActive = false; tank.jagdViewTimer = -1; tank.stunTimer = 0;
-    skillBtn.innerText = tank.type === 'Panther' ? '戰術突擊' : tank.type === 'Jagdpanther' ? '隱蔽獵手' : (tank.type === 'Pershing' ? '空襲支援' : (tank.type === 'Panzer38T' ? '直面恐懼' : (tank.type === 'KingTiger' ? '狂暴化' : (tank.type === 'Jackson' ? '追蹤彈' : (tank.type === 'T3485' ? '野蠻衝撞' : (tank.type === 'BT5' ? '卸下履帶' : (tank.type === 'Sherman' ? '車體煙幕' : 'SKILL')))))));
+    setSkillIcon(tank.type);
     tank.panzerRepairCountdown = 0; tank.su85Sharpshooter = false; tank.tigerWeakTimeLeft = 0; tank.tigerCooldownRemaining = 0; tank.pershingShotsLeft = 0; tank.pershingWaitingForImpact = false; tank.pershingCrosshair = { x: tank.x, y: tank.y };
 
     resetJoystick(joystickLeft); resetJoystick(joystickRight);
@@ -4734,7 +4743,7 @@ function updateEliteTank(e) {
 
     // ── 索敵：全圖掌握玩家；玩家隱身 / 躲在煙幕裡（240 以外）時，只能朝最後看到的位置推進 ──
     let dist = Math.hypot(tgt.x - e.x, tgt.y - e.y);
-    const hidden = (tgt.type === 'Chaffee' && tgt.skillState === 'active') || (dist > 240 && ((tgt.type === 'Jagdpanther' && tgt.jagdHunter) || unitInSmoke(tgt)));   // 霞飛隱身：任何距離都不會被察覺
+    const hidden = (tgt.type === 'Chaffee' && tgt.skillState === 'active') || unitInSmoke(tgt) || (dist > 240 && (tgt.type === 'Jagdpanther' && tgt.jagdHunter));   // 霞飛隱身：任何距離都不會被察覺
     if (!hidden || e.lastSeenX === undefined) { e.lastSeenX = tgt.x; e.lastSeenY = tgt.y; }
     const px = e.lastSeenX, py = e.lastSeenY;
     dist = Math.hypot(px - e.x, py - e.y);
@@ -5655,10 +5664,10 @@ function updateSmokeClouds(dt) {
 // 該單位（我方坦克 / 步兵）是否位於生效中的煙幕內
 function unitInSmoke(u) {
     if (!u || shermanSmokes.length === 0) return false;
-    const isElite = !!u.elite;
-    if (!(u === tank || u.isAlly || isElite)) return false;
+    const us = (u === tank || u.isAlly) ? 0 : ((u.elite || u.mpGhost) ? 1 : -1);   // 單位陣營：0 = 玩家方，1 = 敵方（菁英 / 多人對手）
+    if (us < 0) return false;
     for (const c of shermanSmokes) {
-        if (!!c.elite !== isElite) continue;   // 精英的煙幕只保護精英；玩家方的煙幕只保護玩家方
+        if (((c.elite || c.foe) ? 1 : 0) !== us) continue;   // 煙幕只保護自己陣營的單位
         if (smokeCloudAlpha(c) > 0.35 && Math.hypot(u.x - c.x, u.y - c.y) < c.r) return true;
     }
     return false;
@@ -9885,13 +9894,13 @@ function draw() {
     allies.forEach(a => {
         if (checkVisible(a)) {
             if (a.isInfantry) drawInfantryModel(a, false, true);
-            else if (a.type === 'Chaffee' && a.skillState === 'active') withAlphaMul(0.38, () => renderSpecificTank(a, false, true)); else renderSpecificTank(a, false, true);
+            else if (a.type === 'Chaffee' && a.skillState === 'active') withAlphaMul(0.38, () => renderSpecificTank(a, false, true)); else if (unitInSmoke(a)) withAlphaMul(0.62, () => renderSpecificTank(a, false, true)); else renderSpecificTank(a, false, true);
         }
     });
 
     enemies.forEach(e => {
         if (checkVisible(e)) {
-            if ((e.type === 'Chaffee' && !e.isInfantry && e.skillState === 'active') || (e.type === 'Jagdpanther' && e.jagdHunter)) return;
+            if ((e.type === 'Chaffee' && !e.isInfantry && e.skillState === 'active') || (e.type === 'Jagdpanther' && e.jagdHunter) || smokeConceals(e)) return;
             if (e.isInfantry) drawInfantryModel(e, true, false);
             else if (e.elite) drawEliteTank(e);
             else renderSpecificTank(e, true, false);
@@ -9904,7 +9913,7 @@ function draw() {
             ctx.fillText(`維修中: ${tank.panzerRepairCountdown} 秒`, tank.x, tank.y - tank.size); ctx.restore();
         }
 
-        if (tank.type === 'Chaffee' && tank.skillState === 'active') withAlphaMul(0.38, () => renderSpecificTank(tank, false, false)); else renderSpecificTank(tank, false, false);
+        if (tank.type === 'Chaffee' && tank.skillState === 'active') withAlphaMul(0.38, () => renderSpecificTank(tank, false, false)); else if (unitInSmoke(tank)) withAlphaMul(0.62, () => renderSpecificTank(tank, false, false)); else renderSpecificTank(tank, false, false);
 
         if (tank.type === 'KingTiger' && (tank.skillState === 'active' || tank.skillState === 'weak')) {
             ctx.save();
@@ -12440,7 +12449,7 @@ try { upgradeTankIcons(); } catch (e) { console.warn('tank icon upgrade failed',
         const wc = TANK_WEIGHT_CLASS[t.key] || 2;
         h += '<div class="cdx-row"><div class="cdx-label">車重級別</div><div class="cdx-val" style="flex:1 1 auto;text-align:left">' + ['', '輕型', '中型', '重型'][wc] + '</div></div>';
         h += '<div class="cdx-note">碰撞：重型可擠開中型，中型可擠開輕型，同級互相推擠；所有坦克都能擠開步兵，步兵推不動任何坦克。</div>';
-        h += '<div class="cdx-section">技能</div><div class="cdx-skill">' + t.descHtml + '</div>';
+        h += '<div class="cdx-section">技能</div><div class="cdx-skill cdx-skillrow"><div class="cdx-skillicon">' + skillIconSvg(t.key) + '</div><div class="cdx-skilltext">' + t.descHtml + '</div></div>';
         if (SPECIAL_NOTES[t.key]) h += '<div class="cdx-note">' + SPECIAL_NOTES[t.key] + '</div>';
         bodyEl.innerHTML = h;
         bodyEl.querySelector('.cdx-name').textContent = t.name;
@@ -13123,7 +13132,7 @@ function enterTankMode(next) {
     CP.busy = false; CP.canMove = false;
     $('cpMove').style.display = 'none'; CP.resetMove(); resetJoystick(joystickRight);
     leftContainer.style.visibility = 'visible'; rightContainer.style.display = 'flex'; shootBtn.style.display = 'flex'; skillBtn.style.display = 'flex';
-    skillBtn.classList.add('cp-locked'); skillBtn.innerText = '🔒';
+    skillBtn.classList.add('cp-locked'); setSkillIcon('lock');
     gameUi.style.display = 'none';   // 不顯示血量與其他數值
     syncSettingsBtn(); initFixedJoystickPositions();
     CP.crewGoTank = false;
@@ -13149,7 +13158,7 @@ function startSkillTalk() {
     later(() => dlgStart(TALK_SKILL, () => {
         CP.zoomTarget = 1; CP.busy = false; CP.skillLocked = false;
         leftContainer.style.visibility = 'visible'; rightContainer.style.display = 'flex'; shootBtn.style.display = 'flex'; skillBtn.style.display = 'flex';
-        skillBtn.classList.remove('cp-locked'); skillBtn.innerText = 'SKILL';
+        skillBtn.classList.remove('cp-locked'); setSkillIcon(tank.type);
         gameUi.style.display = 'block'; gameUi.querySelectorAll('.ui-row').forEach((r, i) => { r.style.display = i === 2 ? 'block' : 'none'; });
         toast('技能已解鎖'); setStep('useSkill');
     }), 900);
@@ -13555,7 +13564,7 @@ function unlockControls() {
 }
 function normalHud() {
     CP.invuln = false; CP.skillInfinite = false; CP.skillLocked = false;
-    skillBtn.classList.remove('cp-locked'); skillBtn.innerText = 'SKILL';
+    skillBtn.classList.remove('cp-locked'); setSkillIcon(tank.type);
     gameUi.style.display = 'block'; gameUi.querySelectorAll('.ui-row').forEach(r => { r.style.display = ''; });
 }
 
@@ -16725,7 +16734,7 @@ function cleanup(silent) {
     isSpectatorMode = false; tank.isDead = false; gameMode = 'sandbox';
     buildings = []; enemies = []; allies = []; enemyBullets = []; allyBullets = []; wrecks = []; smokeParticles = []; impactFx = []; muzzleFlashes = [];
     leftContainer.style.visibility = 'visible'; leftContainer.style.display = 'none'; rightContainer.style.display = 'none';
-    skillBtn.classList.remove('cp-locked'); skillBtn.innerText = 'SKILL';
+    skillBtn.classList.remove('cp-locked'); setSkillIcon(tank.type);
     gameUi.querySelectorAll('.ui-row').forEach(r => { r.style.display = ''; });
     if (silent === false) return;
 }
@@ -16822,6 +16831,17 @@ defeatMenuBtn.addEventListener('click', () => { if (CP.active) cleanup(false); }
     }
   },{once:true});
 })();
+</script>
+<script id="skillicons-script">
+// ================================================================ 技能圖標（黑灰色，風格同開炮鈕的炮彈圖示；取代原本的文字）
+const SKILL_ICONS = {"T3485": "<svg viewBox=\"0 0 64 64\" aria-hidden=\"true\"><g stroke=\"#15171a\" stroke-width=\"2\" stroke-linejoin=\"round\" stroke-linecap=\"round\"><path d=\"M1 30 H8 M0 36 H7 M2 42 H9\" fill=\"none\" stroke=\"#9aa1a9\" stroke-width=\"3\"/><rect x=\"9\" y=\"42\" width=\"34\" height=\"9\" rx=\"4.5\" fill=\"#6d737a\"/><circle cx=\"15\" cy=\"46.5\" r=\"2.3\" fill=\"#c9ced4\" stroke-width=\"1.2\"/><circle cx=\"23\" cy=\"46.5\" r=\"2.3\" fill=\"#c9ced4\" stroke-width=\"1.2\"/><circle cx=\"31\" cy=\"46.5\" r=\"2.3\" fill=\"#c9ced4\" stroke-width=\"1.2\"/><circle cx=\"39\" cy=\"46.5\" r=\"2.3\" fill=\"#c9ced4\" stroke-width=\"1.2\"/><path d=\"M10 42 L13 34 L41 34 L44 42 Z\" fill=\"#9aa1a9\"/><path d=\"M17 34 L20 26 L34 26 L37 34 Z\" fill=\"#c9ced4\"/><rect x=\"35\" y=\"28\" width=\"14\" height=\"3.6\" rx=\"0\" fill=\"#c9ced4\"/><polygon points=\"56,23 57.3,27.9 61.7,25.3 59.1,29.7 64,31 59.1,32.3 61.7,36.7 57.3,34.1 56,39 54.7,34.1 50.3,36.7 52.9,32.3 48,31 52.9,29.7 50.3,25.3 54.7,27.9\" fill=\"#c9ced4\"/></g></svg>", "BT5": "<svg viewBox=\"0 0 64 64\" aria-hidden=\"true\"><g stroke=\"#15171a\" stroke-width=\"2\" stroke-linejoin=\"round\" stroke-linecap=\"round\"><path d=\"M2 24 H11 M0 32 H10 M2 40 H11\" fill=\"none\" stroke=\"#9aa1a9\" stroke-width=\"3\"/><polygon points=\"50.8,29.4 54.9,30.2 54.9,33.8 50.8,34.6 49.7,38 52.6,41.1 50.4,44 46.6,42.2 43.7,44.3 44.3,48.5 40.8,49.6 38.8,45.9 35.2,45.9 33.2,49.6 29.7,48.5 30.3,44.3 27.4,42.2 23.6,44 21.4,41.1 24.3,38 23.2,34.6 19.1,33.8 19.1,30.2 23.2,29.4 24.3,26 21.4,22.9 23.6,20 27.4,21.8 30.3,19.7 29.7,15.5 33.2,14.4 35.2,18.1 38.8,18.1 40.8,14.4 44.3,15.5 43.7,19.7 46.6,21.8 50.4,20 52.6,22.9 49.7,26\" fill=\"#9aa1a9\"/><circle cx=\"37\" cy=\"32\" r=\"9\" fill=\"#c9ced4\"/><circle cx=\"37\" cy=\"32\" r=\"3.6\" fill=\"#6d737a\"/></g></svg>", "IS2": "<svg viewBox=\"0 0 64 64\" aria-hidden=\"true\"><g stroke=\"#15171a\" stroke-width=\"2\" stroke-linejoin=\"round\" stroke-linecap=\"round\"><path d=\"M32 4 L55 12 L55 33 C55 46 45 55 32 60 C19 55 9 46 9 33 L9 12 Z\" fill=\"#c9ced4\"/><polygon points=\"32,17 45,24.5 45,39.5 32,47 19,39.5 19,24.5\" fill=\"#6d737a\"/><polygon points=\"32,24 38.9,28 38.9,36 32,40 25.1,36 25.1,28\" fill=\"#9aa1a9\"/></g></svg>", "SU85": "<svg viewBox=\"0 0 64 64\" aria-hidden=\"true\"><g stroke=\"#15171a\" stroke-width=\"2\" stroke-linejoin=\"round\" stroke-linecap=\"round\"><circle cx=\"32\" cy=\"32\" r=\"21\" fill=\"#9aa1a9\"/><circle cx=\"32\" cy=\"32\" r=\"14\" fill=\"#c9ced4\"/><path d=\"M32 4 V24 M32 40 V60 M4 32 H24 M40 32 H60\" fill=\"none\" stroke=\"#15171a\" stroke-width=\"3.4\"/><path d=\"M32 4 V24 M32 40 V60 M4 32 H24 M40 32 H60\" fill=\"none\" stroke=\"#d5dade\" stroke-width=\"1.2\"/><circle cx=\"32\" cy=\"32\" r=\"3\" fill=\"#15171a\" stroke=\"none\"/></g></svg>", "Chaffee": "<svg viewBox=\"0 0 64 64\" aria-hidden=\"true\"><g stroke=\"#15171a\" stroke-width=\"2\" stroke-linejoin=\"round\" stroke-linecap=\"round\"><path d=\"M4 32 C15 16 49 16 60 32 C49 48 15 48 4 32 Z\" fill=\"#c9ced4\"/><circle cx=\"32\" cy=\"32\" r=\"10\" fill=\"#6d737a\"/><circle cx=\"32\" cy=\"32\" r=\"4.3\" fill=\"#15171a\" stroke=\"none\"/><circle cx=\"35\" cy=\"29\" r=\"2\" fill=\"#d5dade\" stroke=\"none\"/><path d=\"M13 54 L51 10\" fill=\"none\" stroke=\"#15171a\" stroke-width=\"7\"/><path d=\"M13 54 L51 10\" fill=\"none\" stroke=\"#d5dade\" stroke-width=\"3\"/></g></svg>", "Pershing": "<svg viewBox=\"0 0 64 64\" aria-hidden=\"true\"><g stroke=\"#15171a\" stroke-width=\"2\" stroke-linejoin=\"round\" stroke-linecap=\"round\"><polygon points=\"24,20 14,6 14,24 25,30\" fill=\"#6d737a\"/><polygon points=\"40,20 50,6 50,24 39,30\" fill=\"#6d737a\"/><path d=\"M32 6 C42 6 43 16 43 30 L43 40 C43 50 38 56 32 60 C26 56 21 50 21 40 L21 30 C21 16 22 6 32 6 Z\" fill=\"#9aa1a9\"/><path d=\"M21 40 C21 50 26 56 32 60 C38 56 43 50 43 40 Z\" fill=\"#c9ced4\"/><rect x=\"21\" y=\"29\" width=\"22\" height=\"5\" rx=\"0\" fill=\"#d5dade\"/><path d=\"M27 12 V26\" fill=\"none\" stroke=\"#c9ced4\" stroke-width=\"2.4\" stroke-opacity=\"0.9\"/></g></svg>", "Jackson": "<svg viewBox=\"0 0 64 64\" aria-hidden=\"true\"><g stroke=\"#15171a\" stroke-width=\"2\" stroke-linejoin=\"round\" stroke-linecap=\"round\"><circle cx=\"47\" cy=\"19\" r=\"14\" fill=\"#c9ced4\"/><circle cx=\"47\" cy=\"19\" r=\"8.5\" fill=\"#6d737a\"/><circle cx=\"47\" cy=\"19\" r=\"3.4\" fill=\"#c9ced4\"/><path d=\"M4 59 C6 50 12 46 19 44\" fill=\"none\" stroke=\"#9aa1a9\" stroke-width=\"3.2\" stroke-dasharray=\"2 5\"/><polygon points=\"37.9,28.1 36.1,37.6 25.5,48.3 17.7,40.5 28.4,29.9\" fill=\"#c9ced4\"/><polygon points=\"37.9,28.1 36.1,37.6 28.4,29.9\" fill=\"#9aa1a9\"/><polygon points=\"22.7,35.5 30.5,43.3 28.4,45.4 20.6,37.6\" fill=\"#6d737a\"/></g></svg>", "Sherman": "<svg viewBox=\"0 0 64 64\" aria-hidden=\"true\"><g stroke=\"#15171a\" stroke-width=\"2\" stroke-linejoin=\"round\" stroke-linecap=\"round\"><circle cx=\"19\" cy=\"31\" r=\"10\" fill=\"#c9ced4\" stroke=\"#15171a\" stroke-width=\"4\"/><circle cx=\"32\" cy=\"23\" r=\"13\" fill=\"#c9ced4\" stroke=\"#15171a\" stroke-width=\"4\"/><circle cx=\"45\" cy=\"31\" r=\"10\" fill=\"#c9ced4\" stroke=\"#15171a\" stroke-width=\"4\"/><circle cx=\"32\" cy=\"35\" r=\"12\" fill=\"#c9ced4\" stroke=\"#15171a\" stroke-width=\"4\"/><circle cx=\"19\" cy=\"31\" r=\"10\" fill=\"#c9ced4\" stroke=\"none\"/><circle cx=\"32\" cy=\"23\" r=\"13\" fill=\"#c9ced4\" stroke=\"none\"/><circle cx=\"45\" cy=\"31\" r=\"10\" fill=\"#c9ced4\" stroke=\"none\"/><circle cx=\"32\" cy=\"35\" r=\"12\" fill=\"#c9ced4\" stroke=\"none\"/><path d=\"M14 44 C20 48 26 42 32 46 C38 50 44 44 50 47\" fill=\"none\" stroke=\"#9aa1a9\" stroke-width=\"3\"/><rect x=\"25\" y=\"48\" width=\"14\" height=\"11\" rx=\"2\" fill=\"#6d737a\"/><rect x=\"27\" y=\"45\" width=\"10\" height=\"5\" rx=\"1.5\" fill=\"#9aa1a9\"/><path d=\"M28 53 H36\" fill=\"none\" stroke=\"#d5dade\" stroke-width=\"1.6\"/></g></svg>", "Panzer38T": "<svg viewBox=\"0 0 64 64\" aria-hidden=\"true\"><g stroke=\"#15171a\" stroke-width=\"2\" stroke-linejoin=\"round\" stroke-linecap=\"round\"><circle cx=\"32\" cy=\"26\" r=\"18\" fill=\"#c9ced4\" stroke=\"#15171a\" stroke-width=\"4\"/><rect x=\"21\" y=\"36\" width=\"22\" height=\"18\" rx=\"4\" fill=\"#c9ced4\" stroke=\"#15171a\" stroke-width=\"4\"/><circle cx=\"32\" cy=\"26\" r=\"18\" fill=\"#c9ced4\" stroke=\"none\"/><rect x=\"21\" y=\"36\" width=\"22\" height=\"18\" rx=\"4\" fill=\"#c9ced4\" stroke=\"none\"/><circle cx=\"24.5\" cy=\"28\" r=\"5.4\" fill=\"#15171a\" stroke=\"none\"/><circle cx=\"39.5\" cy=\"28\" r=\"5.4\" fill=\"#15171a\" stroke=\"none\"/><polygon points=\"32,34 28.6,41 35.4,41\" fill=\"#15171a\" stroke=\"none\"/><path d=\"M27 47 V54 M32 47 V54 M37 47 V54\" fill=\"none\" stroke=\"#15171a\" stroke-width=\"1.8\"/></g></svg>", "Panzer4": "<svg viewBox=\"0 0 64 64\" aria-hidden=\"true\"><g stroke=\"#15171a\" stroke-width=\"2\" stroke-linejoin=\"round\" stroke-linecap=\"round\"><polygon points=\"16.4,41.9 34.8,23.5 40.5,29.2 22.1,47.6\" fill=\"#9aa1a9\"/><polygon points=\"29.2,20.7 37.7,9.4 46.1,9.4 54.6,17.9 54.6,26.3 43.3,34.8 32.7,31.3\" fill=\"#c9ced4\"/><polygon points=\"39.8,17.2 49.7,7.3 56.7,14.3 46.8,24.2\" fill=\"#3b3f44\" stroke=\"none\"/><circle cx=\"22.8\" cy=\"41.2\" r=\"2.4\" fill=\"#6d737a\" stroke-width=\"1.2\"/><polygon points=\"10,50 14,50 14,46 18,46 18,50 22,50 22,54 18,54 18,58 14,58 14,54 10,54\" fill=\"#c9ced4\"/></g></svg>", "Panther": "<svg viewBox=\"0 0 64 64\" aria-hidden=\"true\"><g stroke=\"#15171a\" stroke-width=\"2\" stroke-linejoin=\"round\" stroke-linecap=\"round\"><polygon points=\"38,3 14,36 28,36 23,61 51,24 36,24 45,3\" fill=\"#c9ced4\"/></g></svg>", "Jagdpanther": "<svg viewBox=\"0 0 64 64\" aria-hidden=\"true\"><g stroke=\"#15171a\" stroke-width=\"2\" stroke-linejoin=\"round\" stroke-linecap=\"round\"><circle cx=\"27\" cy=\"37\" r=\"23\" fill=\"#9aa1a9\"/><circle cx=\"27\" cy=\"37\" r=\"15.5\" fill=\"#c9ced4\"/><circle cx=\"27\" cy=\"37\" r=\"8\" fill=\"#6d737a\"/><circle cx=\"27\" cy=\"37\" r=\"2.8\" fill=\"#c9ced4\"/><polygon points=\"31.1,32.9 32.9,23.4 43.5,12.7 51.3,20.5 40.6,31.1\" fill=\"#c9ced4\"/><polygon points=\"31.1,32.9 32.9,23.4 40.6,31.1\" fill=\"#9aa1a9\"/><path d=\"M54 44 L61 48 M50 52 L54 59 M57 33 L63 31\" fill=\"none\" stroke=\"#9aa1a9\" stroke-width=\"2.6\"/></g></svg>", "KingTiger": "<svg viewBox=\"0 0 64 64\" aria-hidden=\"true\"><g stroke=\"#15171a\" stroke-width=\"2\" stroke-linejoin=\"round\" stroke-linecap=\"round\"><path d=\"M33 3 C36 15 48 21 48 37 C48 49 41 60 32 60 C23 60 16 51 16 39 C16 31 20 26 24 21 C24 28 27 32 30 32 C29 22 29 12 33 3 Z\" fill=\"#c9ced4\"/><path d=\"M32 30 C37 36 41 40 41 46 C41 53 37 58 32 58 C27 58 23 53 23 47 C23 41 28 38 32 30 Z\" fill=\"#9aa1a9\"/><path d=\"M32 44 C34 47 36 49 36 52 C36 55 34 57 32 57 C30 57 28 55 28 52 C28 49 30 47 32 44 Z\" fill=\"#6d737a\"/></g></svg>", "lock": "<svg viewBox=\"0 0 64 64\" aria-hidden=\"true\"><g stroke=\"#15171a\" stroke-width=\"2\" stroke-linejoin=\"round\" stroke-linecap=\"round\"><rect x=\"15\" y=\"28\" width=\"34\" height=\"28\" rx=\"5\" fill=\"#9aa1a9\"/><path d=\"M22 28 V20 C22 8 42 8 42 20 V28\" fill=\"none\" stroke=\"#15171a\" stroke-width=\"8\"/><path d=\"M22 28 V20 C22 8 42 8 42 20 V28\" fill=\"none\" stroke=\"#c9ced4\" stroke-width=\"3.6\"/><circle cx=\"32\" cy=\"40\" r=\"4.2\" fill=\"#15171a\" stroke=\"none\"/><rect x=\"30.4\" y=\"41\" width=\"3.2\" height=\"8\" rx=\"0\" fill=\"#15171a\" stroke=\"none\"/></g></svg>", "default": "<svg viewBox=\"0 0 64 64\" aria-hidden=\"true\"><g stroke=\"#15171a\" stroke-width=\"2\" stroke-linejoin=\"round\" stroke-linecap=\"round\"><polygon points=\"50.5,27.6 55.8,29 55.8,35 50.5,36.4 48.2,41.9 51,46.7 46.7,51 41.9,48.2 36.4,50.5 35,55.8 29,55.8 27.6,50.5 22.1,48.2 17.3,51 13,46.7 15.8,41.9 13.5,36.4 8.2,35 8.2,29 13.5,27.6 15.8,22.1 13,17.3 17.3,13 22.1,15.8 27.6,13.5 29,8.2 35,8.2 36.4,13.5 41.9,15.8 46.7,13 51,17.3 48.2,22.1\" fill=\"#9aa1a9\"/><circle cx=\"32\" cy=\"32\" r=\"10\" fill=\"#c9ced4\"/><circle cx=\"32\" cy=\"32\" r=\"4\" fill=\"#6d737a\"/></g></svg>"};
+function skillIconSvg(type) { return SKILL_ICONS[type] || (/^Panther/.test(type || '') ? SKILL_ICONS.Panther : SKILL_ICONS.default); }
+function setSkillIcon(type) {
+    const b = document.getElementById('skillBtn'); if (!b) return;
+    b.innerHTML = skillIconSvg(type); b.setAttribute('aria-label', '技能');
+}
+setSkillIcon('default');
+
 </script>
 <script id="airstrike-script">
 // ================================================================ 潘興「空襲支援」：飛機飛來 → 俯衝 → 投彈 → 0.5 秒後落地爆炸
@@ -17035,6 +17055,20 @@ function withAlphaMul(mul, fn) {
     const d = Object.getOwnPropertyDescriptor(CanvasRenderingContext2D.prototype, 'globalAlpha'), c = ctx, prev = d.get.call(c);
     Object.defineProperty(c, 'globalAlpha', { configurable: true, get() { return d.get.call(this) / mul; }, set(v) { d.set.call(this, v * mul); } });
     try { d.set.call(c, prev * mul); fn(); } finally { delete c.globalAlpha; d.set.call(c, prev); }
+}
+
+// ================================================================ 雪曼煙幕：煙幕內的單位對敵方完全隱形
+// 煙幕內的單位，對「不在同一片煙幕內」的敵方完全隱形（看不到、也無法索敵）；同在一片煙幕內則看得見。觀戰時全部可見。
+function smokeConceals(u) {
+    if (!u || shermanSmokes.length === 0 || u === tank || u.isAlly) return false;
+    if (typeof isSpectatorMode !== 'undefined' && isSpectatorMode) return false;
+    for (const c of shermanSmokes) {
+        if (!(c.elite || c.foe)) continue;
+        if (smokeCloudAlpha(c) <= 0.35 || Math.hypot(u.x - c.x, u.y - c.y) >= c.r) continue;
+        if (!tank.isDead && Math.hypot(tank.x - c.x, tank.y - c.y) < c.r) return false;
+        return true;
+    }
+    return false;
 }
 
 </script>
@@ -17371,6 +17405,7 @@ function onEvent(s){
   if(!MP.active)return;const ev=s.val();
   if(!ev||ev.f===room.uid||typeof ev.x!=='number')return;
   if(ev.k==='h'){try{applyHit(ev);}catch(e){console.error('[MP] hit',e);}return;}
+  if(ev.k==='m'){try{remoteSmoke(ev);}catch(e){console.error('[MP] smoke',e);}return;}
   if(ev.k==='a'){try{launchAirstrike({x:ev.x,y:ev.y,ang:ev.a,owner:'remote',cosmetic:true,id:ev.i});}catch(e){console.error('[MP] strike',e);}return;}
   if(ev.k!=='s')return;
   const b={kind:ev.kd||'tankShell',x:ev.x,y:ev.y,vx:ev.vx,vy:ev.vy,life:ev.l||80,damage:ev.d,pen:ev.p,guaranteedPen:!!ev.g,shockStun:!!ev.st,mpRemote:true,mpSent:true};
@@ -17388,6 +17423,17 @@ MP.sendHit=function(g,b,dmg){
   if(g.mpEliteIdx!==undefined){ev.to='host';ev.ei=String(g.mpEliteIdx);}else if(g.mpUid){ev.to=g.mpUid;}else return;
   sendEvent(ev);
 };
+// 煙幕同步：施放者的煙幕畫面傳給對方；對手的煙幕屬於「敵方煙幕」，隊友的則是友方
+const _origDeploy=window.deploySmokeScreen;
+window.deploySmokeScreen=function(u){
+  if(u===undefined)u=tank;
+  const n=shermanSmokes.length;_origDeploy(u);
+  try{if(MP.active&&shermanSmokes.length>n&&(u===tank||(u.elite&&MP.isHost)))sendEvent({k:'m',x:r1(u.x),y:r1(u.y),a:r3(u.bodyAngle),s:Math.round(u.size),el:u.elite?1:0});}catch(e){}
+};
+function remoteSmoke(ev){
+  const n=shermanSmokes.length;_origDeploy({x:ev.x,y:ev.y,bodyAngle:ev.a,size:ev.s||60,elite:false});
+  const c=shermanSmokes[shermanSmokes.length-1];if(shermanSmokes.length>n&&c){c.mpRemote=true;c.foe=ev.el?true:MP.mode==='pvp';}
+}
 MP.sendStrike=function(s){if(!MP.active)return;sendEvent({k:'a',x:r1(s.x),y:r1(s.y),a:r3(s.ang),i:s.id});};
 function applyHit(ev){
   const syn={kind:'tankShell',x:ev.x,y:ev.y,vx:ev.vx||1,vy:ev.vy||0,damage:Math.min(1500,ev.d|0),pen:99999,guaranteedPen:true,shockStun:!!ev.st,mpRemote:false,mpHit:true};
@@ -17454,7 +17500,7 @@ MP.onLocalDeath=function(){
 };
 MP.drawLabels=function(c){
   try{
-    const vis=g=>g&&!g.mpDead&&g.hp>0&&!(MP.mode==='pvp'&&((g.type==='Chaffee'&&g.skillState==='active')||g.jagdHunter))&&(isSpectatorMode||Math.hypot(g.x-tank.x,g.y-tank.y)<=tank.sight*1.05);
+    const vis=g=>g&&!g.mpDead&&g.hp>0&&!(MP.mode==='pvp'&&((g.type==='Chaffee'&&g.skillState==='active')||g.jagdHunter))&&!smokeConceals(g)&&(isSpectatorMode||Math.hypot(g.x-tank.x,g.y-tank.y)<=tank.sight*1.05);
     c.save();c.textAlign='center';c.font='bold 17px sans-serif';c.lineWidth=4;c.lineJoin='round';c.strokeStyle='rgba(0,0,0,.78)';
     const lab=(t,name,col)=>{const y=t.y-t.size*0.95;c.strokeText(name,t.x,y);c.fillStyle=col;c.fillText(name,t.x,y);};
     if(!tank.isDead&&!isSpectatorMode)lab(tank,nick,'#ffffff');
