@@ -16848,14 +16848,20 @@ function asViewCenter() {
     if (typeof isSpectatorMode !== 'undefined' && isSpectatorMode && typeof spectatorCamera !== 'undefined') return spectatorCamera;
     return pershingAiming() ? tank.pershingCrosshair : tank;
 }
-function asVol(x, y) { const v = asViewCenter(); return Math.max(0.3, Math.min(1, 1.15 - Math.hypot(x - v.x, y - v.y) / 2600)); }
-function playAirSfx(key, vol, whenSec) {
+function asSpatial(x, y) {   // 距離感：越遠越小聲、越悶、偏向左右聲道，爆炸聲還會稍微延遲
+    const v = asViewCenter(), dx = x - v.x, dy = y - v.y, d = Math.hypot(dx, dy);
+    return { vol: Math.max(0.08, 1 / (1 + Math.pow(d / 900, 1.5))), pan: Math.max(-0.85, Math.min(0.85, dx / 1400)), cutoff: 16000 * Math.pow(0.07, Math.min(1, d / 3000)), delay: Math.min(0.45, d / 6500) };
+}
+function playAirSfx(key, sp, gain, whenSec) {
     const b = AS_SFX[key]; if (!b || typeof audioCtx === 'undefined' || !audioCtx) return null;
     try {
         if (audioCtx.state === 'suspended') audioCtx.resume();
         const src = audioCtx.createBufferSource(); src.buffer = b;
-        const g = audioCtx.createGain(); g.gain.value = Math.max(0, Math.min(1.5, vol == null ? 1 : vol));
-        src.connect(g); g.connect(audioCtx.destination);
+        const f = audioCtx.createBiquadFilter(); f.type = 'lowpass'; f.frequency.value = sp.cutoff;
+        let node = src; src.connect(f); node = f;
+        if (audioCtx.createStereoPanner) { const p = audioCtx.createStereoPanner(); p.pan.value = sp.pan; node.connect(p); node = p; }
+        const g = audioCtx.createGain(); g.gain.value = Math.max(0, Math.min(1.5, (gain == null ? 1 : gain) * sp.vol));
+        node.connect(g); g.connect(audioCtx.destination);
         src.start(audioCtx.currentTime + (whenSec || 0));
         return b;
     } catch (e) { return null; }
@@ -16896,8 +16902,8 @@ function asExplode(s) {
     try { triggerHitExplosionEffect(s.x, s.y, 130); triggerHitExplosionEffect(s.x + 36, s.y - 18, 80); } catch (e) {}
     const v = asViewCenter(), dist = Math.hypot(s.x - v.x, s.y - v.y);
     screenShakeIntensity = Math.max(screenShakeIntensity, Math.max(5, 34 * (1 - dist / 1800)));
-    const vol = asVol(s.x, s.y), boom = AS_SFX.boom;
-    if (boom) { playAirSfx('boom', vol); if (AS_SFX.tail) playAirSfx('tail', vol, boom.duration * 0.5); }   // 後續音效：在爆炸聲播到一半時出現
+    const sp = asSpatial(s.x, s.y);
+    if (AS_SFX.boom) { playAirSfx('boom', sp, 1, sp.delay); if (AS_SFX.tail) playAirSfx('tail', sp, 0.9, sp.delay); }   // 兩個爆炸音效同時播放
     else { try { playExplosionSound(); } catch (e) {} }
     for (let i = 0; i < 46; i++) { const a = Math.random() * 6.283, sp = 0.25 + Math.random() * 0.85; s.sparks.push({ x: s.x, y: s.y, vx: Math.cos(a) * sp, vy: Math.sin(a) * sp, life: 500 + Math.random() * 600, max: 1100 }); }
     for (let i = 0; i < 20; i++) { const a = Math.random() * 6.283, r = Math.random() * AS.R * 0.55; s.puffs.push({ x: s.x + Math.cos(a) * r, y: s.y + Math.sin(a) * r, vx: Math.cos(a) * 0.03, vy: -0.025 - Math.random() * 0.03, r0: 26 + Math.random() * 30, life: 1700 + Math.random() * 1400, max: 3100 }); }
@@ -16914,7 +16920,7 @@ function asExplode(s) {
 function updateAirStrikes(dt) {
     for (let i = airStrikes.length - 1; i >= 0; i--) {
         const s = airStrikes[i]; s.t += dt;
-        if (!s.dived && s.t >= AS.fly - AS.dive) { s.dived = true; const p = asPlanePos(s); playAirSfx('plane', asVol(p.x, p.y)); }   // 快俯衝時：飛機聲
+        if (!s.dived && s.t >= AS.fly - AS.dive) { s.dived = true; const p = asPlanePos(s); playAirSfx('plane', asSpatial(p.x, p.y), 0.35); }   // 快俯衝時：飛機聲
         if (!s.exploded && s.t >= AS.fly + AS.fall) asExplode(s);
         if (s.exploded) {
             for (const q of s.sparks) { q.x += q.vx * dt; q.y += q.vy * dt; q.vx *= 0.985; q.vy *= 0.985; q.life -= dt; }
