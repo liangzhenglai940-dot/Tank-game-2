@@ -958,10 +958,14 @@
 .cp-card .cp-cpic { width: 100%; display: flex; align-items: center; justify-content: center; min-height: 12vh; }
 .cp-card .cp-cpic canvas { max-width: 100%; height: auto !important; filter: drop-shadow(0 4px 4px rgba(0,0,0,0.6)); }
 .cp-card .cp-cpic .cp-ph { font-size: clamp(13px, 2.8vh, 20px); color: #8d8460; letter-spacing: 2px; }
+@keyframes suPulse { 0%, 100% { box-shadow: 0 0 0 0 rgba(233,194,90,0), 0 0 10px rgba(233,194,90,.5); } 50% { box-shadow: 0 0 0 8px rgba(233,194,90,.35), 0 0 26px rgba(233,194,90,.95); } }
+.su-pulse { animation: suPulse 1s ease-in-out infinite; border-radius: 50%; }
 
 /* 選擇章節：兩張直式長卡 */
 #cpChapterSelect .cp-row { flex: 1 1 auto; display: flex; gap: 4vw; justify-content: center; align-items: stretch; padding: 3vh 2vw 5vh; min-height: 0; }
+#suChapterSelect .cp-row { flex: 1 1 auto; display: flex; gap: 4vw; justify-content: center; align-items: stretch; padding: 3vh 2vw 5vh; min-height: 0; }
 #cpChapterSelect .cp-chap { width: min(24vw, 210px); display: flex; align-items: center; justify-content: center; padding: 3vh 6px; }
+#suChapterSelect .cp-chap { width: min(24vw, 210px); display: flex; align-items: center; justify-content: center; padding: 3vh 6px; }
 .cp-chap .cp-vt { writing-mode: vertical-rl; text-orientation: upright; font-size: clamp(20px, 5vh, 38px); font-weight: bold; letter-spacing: 1.1vh; line-height: 1.25; text-align: left; }
 .cp-chap .cp-vt small { display: block; }
 .cp-chap .cp-vno { display: block; color: #e9c25a; margin-bottom: 1.6vh; }
@@ -1024,29 +1028,48 @@
 #cpDefeat .cpf-title { font-size: clamp(30px, 8vh, 60px); font-weight: bold; letter-spacing: 12px; color: #c0392b; text-shadow: 0 2px 0 #000; }
 #cpDefeat .cpf-btns { display: flex; gap: 3vw; } #cpDefeat .cpf-btns .lb-btn { font-size: clamp(15px, 3.2vh, 22px); padding: 1.6vh 2.6vw; }
 #cpChapterSelect .cp-row { gap: 3vw; }
+#suChapterSelect .cp-row { gap: 3vw; }
 #cpChapterSelect .cp-chap { width: min(21vw, 190px); }
+#suChapterSelect .cp-chap { width: min(21vw, 190px); }
 
 #cpCap { position: fixed; inset: 0; z-index: 49; display: none; align-items: center; justify-content: center; text-align: center; pointer-events: none; padding: 0 8vw;
     font-size: clamp(18px, 4.4vh, 34px); line-height: 1.9; letter-spacing: 5px; color: #e9e2c8; text-shadow: 0 2px 8px #000; opacity: 0; transition: opacity 1.1s ease; }
 #cpCap.show { opacity: 1; }
 #cpChapterSelect .cp-row { gap: 2.4vw; }
+#suChapterSelect .cp-row { gap: 2.4vw; }
 #cpChapterSelect .cp-chap { width: min(17.5vw, 170px); }
+#suChapterSelect .cp-chap { width: min(17.5vw, 170px); }
 #cpChapterSelect .cp-chap .cp-vt { font-size: clamp(17px, 4.4vh, 34px); letter-spacing: 0.9vh; }
+#suChapterSelect .cp-chap .cp-vt { font-size: clamp(17px, 4.4vh, 34px); letter-spacing: 0.9vh; }
 #cpChapterSelect #chapCount { min-width: 90px; text-align: center; color: #e4d3b2; font-size: 20px; font-weight: bold; letter-spacing: 4px; }
+#suChapterSelect #suChapCount { min-width: 90px; text-align: center; color: #e4d3b2; font-size: 20px; font-weight: bold; letter-spacing: 4px; }
 #cpChapterSelect .cp-row { touch-action: none; user-select: none; -webkit-user-select: none; align-items: center; overflow: hidden; }
+#suChapterSelect .cp-row { touch-action: none; user-select: none; -webkit-user-select: none; align-items: center; overflow: hidden; }
 #cpChapterSelect .cp-chap { display: none; width: min(35vw, 230px); height: min(23vh, 150px); min-height: 88px; padding: 6px; flex: 0 0 auto; }
+#suChapterSelect .cp-chap { display: none; width: min(35vw, 230px); height: min(23vh, 150px); min-height: 88px; padding: 6px; flex: 0 0 auto; }
 #cpChapterSelect .cp-row { flex-wrap: wrap; align-content: center; column-gap: 3vw; row-gap: 3vh; }
+#suChapterSelect .cp-row { flex-wrap: wrap; align-content: center; column-gap: 3vw; row-gap: 3vh; }
 #chapWarn { order: -1; width: 100%; text-align: center; color: #ff3b30; font-size: clamp(16px, 4.4vh, 24px); font-weight: bold; letter-spacing: 3px; text-shadow: 0 1px 3px #000, 0 0 6px #000; }
+#suChapWarn { order: -1; width: 100%; text-align: center; color: #ff3b30; font-size: clamp(16px, 4.4vh, 24px); font-weight: bold; letter-spacing: 3px; text-shadow: 0 1px 3px #000, 0 0 6px #000; }
 #chapWarn[hidden] { display: none; }
+#suChapWarn[hidden] { display: none; }
 #chapDesc { width: min(52vw, 400px); box-sizing: border-box; padding: 12px 16px; text-align: left; color: #f0e6cf; font-size: clamp(14px, 3.6vh, 18px); line-height: 1.75; background: rgba(10,12,8,0.78); border-left: 3px solid #c9a85a; border-radius: 4px; }
+#suChapDesc { width: min(52vw, 400px); box-sizing: border-box; padding: 12px 16px; text-align: left; color: #f0e6cf; font-size: clamp(14px, 3.6vh, 18px); line-height: 1.75; background: rgba(10,12,8,0.78); border-left: 3px solid #c9a85a; border-radius: 4px; }
 #cpChapterSelect .cp-chap.active { display: flex; animation: chapIn .25s ease; }
+#suChapterSelect .cp-chap.active { display: flex; animation: chapIn .25s ease; }
 #cpChapterSelect .cp-chap .cp-vt { writing-mode: horizontal-tb; font-size: clamp(15px, 4.2vh, 24px); letter-spacing: 2px; line-height: 1.7; }
+#suChapterSelect .cp-chap .cp-vt { writing-mode: horizontal-tb; font-size: clamp(15px, 4.2vh, 24px); letter-spacing: 2px; line-height: 1.7; }
 @keyframes chapIn { from { opacity: 0; translate: var(--chap-from, 40px) 0; } to { opacity: 1; translate: 0 0; } }
 #cpChapterSelect .cp-chap.locked { filter: grayscale(1) brightness(.62); position: relative; cursor: not-allowed; }
+#suChapterSelect .cp-chap.locked { filter: grayscale(1) brightness(.62); position: relative; cursor: not-allowed; }
 #cpChapterSelect .cp-chap.locked .cp-vt { opacity: .35; }
+#suChapterSelect .cp-chap.locked .cp-vt { opacity: .35; }
 #cpChapterSelect .cp-chap.locked::after { content: '🔒'; position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; font-size: clamp(34px, 11vh, 64px); }
+#suChapterSelect .cp-chap.locked::after { content: '🔒'; position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; font-size: clamp(34px, 11vh, 64px); }
 #cpChapterSelect .cp-row.locked-view #chapDesc, #cpChapterSelect .cp-row.locked-view #chapWarn { filter: grayscale(1) brightness(.65); }
+#suChapterSelect .cp-row.locked-view #suChapDesc, #suChapterSelect .cp-row.locked-view #suChapWarn { filter: grayscale(1) brightness(.65); }
 #chapLockNote { width: 100%; order: 9; text-align: center; color: #d6d6d6; font-size: clamp(13px, 3.4vh, 17px); text-shadow: 0 1px 3px #000; }
+#suChapLockNote { width: 100%; order: 9; text-align: center; color: #d6d6d6; font-size: clamp(13px, 3.4vh, 17px); text-shadow: 0 1px 3px #000; }
 #cpTankIS2 { position: relative; overflow: visible; }
 .is2-badge { position: absolute; top: -18px; right: -12px; width: clamp(58px, 17vh, 96px); aspect-ratio: 1; pointer-events: none; z-index: 5; }
 .is2-mark { display: block; width: 100%; height: 100%; transform: rotate(14deg); filter: drop-shadow(0 2px 4px rgba(0,0,0,.6)); }
@@ -1602,7 +1625,7 @@
         <div class="cp-title">選擇坦克劇本</div>
         <div class="cp-row">
             <button type="button" class="cp-btn cp-card" id="cpTankIS2"><span class="cp-cname">IS-2</span><span class="cp-cpic" data-tank="IS2"></span></button>
-            <button type="button" class="cp-btn cp-card soon" id="cpTankSU85"><span class="cp-cname">SU-85</span><span class="cp-cpic" data-tank="SU85"></span></button>
+            <button type="button" class="cp-btn cp-card" id="cpTankSU85"><span class="cp-cname">SU-85</span><span class="cp-cpic" data-tank="SU85"></span></button>
             <button type="button" class="cp-btn cp-card soon" id="cpTankBT5"><span class="cp-cname">BT-5</span><span class="cp-cpic" data-tank="BT5"></span></button>
             <button type="button" class="cp-btn cp-card soon" id="cpTankT34"><span class="cp-cname">T34-85</span><span class="cp-cpic" data-tank="T3485"></span></button>
         </div>
@@ -1626,7 +1649,16 @@
             <button type="button" class="cp-btn cp-chap" id="cpChap12"><span class="cp-vt"><span class="cp-vno">第十二章：</span>攻佔柏林</span></button>
         </div>
     </div>
-    <div id="cpStory">
+    <div id="suChapterSelect" class="cp-screen">
+        <button type="button" class="lb-btn ms-back" id="suChapBack"><span>‹ 返回</span></button>
+        <div class="cp-title">選擇章節</div>
+        <div class="nation-switcher"><button type="button" class="nation-arrow" id="suChapPrev" aria-label="上一章">‹</button><div id="suChapCount"></div><button type="button" class="nation-arrow" id="suChapNext" aria-label="下一章">›</button></div>
+        <div class="cp-row">
+            <button type="button" class="cp-btn cp-chap" id="suChap1"><span class="cp-vt"><span class="cp-vno">第一章：</span>森林中的獵人</span></button>
+            <button type="button" class="cp-btn cp-chap" id="suChap2"><span class="cp-vt"><span class="cp-vno">第二章：</span>鋼鐵中的人們</span></button>
+        </div>
+    </div>
+<div id="cpStory">
         <div class="cps-fade-t"></div><div class="cps-fade-b"></div>
         <button type="button" class="lb-btn" id="cpStorySkip"><span>跳過 ▸▸</span></button>
         <div id="cpStoryText">
@@ -1648,7 +1680,7 @@
     <div id="cpDefeat"><div class="cpf-title">任務失敗</div><div class="cpf-btns"><button type="button" class="lb-btn lb-primary" id="cpRetry"><span>重試戰鬥</span></button><button type="button" class="lb-btn" id="cpDefMenu"><span>返回主選單</span></button></div></div>
     <div id="cpCap"></div>
     <div id="cpFade"></div>
-    <div id="cpEnd"><div class="cpe-text">章節結束…</div><button type="button" class="lb-btn cpe-btn" id="cpEndBtn"><span>返回章節選擇</span></button></div>
+    <div id="cpEnd"><div class="cpe-text">章節結束…</div><button type="button" class="lb-btn cpe-btn" id="cpNextBtn" style="display:none"><span>下一章 ▸</span></button><button type="button" class="lb-btn cpe-btn" id="cpEndBtn"><span>返回章節選擇</span></button></div>
 
     <div id="audioToast"></div>
     <div id="codexOverlay">
@@ -4942,6 +4974,10 @@ function updateEliteTank(e) {
 }
 
 // 精英外觀：金色虛線環 + 技能特效（玩家看得到對手的技能狀態）
+function drawIs2ShieldRing(u) {
+    ctx.save(); ctx.lineWidth = 4; ctx.strokeStyle = 'rgba(52,152,219,0.8)'; ctx.fillStyle = 'rgba(52,152,219,0.15)';
+    ctx.beginPath(); ctx.arc(u.x, u.y, u.size * 0.9, 0, Math.PI * 2); ctx.fill(); ctx.stroke(); ctx.restore();
+}
 function drawEliteTank(e) {
     renderSpecificTank(e, true, false);
     const t = Date.now() * 0.001;
@@ -8647,8 +8683,7 @@ function tankImpactFeel(t, h) {
     try { triggerSparkParticles(h.cx, h.cy); } catch (e) {}
     const col = chosenMap === 'snow' ? '#e4eaf0' : '#a79c86';
     for (let i = 0; i < 7; i++) { const a = Math.atan2(h.ny, h.nx) + (Math.random() - 0.5) * 1.8, v = 0.6 + Math.random() * 1.6; smokeParticles.push({ x: h.cx, y: h.cy, vx: Math.cos(a) * v, vy: Math.sin(a) * v, life: 22 + Math.random() * 18, maxLife: 40, size: 3 + Math.random() * 5, color: col }); }
-    playThudSound(strength);
-    if (strength > 0.7) { try { playClangSound(); } catch (e) {} }
+    try { playArmorHit('bounce', h.cx, h.cy, true); } catch (e) {}   // 撞擊音效：沿用裝甲「未擊穿」的聲音
 }
 // AI 坦克：位移套上慣性（起步漸進加速、放慢或停止時滑行煞車），車身隨加減速前後點頭
 function aiInertiaStep(u, ox, oy, f) {
@@ -8874,6 +8909,7 @@ function update() {
         if (tank.type === 'Panzer4' && tank.skillState === 'active') movementRestricted = true;
         if (tank.type === 'BT5' && tank.skillState === 'active' && tank.bt5Phase === 'detach') movementRestricted = true;
         if (tank.type === 'SU85' && tank.su85Sharpshooter) movementRestricted = true;
+        if (window.CP && CP.su === 1 && CP.hold) movementRestricted = true;
         if (jagdView()) movementRestricted = true;
         if (tank.stunTimer > 0) { tank.stunTimer = Math.max(0, tank.stunTimer - deltaTime); movementRestricted = true; }
         if (tank.jagdViewActive) {
@@ -9029,7 +9065,7 @@ function update() {
             if (target.hp <= 0 || target.isInfantry) continue;
             if (target.isAlly === r.ownerIsAlly) continue;
             if (Math.hypot(r.x - target.x, r.y - target.y) < target.size * 0.55) {
-                if (target === tank && target.type === 'IS2' && target.skillState === 'active') {
+                if ((target === tank || target.mpGhost || target.elite) && target.type === 'IS2' && target.skillState === 'active') {
                     triggerSparkParticles(r.x, r.y); rockets.splice(i, 1); hitHappened = true; break;
                 }
                 processingArmorHit(r, target, target === tank);
@@ -9102,6 +9138,7 @@ function update() {
             
             for (let bg of buildings) {
                 if (b.x > bg.x && b.x < bg.x + bg.w && b.y > bg.y && b.y < bg.y + bg.h) {
+                    if (isTreeB(bg) && window.CP && CP.su === 1) continue;   // 第一章：SU-85 的炮彈無視樹木，直接打向營地
                     if (isTreeB(bg) && b.kind !== 'rifle') fellTree(bg, null, Math.atan2(b.vy, b.vx));
                     spawnWallImpactFx(b); if (b.jagdShot) tank.jagdViewTimer = 1; tank.bullets.splice(i, 1); bulletRemoved = true; break;
                 }
@@ -9113,7 +9150,7 @@ function update() {
                 const e = enemies[j];
                 if (e.crouching && e.crouchAmt > 0.5) continue;   // 蹲在沙包後的步兵不會被打到
                 if (Math.hypot(b.x - e.x, b.y - e.y) < e.size * 0.55) {
-                    if (e.elite && e.type === 'IS2' && e.skillState === 'active') { spawnWallImpactFx(b); tank.bullets.splice(i, 1); bulletRemoved = true; break; }   // 精英 IS-2 技能：砲彈無效
+                    if ((e.elite || e.mpGhost) && e.type === 'IS2' && e.skillState === 'active') { spawnWallImpactFx(b); tank.bullets.splice(i, 1); bulletRemoved = true; break; }   // 精英 IS-2 技能：砲彈無效
                     processingArmorHit(b, e, false); tank.bullets.splice(i, 1); bulletRemoved = true; break;
                 }
             }
@@ -10162,6 +10199,7 @@ function draw() {
         }
     });
 
+    [...allies, ...enemies].forEach(u => { if (!u.isInfantry && !u.elite && u.type === 'IS2' && u.skillState === 'active' && u.hp > 0 && checkVisible(u)) drawIs2ShieldRing(u); });   // 其他玩家 / 友軍的 IS-2 護盾
     if (!isSpectatorMode && !tank.isDead) {
         if (tank.type === 'Panzer4' && tank.skillState === 'active') {
             ctx.save(); ctx.fillStyle = '#e74c3c'; ctx.font = 'bold 22px sans-serif'; ctx.textAlign = 'center';
@@ -12938,7 +12976,7 @@ $('cpSoon1').addEventListener('click', () => toast('更多戰役 敬請期待'))
 $('cpSoon2').addEventListener('click', () => toast('更多戰役 敬請期待'));
 $('cpTankBack').addEventListener('click', showCpMenu);
 $('cpTankIS2').addEventListener('click', showChapterSelect);
-['cpTankSU85', 'cpTankBT5', 'cpTankT34'].forEach(id => $(id).addEventListener('click', () => toast('此劇本 敬請期待')));
+['cpTankBT5', 'cpTankT34'].forEach(id => $(id).addEventListener('click', () => toast('此劇本 敬請期待')));
 $('cpChapBack').addEventListener('click', showTankSelect);
 $('cpChap2').addEventListener('click', () => startChapter(2));
 $('cpChap3').addEventListener('click', () => startChapter(3));
@@ -13094,6 +13132,7 @@ function endStory() {
     storyDone = true;
     $('cpStory').style.display = 'none';
     $('cpStoryText').classList.remove('run');
+    if (CP.su) { suBegin(); return; }
     setupWorld();
     startIntro();
 }
@@ -13440,7 +13479,7 @@ function endChapter() {
     later(() => { const e = $('cpEnd'); e.style.display = 'flex'; void e.offsetWidth; e.classList.add('show'); }, 2800);
     later(() => $('cpEnd').classList.add('show2'), 5200);
 }
-$('cpEndBtn').addEventListener('click', () => { backToMenuAction(); cleanup(false); showChapterSelect(); });
+$('cpEndBtn').addEventListener('click', () => { const wasSu = CP.su; backToMenuAction(); cleanup(false); if (wasSu) showSuSelect(); else showChapterSelect(); });
 
 // ================================================================ 每幀邏輯
 function collideCircle(p, r) {
@@ -13526,6 +13565,7 @@ function preFrame() {
     }
     if (CP.ch === 12) pre12(dt, dS, now); else if (CP.ch === 11) pre11(dt, dS, now); else if (CP.ch === 9 || CP.ch === 10) pre9(dt, dS, now); else if (CP.ch === 8) pre8(dt, dS, now); else if (CP.ch === 7) pre7(dt, dS); else if (CP.ch === 6) pre6(dt, dS, now); else if (CP.ch === 5) pre5(dt, dS, now); else if (CP.ch === 4) pre4(dt, dS, now); else if (CP.ch === 2) pre2(dt, dS, now); else if (CP.ch === 3) pre3(dt, dS, now);
     updateCannons(now);
+    if (CP.su) suPre(dt, dS, now);
 }
 CP.boardSpot = function (c) {
     const l = BOARD[c.role].G, ca = Math.cos(tank.bodyAngle), sa = Math.sin(tank.bodyAngle);
@@ -13548,6 +13588,7 @@ function updateCannons(now) {
 function postFrame() {
     // 目標標靶固定不動
     for (const e of enemies) if (e.cpDummy) { e.x = e.homeX; e.y = e.homeY; e.speed = 0; }
+    if (CP.su) suPost();
     if (CP.ch === 2) post2();
     if (CP.ch === 5) post5();
     if (CP.ch === 8) post8();
@@ -13690,6 +13731,7 @@ function drawCannon(cn, now) {
     c.restore();
 }
 function drawDecor(vr) {
+    if (CP.su) return drawDecorSu(vr);
     if (CP.ch === 2) return drawDecor2(vr);
     if (CP.ch === 3) return drawDecor3(vr);
     if (CP.ch === 4 || CP.ch === 6) return drawDecor4();
@@ -13734,6 +13776,7 @@ function drawDecor(vr) {
 // 畫在最上層（不受視野遮罩）：步行階段的 IS-2、人物、指示箭頭
 function drawTop() {
     const c = ctx, now = Date.now();
+    if (CP.su) drawTopSu();
     if (CP.ch === 3) drawTop3();
     if (CP.ch === 4) drawTop4();
     if (CP.ch === 5) drawTop5();
@@ -16961,7 +17004,7 @@ document.addEventListener('click', e => {
 (function installHooks() {
     const _dp = drawPerson;
     drawPerson = function (p, t) {
-        _dp(p, t); if (p.hidden || CP.ch < 4) return;
+        _dp(p, t); if (p.hidden || (CP.ch < 4 && !CP.su)) return;
         if (p.carry) { ctx.save(); ctx.translate(p.x, p.y); ctx.rotate(p.ang); ctx.fillStyle = '#7a5c36'; ctx.strokeStyle = '#2e2214'; ctx.lineWidth = 1.5; ctx.fillRect(8, -10, 15, 20); ctx.strokeRect(8, -10, 15, 20); ctx.restore(); }
         if (p.label) drawLabel(p, p.label, SPEAKER_COL[p.label] || '#e9e2c8');
     };
@@ -17002,8 +17045,452 @@ document.addEventListener('click', e => {
     };
 })();
 
+// ================================================================ SU-85 劇本（第一章：森林中的獵人 / 第二章：鋼鐵中的人們）
+const SU_KEY = 'tankGame.su85Progress';
+const suProg = { done: [] };
+try { const v = JSON.parse(localStorage.getItem(SU_KEY)); if (v && Array.isArray(v.done)) { suProg.done = v.done.filter(n => n === 1 || n === 2); suProg.badgeSeen = !!v.badgeSeen; } } catch (e) {}
+const suSaveProg = () => { try { localStorage.setItem(SU_KEY, JSON.stringify(suProg)); } catch (e) {} };
+const suDone = n => suProg.done.includes(n), suUnlocked = n => n === 1 || suDone(n - 1) || suDone(n);
+const CPE_DEFAULT_TEXT = $('cpEnd').querySelector('.cpe-text').textContent;
+MENUS.push('suChapterSelect');
+const showSuSelect = () => { showScreen('suChapterSelect'); if (window.suRefreshChapters) window.suRefreshChapters(); };
+{
+    const cards = [...document.querySelectorAll('#suChapterSelect .cp-chap')], row = cards[0].parentNode;
+    let cur = 0, x0 = null, swiped = false, opened = false;
+    const INFO = [
+        'SU-85 伏在林緣的灌木叢裡，監視一支德軍小隊。教學：神射手模式、第一發炮彈，以及隨後驚險的撤離。',
+        '營火旁，車組成員逐一登場。認識維克多、葉戈爾與帕維爾，以及他們與這輛 SU-85 之間的故事。'
+    ];
+    const desc = document.createElement('div'), note = document.createElement('div'); desc.id = 'suChapDesc'; note.id = 'suChapLockNote'; row.append(desc, note);
+    const lastShown = () => { const k = cards.findIndex((c, i) => !suUnlocked(i + 1)); return k < 0 ? cards.length - 1 : k; };
+    const show = i => {
+        const n = Math.max(0, Math.min(lastShown(), i));
+        row.style.setProperty('--chap-from', n < cur ? '-40px' : '40px'); cur = n;
+        cards.forEach((c, k) => c.classList.toggle('active', k === cur));
+        desc.textContent = INFO[cur] || '';
+        $('suChapCount').textContent = (cur + 1) + ' / ' + cards.length;
+        $('suChapPrev').style.opacity = cur ? 1 : 0.35; $('suChapNext').style.opacity = cur < lastShown() ? 1 : 0.35;
+        cards.forEach((c, k) => { const lock = !suUnlocked(k + 1); c.classList.toggle('locked', lock); c.setAttribute('aria-disabled', String(lock)); });
+        const locked = !suUnlocked(cur + 1); row.classList.toggle('locked-view', locked);
+        note.hidden = !locked; note.textContent = locked ? '通關第 ' + cur + ' 章後解鎖' : '';
+    };
+    $('suChapPrev').addEventListener('click', () => show(cur - 1)); $('suChapNext').addEventListener('click', () => show(cur + 1));
+    row.addEventListener('pointerdown', e => { x0 = e.clientX; swiped = false; });
+    window.addEventListener('pointerup', e => { if (x0 === null) return; const dx = e.clientX - x0; x0 = null; if (Math.abs(dx) > 40 && $('suChapterSelect').style.display !== 'none') { swiped = true; show(cur + (dx < 0 ? 1 : -1)); setTimeout(() => { swiped = false; }, 60); } });
+    window.addEventListener('pointercancel', () => { x0 = null; });
+    row.addEventListener('click', e => { if (swiped) { e.stopPropagation(); e.preventDefault(); } }, true);
+    row.addEventListener('click', e => { const c = e.target.closest('.cp-chap'); if (c && c.classList.contains('locked')) { e.stopImmediatePropagation(); e.preventDefault(); toast('請先通關上一章'); } }, true);
+    cards.forEach((c, k) => c.addEventListener('click', () => suStart(k + 1)));
+    window.suRefreshChapters = () => {
+        let target = cur;
+        if (CP.suJust) { target = Math.min(CP.suJust, cards.length - 1); CP.suJust = 0; }
+        else if (!opened) { const k = cards.findIndex((c, i) => !suDone(i + 1)); target = k < 0 ? 0 : k; }
+        opened = true; show(target);
+    };
+    show(0);
+}
+$('cpTankSU85').addEventListener('click', showSuSelect);
+$('suChapBack').addEventListener('click', showTankSelect);
+
+Object.assign(SPEAKER_COL, { '維克多': '#8fd6c8', '葉戈爾': '#e6d8a8', '帕維爾': '#f2a8c4' });
+STYLE.german = { coat: '#5b6052', coat2: '#434a3b', cap: '#3d4640', trim: '#9aa092' };
+const SU_STORY = {
+    1: '<div class="cps-h">第一章<br>森林中的獵人</div><div class="cps-meta">時間：1944年8月　清晨 06:10</div><div class="cps-meta">地點：東線・白樺林邊緣</div><p>SU-85 是為了獵殺坦克而生的戰車。</p><p>沒有旋轉炮塔，只有一門長長的 85 毫米炮，<br>和一個願意耐心等待的車組。</p><p>今天，他們潛入林子，<br>要弄清楚一支德軍小隊的位置。</p><p>而第一發炮彈，<br>往往決定了誰能活著回來。</p>',
+    2: '<div class="cps-h">第二章<br>鋼鐵中的人們</div><div class="cps-meta">時間：同日傍晚</div><div class="cps-meta">地點：後方森林營地</div><p>逃出來了。</p><p>夜幕降臨，車組在樹林深處的營地休整。</p><p>車長終於有時間，<br>好好認識這輛 SU-85 裡的每一個人。</p>'
+};
+const SU_PROFILES = {
+    viktor: { role: '駕　駛　員', name: '維克多・索科洛夫', rows: [['年齡', '24歲'], ['性格', '謹慎、愛操心，話不多，但每一句都經過思考。'], ['經歷', '以前是礦區的卡車司機，在雪地與爛泥裡開了六年車。'], ['特點', '光聽引擎的聲音，就能判斷哪裡出了問題。']] },
+    yegor: { role: '炮　　手', name: '葉戈爾・拉扎列夫', rows: [['年齡', '31歲'], ['性格', '冷靜、有耐心，一開口就一針見血。'], ['經歷', '西伯利亞出身的獵人，後來被編入狙擊手部隊，最後成了炮手。'], ['特點', '神射手模式的靈魂人物，呼吸放穩時最準。']] },
+    pavel: { role: '裝　填　手', name: '帕維爾・奧爾洛夫', rows: [['年齡', '26歲'], ['性格', '開朗、愛哼歌，一緊張就會說個不停。'], ['經歷', '集體農莊的鐵匠之子，從小搬鐵砧長大。'], ['特點', '臂力驚人，裝填又快又穩，口袋裡總是有糖。']] }
+};
+const SU1 = { tank: { x: 2900, y: 1130 }, fire: { x: 2040, y: 1560 }, a: { x: 2140, y: 1450 }, b: { x: 1900, y: 1590 }, exit: { x: 4050, y: 1300 } };
+const SU2 = { tank: { x: 1500, y: 1100 }, fire: { x: 1900, y: 1250 }, hero: { x: 1250, y: 1330 } };
+const suPulse = (el, on) => { el.classList.toggle('su-pulse', !!on); };
+
+function suStart(n) {
+    cleanup(true);
+    CP.ch = 0; CP.su = n; CP.active = true; CP.step = 'story'; storyDone = false;
+    $('cpStoryText').innerHTML = SU_STORY[n];
+    unlockAudio(); hideAllMenus();
+    const st = $('cpStoryText'); $('cpStory').style.display = 'block'; st.classList.remove('run'); void st.offsetWidth; st.classList.add('run');
+}
+function suBegin() { suWorld(CP.su); if (CP.su === 1) su1Intro(); else su2Intro(); }
+function suCleanup() {
+    CP.su = 0; CP.hold = false; CP.thicket = null; CP.germans = null; CP.p4a = CP.p4b = null; CP.fire = null; CP.boom = false; CP.p4bAim = false;
+    try { suPulse(skillBtn, false); suPulse(shootBtn, false); $('cpEnd').querySelector('.cpe-text').textContent = CPE_DEFAULT_TEXT; } catch (e) {}
+}
+
+// ---------------------------------------------------------------- 世界建置
+function suWorld(n) {
+    CP.prev = { map: chosenMap, type: tank.type, spec: isSpectatorMode };
+    gameMode = 'campaign'; chosenMap = 'snow'; mapScale = 1; isSpectatorMode = true; isCaptureModeEnabled = false; isGreatBattle = false; greatBattle = null;
+    setMapSize(n === 1 ? 4200 : 3200, n === 1 ? 3000 : 2600);
+    CP.fire10 = null; CP.park9 = CP.park10 = null;
+    sandbags = []; sandbagRubble = []; infantrySquads = []; infantryCorpses = [];
+    hideAllMenus(); defeatMenuContainer.style.display = 'none';
+    canvas.style.display = 'block'; backToMenuBtn.style.display = 'block'; syncSettingsBtn();
+    capturePointUi.style.display = 'none'; capturePoints = []; gameUi.style.display = 'none';
+    shootBtn.style.display = 'none'; skillBtn.style.display = 'none'; rightContainer.style.display = 'none';
+    leftContainer.style.display = 'flex'; leftContainer.style.visibility = 'hidden';
+    buildings = []; generateSnowMap();
+    buildings = []; snowPlazas = []; snowDecals = [];
+    const B = (x, y, w, h, kind, extra) => { const o = Object.assign({ x, y, w, h, cpKind: kind }, extra || {}); buildings.push(o); return o; };
+    const prop = (type, x, y, v, rot) => snowDecals.push({ type, x, y, rot: rot || 0, sc: 1, v: v || 0 });
+    let near;
+    if (n === 1) {
+        const F = SU1.fire;
+        snowRoads = [{ w: 70, pts: [{ x: 1200, y: 1560 }, { x: 1700, y: 1560 }, { x: 2040, y: 1560 }, { x: 2500, y: 1540 }, { x: 3000, y: 1500 }, { x: 3700, y: 1500 }, { x: 4300, y: 1500 }] }];
+        B(2380, 1560, 150, 104, 'tent'); B(1760, 1360, 150, 104, 'tent'); B(2240, 1700, 132, 96, 'tent'); B(1650, 1700, 132, 96, 'tent');
+        const T = SU1.tank, LE = { x: 1900, y: 1560 };
+        const segD = (px, py, ax, ay, bx, by) => { const dx = bx - ax, dy = by - ay, u = clamp(((px - ax) * dx + (py - ay) * dy) / (dx * dx + dy * dy), 0, 1); return Math.hypot(px - (ax + u * dx), py - (ay + u * dy)); };
+        near = (x, y, m) => segD(x, y, T.x, T.y, LE.x, LE.y) < 190 + m || segD(x, y, T.x, T.y, SU1.exit.x, SU1.exit.y) < 210 + m || Math.hypot(x - F.x, y - F.y) < 640 + m || Math.hypot(x - T.x, y - T.y) < 180 + m;
+        for (let i = 0, g = 0; i < 230 && g < 4000; g++) {
+            const x = rnd(90, 4110), y = rnd(90, 2910); if (near(x, y, 30)) continue;
+            const kr = Math.random(), kind = kr < 0.52 ? 'pine' : kr < 0.76 ? 'fir' : 'bare', v = Math.floor(rnd(0, kind === 'pine' ? 4 : kind === 'fir' ? 2 : 3));
+            buildings.push({ x: x - 15, y: y - 15, w: 30, h: 30, isTree: true, tk: kind, tv: v, flip: Math.random() < 0.5 }); i++;
+        }
+        {   // 伏擊位置周圍：樹與灌木叢把 SU-85 藏起來（朝營地與撤離的方向留出視線通道）
+            const dirF = Math.atan2(F.y - T.y, F.x - T.x), dirE = Math.atan2(SU1.exit.y - T.y, SU1.exit.x - T.x);
+            for (let i = 0, g = 0; i < 14 && g < 200; g++) { const a = rnd(0, 6.283); if (Math.abs(angDiff(a, dirF)) < 0.5 || Math.abs(angDiff(a, dirE)) < 0.5) continue; const r = rnd(150, 250); buildings.push({ x: T.x + Math.cos(a) * r - 15, y: T.y + Math.sin(a) * r - 15, w: 30, h: 30, isTree: true, tk: Math.random() < 0.6 ? 'pine' : 'fir', tv: Math.floor(rnd(0, 2)), flip: Math.random() < 0.5 }); i++; }
+            CP.thicket = [];
+            for (let i = 0, g = 0; i < 24 && g < 300; g++) { const a = rnd(0, 6.283), r = rnd(55, 150); if (r < 105 && Math.abs(angDiff(a, dirF)) < 0.5) continue; CP.thicket.push({ x: T.x + Math.cos(a) * r, y: T.y + Math.sin(a) * r, r: rnd(22, 38), s: rnd(0, 6.28), snow: Math.random() < 0.5 }); i++; }
+        }
+        prop('firebarrel', F.x + 190, F.y - 20); prop('crate', 1860, 1470, 1, 0.2); prop('crate', 1890, 1500, 2, -0.1); prop('barrel', 2350, 1560, 1); prop('barrel', 2380, 1585, 0);
+        prop('logs', F.x - 100, F.y + 70, 0, 0.3); prop('logs', F.x + 90, F.y - 80, 0, -0.5); prop('sack', 2300, 1470, 0, 0.4); prop('cart', 1700, 1590, 0, 0.5); prop('lamp', 2160, 1330); prop('lamp', 1850, 1640);
+        CP.fire = { x: F.x, y: F.y };
+    } else {
+        const F = SU2.fire;
+        snowRoads = [];
+        B(1000, 760, 150, 104, 'tent'); B(2350, 780, 150, 104, 'tent'); B(2300, 1520, 132, 96, 'tent');
+        near = (x, y, m) => Math.hypot(x - 1700, y - 1150) < 760 + m;
+        for (let i = 0, g = 0; i < 150 && g < 3000; g++) {
+            const x = rnd(90, 3110), y = rnd(90, 2510); if (near(x, y, 30)) continue;
+            const kr = Math.random(), kind = kr < 0.52 ? 'pine' : kr < 0.76 ? 'fir' : 'bare', v = Math.floor(rnd(0, kind === 'pine' ? 4 : kind === 'fir' ? 2 : 3));
+            buildings.push({ x: x - 15, y: y - 15, w: 30, h: 30, isTree: true, tk: kind, tv: v, flip: Math.random() < 0.5 }); i++;
+        }
+        prop('firebarrel', F.x + 150, F.y + 80); prop('logs', F.x - 90, F.y + 70, 0, 0.3); prop('logs', 1660, 880, 0, 1.2); prop('logs', F.x + 80, F.y - 90, 0, -0.5);
+        prop('crate', 2130, 1330, 1, 0.2); prop('crate', 2170, 1300, 2, -0.1); prop('barrel', 2090, 1190, 1); prop('sack', 2050, 1290, 0, 0.4); prop('cart', 2160, 1120, 0, 0.5); prop('lamp', 1700, 1000);
+        CP.fire = { x: F.x, y: F.y };
+    }
+    const scatter = (cnt, make, m) => { for (let i = 0, g = 0; i < cnt && g < cnt * 10; g++) { const x = rnd(60, MAP_WIDTH - 60), y = rnd(60, MAP_HEIGHT - 60); if (near(x, y, m)) continue; snowDecals.push(make(x, y)); i++; } };
+    scatter(110, (x, y) => ({ type: 'small', kind: 'bush', x, y, rot: rnd(0, 6.283), sc: rnd(0.7, 1.35), v: Math.floor(rnd(0, 6)) }), 20);
+    scatter(30, (x, y) => ({ type: 'small', kind: 'rock', x, y, rot: rnd(0, 6.283), sc: rnd(0.6, 1.3), v: Math.floor(rnd(0, 6)) }), 20);
+    scatter(50, (x, y) => ({ type: 'mound', x, y, rot: rnd(0, 6.283), r: rnd(26, 62) }), 10);
+    scatter(36, (x, y) => ({ type: 'dune', x, y, rot: rnd(-0.35, -0.05), r: rnd(80, 190) }), 0);
+    allies = []; enemies = []; allyBullets = []; enemyBullets = []; rockets = []; guidedMissiles = []; airStrikes.length = 0; sparks = [];
+    bouncingShells = []; hitEffects = []; muzzleFlashes = []; smokeParticles = []; trackMarks = []; fallenTrees.length = 0; shermanSmokes = []; repairFx = []; infantrySquads = []; impactFx = [];
+    wrecks = []; infantryCorpses = [];
+    tank.type = 'SU85'; initPlayerTankState();
+    const T0 = n === 1 ? SU1.tank : SU2.tank;
+    tank.x = T0.x; tank.y = T0.y; tank.bodyAngle = tank.turretAngle = n === 1 ? Math.atan2(SU1.fire.y - SU1.tank.y, SU1.fire.x - SU1.tank.x) : 0;
+    tank.isDead = false; tank.speed = 0; tank.recoilAt = 0; tank.hp = tank.maxHp; tank.su85Sharpshooter = false;
+    // ---- 人物
+    CP.hero = mkPerson({ role: 'hero', x: n === 1 ? tank.x : SU2.hero.x, y: n === 1 ? tank.y : SU2.hero.y, ang: 0, style: STYLE.hero, hidden: n === 1 });
+    CP.inst = mkPerson({ role: 'inst', x: -9999, y: -9999, hidden: true });
+    CP.crew = []; CP.germans = [];
+    if (n === 1) {
+        const F = SU1.fire, A = SU1.a, Bq = SU1.b;
+        const mkG = (x, y, ang, extra) => mkPerson(Object.assign({ role: 'npc', x, y, ang, style: STYLE.german }, extra || {}));
+        for (let i = 0; i < 6; i++) { const a = i * 1.047 + 0.3, r = 64 + (i % 2) * 14; CP.germans.push(mkG(F.x + Math.cos(a) * r, F.y + Math.sin(a) * r, a + Math.PI)); }   // 圍著營火
+        CP.germans.push(mkG(2010, 1400, 1.2));
+        CP.germans.push(mkG(A.x + 70, A.y + 60, 3.5));   // 在四號旁邊檢查履帶的人
+        CP.germans.push(mkG(1700, 1500, 0, { patrol: [{ x: 1700, y: 1500 }, { x: 1700, y: 1780 }, { x: 1960, y: 1800 }, { x: 1960, y: 1480 }], pi: 0 }));
+        CP.germans.push(mkG(2380, 1620, 3, { patrol: [{ x: 2380, y: 1620 }, { x: 2380, y: 1400 }, { x: 2150, y: 1400 }, { x: 2150, y: 1620 }], pi: 0 }));
+        CP.crewB = ['driver', 'gunner', 'loader', 'hero'].map((r, i) => mkG(Bq.x - 60 + (i % 2) * 80, Bq.y + 76 + Math.floor(i / 2) * 36, 4.7, { role: r, crewB: true }));
+        CP.germans.push(...CP.crewB);
+        const T = TANK_TEMPLATES.Panzer4;
+        const mkP = (p, ang, hp) => { const e = mkTankObj('Panzer4', p.x, p.y, false, ang); e.cpScripted = true; e.hp = e.maxHp = hp; e.size = T.size; return e; };
+        CP.p4a = mkP(A, 0.35, 24); CP.p4b = mkP(Bq, -0.5, 99999);
+        enemies.push(CP.p4a, CP.p4b); CP.p4aPos = { x: A.x, y: A.y };
+        CP.people = [CP.hero, CP.inst, ...CP.germans];
+    } else {
+        CP.crew = [
+            mkPerson({ role: 'driver', key: 'viktor', x: 1385, y: 1195, ang: 3.9, label: '維克多', style: STYLE.driver, done: false }),
+            mkPerson({ role: 'gunner', key: 'yegor', x: 1640, y: 905, ang: 1.0, label: '葉戈爾', style: STYLE.gunner, done: false }),
+            mkPerson({ role: 'loader', key: 'pavel', x: 2010, y: 1190, ang: 2.4, label: '帕維爾', style: STYLE.loader, done: false })
+        ];
+        CP.people = [CP.hero, ...CP.crew, CP.inst];
+    }
+    CP.cannons = [];
+    CP.skillLocked = true; CP.zoomMul = 1; CP.zoomTarget = 1; CP.camFocus = null; CP.boarding = null; CP.hatchOpen = {}; CP.objective = null; CP.endT = 0; CP.shootDoneT = 0;
+    CP.invuln = true; CP.skillInfinite = false; CP.night = false; CP.battle = false; CP.reveal = false; CP.crewGoTank = false; CP.unboard = null; CP.win = false; CP.defeatShown = false; CP.lights = [];
+    CP.boom = false; CP.p4bAim = false;
+    CP.heroZoom = baseCameraScale(330); CP.zoomWant = CP.heroZoom;
+    CP.cx = MAP_WIDTH / 2; CP.cy = MAP_HEIGHT / 2; CP.z0 = Math.min(window.innerWidth / MAP_WIDTH, window.innerHeight / MAP_HEIGHT) * 0.92;
+    spectatorCamera.x = tank.x; spectatorCamera.y = tank.y; spectatorCamera.zoom = CP.heroZoom * 1.1;
+    lastFrameTime = Date.now(); CP.lastT = Date.now();
+    gameActive = true; AirFx.reset(); startBattleMusicSequence(); initFixedJoystickPositions();
+    if (animationId) cancelAnimationFrame(animationId);
+    gameLoop();
+}
+
+// ---------------------------------------------------------------- 共用小工具
+function suGoSpectator() {   // 從駕駛畫面切回「電影鏡頭」
+    isSpectatorMode = true; spectatorCamera.x = tank.x; spectatorCamera.y = tank.y; spectatorCamera.zoom = currentCameraScale || CP.heroZoom;
+    CP.zoomWant = spectatorCamera.zoom; CP.camFocus = tank; CP.zoomK = 0.05; CP.focusK = 0.06;
+    leftContainer.style.visibility = 'hidden'; rightContainer.style.display = 'none'; shootBtn.style.display = 'none'; skillBtn.style.display = 'none';
+    resetJoystick(joystickLeft); resetJoystick(joystickRight); CP.busy = true; CP.canMove = false; setPrompt('');
+}
+function suSeen(p) {   // 駕駛畫面下，人物只在視野內才畫出來
+    if (isSpectatorMode) return true;
+    const dx = p.x - tank.x, dy = p.y - tank.y, d = Math.hypot(dx, dy);
+    if (tank.type === 'SU85' && tank.su85Sharpshooter) return (Math.abs(angDiff(tank.turretAngle, Math.atan2(dy, dx))) < 0.53 && d < tank.sight * 2.0) || d < tank.sight * 0.25;
+    return d < tank.sight;
+}
+function suEndChapter(n, text) {
+    if (!suDone(n)) { suProg.done.push(n); suSaveProg(); }
+    CP.suJust = n; endChapter();
+}
+const SUH = t => L('主角', t), SUV = t => L('維克多', t), SUY = t => L('葉戈爾', t), SUP = t => L('帕維爾', t), SUN = t => ({ n: t });
+
+// ================================================================ 第一章：森林中的獵人
+function su1Intro() {
+    CP.step = 'suIntro'; CP.busy = true; CP.canMove = false;
+    const A = SU1.a, Bq = SU1.b, F = SU1.fire;
+    $('cpFade').style.display = 'block'; $('cpFade').style.opacity = 1;
+    CP.camFocus = tank; CP.zoomWant = CP.heroZoom * 1.1; CP.zoomK = 0.05; CP.focusK = 0.06;
+    runScript([
+        { fn: () => { fadeTo(0, 2200); bigText('1944年8月　東線・白樺林邊緣', 4200); } }, { wait: 3800 },
+        SUN('晨霧還沒有散。一輛 SU-85 靜靜伏在樹林邊緣，引擎已經熄火。'),
+        SUY('車長，前面有煙。'), SUH('我看到了。再往前看一點。'),
+        { fn: () => setCam3([2350, 1500, CP.heroZoom * 0.6, 0.02, 0.014]) }, { wait: 4600 },
+        SUN('樹林另一頭的空地上，駐紮著一支德軍小隊。'),
+        { fn: () => setCam3([F.x, F.y - 20, CP.heroZoom * 0.82, 0.03, 0.03]) }, { wait: 2600 },
+        SUY('兩輛四號戰車，並排停在帳篷旁邊。步兵大約十來個。'),
+        SUV('他們在生火……營地裡連個哨兵都沒有。'),
+        SUP('老天，他們還有熱湯。我已經三天沒喝到熱的了。'), SUH('帕維爾，安靜。'), SUP('……是，車長。'),
+        { fn: () => setCam3([A.x, A.y, CP.heroZoom * 1.15, 0.05, 0.05]) }, { wait: 2400 },
+        SUY('離我們比較近的那一輛，距離大約九百公尺。對 SU-85 來說，這個距離正好。'),
+        { fn: () => setCam3([Bq.x, Bq.y, CP.heroZoom * 1.1, 0.06, 0.05]) }, { wait: 1800 },
+        SUV('車長，一開火他們就會知道我們在哪。另外那一輛四號……'), SUH('我知道。所以第一發必須打中。'),
+        { fn: () => setCam3(['tank', 0, CP.heroZoom * 1.05, 0.06, 0.05]) }, { wait: 1800 },
+        SUH('葉戈爾，神射手模式。先解決靠近我們的那一輛。'), SUY('收到，車長。呼吸放慢……等你下令。'),
+        { fn: su1StartTutorial }
+    ]);
+}
+function su1StartTutorial() {
+    enterTankMode('suSkill');
+    CP.skillLocked = false; skillBtn.classList.remove('cp-locked'); setSkillIcon(tank.type); suPulse(skillBtn, true);
+    CP.hold = true;   // 教學期間不能開走：只能在原地瞄準
+    CP.step = 'suSkill'; CP.aimT = Date.now(); setPrompt('點擊右側的技能按鈕，開啟「神射手」模式');
+}
+function su1Post() {
+    const now = Date.now();
+    if (CP.step === 'suSkill' || CP.step === 'suAim') { tank.x = SU1.tank.x; tank.y = SU1.tank.y; tank.speed = 0; }   // 教學期間固定在伏擊位置
+    else if (CP.step === 'suFlee' && tank.x < SU1.tank.x - 220) tank.x = SU1.tank.x - 220;   // 撤離時不能折返回營地
+    if ((CP.step === 'suSkill' || CP.step === 'suAim') && CP.p4a && CP.p4a.hp <= 0 && !CP.boom) { suPulse(skillBtn, false); suPulse(shootBtn, false); su1Boom(); return; }
+    if (CP.step === 'suSkill') {
+        if (tank.su85Sharpshooter) { suPulse(skillBtn, false); suPulse(shootBtn, true); CP.step = 'suAim'; CP.aimT = now; setPrompt('用左搖桿微調車身，讓準星對準離我們最近的四號戰車，然後按下開火鍵'); }
+    } else if (CP.step === 'suAim') {
+        if (!tank.su85Sharpshooter) { suPulse(shootBtn, false); suPulse(skillBtn, true); CP.step = 'suSkill'; setPrompt('點擊右側的技能按鈕，開啟「神射手」模式'); return; }
+        if (CP.p4a.hp <= 0) { suPulse(shootBtn, false); su1Boom(); return; }
+        if (now - CP.aimT > 30000) { CP.aimT = now; toast('提示：目標在前方的營地。轉動車身讓準星對準它，再開火'); }
+    } else if (CP.step === 'suFlee') {
+        if (Math.hypot(tank.x - SU1.exit.x, tank.y - SU1.exit.y) < 150) su1Escaped();
+    }
+}
+function su1Boom() {
+    CP.boom = true; CP.step = 'suBoom'; setPrompt('');
+    const ex = CP.p4aPos.x, ey = CP.p4aPos.y, F = SU1.fire;
+    try { triggerHitExplosionEffect(ex, ey, 210); } catch (e) {}
+    screenShakeIntensity = Math.max(screenShakeIntensity, 24);
+    for (let i = 0; i < 52; i++) smokeParticles.push({ x: ex + rnd(-30, 30), y: ey + rnd(-30, 30), vx: rnd(-2.6, 2.6), vy: rnd(-3.4, 1.2), life: 60 + rnd(0, 70), maxLife: 130, size: 6 + rnd(0, 11), color: i % 3 ? '#2a2a2a' : '#e8883a' });
+    later(() => { try { triggerHitExplosionEffect(ex + 22, ey - 12, 160); } catch (e) {} screenShakeIntensity = 16; }, 300);
+    later(() => { try { triggerHitExplosionEffect(ex - 18, ey + 14, 120); } catch (e) {} screenShakeIntensity = 10; }, 620);
+    const now = Date.now();
+    for (const g of CP.germans) { if (g.crewB) continue; g.panic = { t0: now + rnd(0, 500), ang: Math.atan2(g.y - ey, g.x - ex) + rnd(-0.8, 0.8), sp: rnd(3.0, 4.2) }; }
+    tank.su85Sharpshooter = false; tank.skillState = 'ready';
+    suGoSpectator(); setCam3([ex, ey, CP.heroZoom * 0.85, 0.07, 0.05]);
+    const Bq = SU1.b;
+    runScript([
+        { wait: 1800 },
+        SUP('命中了！它直接炸了！'), SUY('彈藥架被打穿了。……一發就夠了。'),
+        { fn: () => setCam3([F.x, F.y, CP.heroZoom * 0.78, 0.04, 0.03]) }, { wait: 1800 },
+        SUN('營地一片混亂。德軍士兵四散奔逃，有人朝著樹林胡亂地揮手。'),
+        SUV('他們在亂跑……沒有人知道我們在哪。'),
+        { fn: () => setCam3([Bq.x, Bq.y, CP.heroZoom * 1.0, 0.06, 0.04]) }, { wait: 800 },
+        SUH('等等……看另一輛四號。'),
+        { a: done => playBoarding(CP.p4b, CP.crewB, done) },
+        { fn: () => { CP.p4bAim = true; rumble(); } },
+        SUN('另一輛四號的車組衝進了車體。發動機轟然啟動，炮塔緩緩轉向林子的方向。'),
+        SUV('車長！他們發現我們了！'), SUY('他們在轉炮塔——'), SUH('調頭！維克多，全速離開這裡！'), SUV('收到！抓穩了！'),
+        { fn: su1StartFlee }
+    ]);
+}
+function su1StartFlee() {
+    const e = CP.p4b, T = TANK_TEMPLATES.Panzer4;
+    e.cpScripted = false; e.cpAdvance = true; e.hp = e.maxHp = T.hp; e.maxSpeed = 2.1; e.lastShotTime = Date.now() + 2400; e.shotCooldown = (e.shotCooldown || 4000) * 1.6;
+    CP.p4bAim = false; CP.hold = false;
+    enterTankMode('suFlee');
+    CP.skillLocked = true; tank.su85Sharpshooter = false; skillBtn.classList.add('cp-locked');
+    CP.step = 'suFlee'; CP.objective = null; setPrompt('調轉車頭，全速撤離！開往東邊的撤離點');
+}
+function su1Escaped() {
+    CP.step = 'suEnd'; CP.busy = true; setPrompt('');
+    resetJoystick(joystickLeft); resetJoystick(joystickRight); tank.speed = 0;
+    if (CP.p4b) { CP.p4b.cpAdvance = false; CP.p4b.cpScripted = true; CP.p4b.speed = 0; }
+    leftContainer.style.visibility = 'hidden'; rightContainer.style.display = 'none'; shootBtn.style.display = 'none'; skillBtn.style.display = 'none';
+    runScript([
+        { wait: 1200 },
+        SUV('……沒有追上來了。'), SUP('哈、哈……我的手還在抖。'), SUY('第一發就中了。車長，你下令的時機很準。'),
+        SUH('是你們一起完成的。少了任何一個人，打不出那一炮。'),
+        SUP('可是車長，第二輛四號……我們差一點就被它咬住了。'), SUH('所以今天只是開始。回營地，天黑以前把車檢查一遍。'), SUV('明白，車長。'),
+        { a: done => { fadeTo(1, 1500); later(done, 1900); } },
+        { fn: () => { $('cpFade').style.transition = ''; suEndChapter(1, '第一章　完'); } }
+    ]);
+}
+
+// ================================================================ 第二章：鋼鐵中的人們
+const SU_TALK = {
+    viktor: () => [
+        SUH('維克多，這輛 SU-85 的狀況怎麼樣？'),
+        SUV('車長。履帶有一節銷子鬆了，我早上已經換過了。引擎……今天的聲音有一點點悶，我還在聽。'),
+        SUH('你聽得出來？'), SUV('開了六年卡車，早就習慣了。聲音不對，通常就是要出事的前兆。'),
+        SUV('還有一件事。SU-85 沒有旋轉炮塔，要瞄準就得轉整個車身，而且車頭很重。請車長記得，轉彎的時候我需要一點時間。'),
+        SUH('我會記得。你以前在礦區開車，習慣這裡的路嗎？'), SUV('礦區的路比這裡更糟。這裡至少不會突然塌掉。'),
+        { fn: () => { CP.camFocus = tank; CP.zoomWant = CP.heroZoom * 1.2; rumble(); screenShakeIntensity = 6; for (let i = 0; i < 30; i++) later(() => { const a = tank.bodyAngle + Math.PI; smokeParticles.push({ x: tank.x + Math.cos(a) * 62 + rnd(-8, 8), y: tank.y + Math.sin(a) * 62 + rnd(-8, 8), vx: Math.cos(a) * rnd(0.2, 0.9), vy: Math.sin(a) * rnd(0.2, 0.9) - 0.3, life: 50 + rnd(0, 30), maxLife: 80, size: 4 + rnd(0, 5), color: '#6f747a' }); }, i * 90); } },
+        { wait: 3200 },
+        SUV('聽到了嗎？沉穩、均勻。只要引擎的聲音是這樣，我就能把車開到任何地方。'),
+        SUH('有你在，我很放心。'), SUV('……謝謝車長。我會盡力。')
+    ],
+    yegor: () => [
+        SUH('葉戈爾，在忙什麼？'), SUY('擦瞄準鏡。鏡片上只要有一粒灰，九百公尺外就會偏一個人頭那麼寬。'),
+        SUH('你以前真的是獵人？'), SUY('嗯。在西伯利亞，我追過一頭鹿整整兩天。'),
+        SUY('當獵人學會的第一件事是等。等風向、等呼吸、等對方露出破綻。'),
+        SUY('神射手模式也是一樣。車身不能動，但我們可以看得更遠、打得更準。代價是……一旦被發現，我們就跑不掉。'),
+        SUH('所以使用的時機很重要。'), SUY('是的。看清楚、確認退路，再開火。'),
+        { fn: () => { setCam3([tank.x + 900, tank.y - 60, CP.heroZoom * 0.66, 0.012, 0.012]); } }, { wait: 4200 },
+        SUY('這個距離，我閉著眼睛都知道炮彈會落在哪裡。'),
+        { fn: () => { setCam3([(CP.hero.x + CP.crew[1].x) / 2, (CP.hero.y + CP.crew[1].y) / 2, CP.heroZoom, 0.05, 0.05]); } },
+        SUY('車長，記得：第一發永遠最重要。'), SUH('我記住了。')
+    ],
+    pavel: () => [
+        SUP('車長！來得正好，嚐嚐這個！'), SUH('這是什麼？'), SUP('糖！我省下來的。裝填的時候嘴裡有一點甜的，心情就不會那麼糟。'),
+        SUH('一發炮彈有多重？'), SUP('SU-85 的 85 毫米炮彈，十幾公斤。我小時候天天搬鐵砧，這個還算輕的。'),
+        SUP('不過車長，開火之後別忘了，我裝填需要一點時間。這段時間你最好找個掩護。'),
+        { a: done => { const p = CP.crew[2], t = tank, back = { x: t.x - 90, y: t.y + 60 }, home = { x: p.x, y: p.y }; CP.camFocus = { x: (t.x + p.x) / 2, y: (t.y + p.y) / 2 }; CP.zoomWant = CP.heroZoom * 1.1; p.carry = true; p.goto = back; p.gs = 2.0; p.gotoDone = () => { p.carry = false; p.goto = home; p.gs = 2.0; p.gotoDone = () => { done(); }; }; } },
+        SUP('看，沒問題吧？……其實我緊張的時候會一直講話，如果吵到你，請直接說。'), SUH('不會，這樣很好。')
+    ]
+};
+function su2Intro() {
+    CP.step = 'su2intro'; CP.busy = true; CP.canMove = false;
+    $('cpFade').style.display = 'block'; $('cpFade').style.opacity = 1;
+    spectatorCamera.x = CP.hero.x; spectatorCamera.y = CP.hero.y; spectatorCamera.zoom = CP.heroZoom * 0.75; CP.zoomWant = CP.heroZoom; CP.camFocus = null; CP.zoomK = 0.04;
+    runScript([
+        { fn: () => { fadeTo(0, 1800); bigText('同日傍晚　後方森林營地', 3600); } }, { wait: 3000 },
+        SUN('炊煙在樹梢上散開。營地裡飄著湯的味道。'),
+        SUH('終於可以喘口氣了。'), SUN('SU-85 停在樹蔭下，車體上還留著早上逃跑時濺起的泥。'),
+        { fn: () => { CP.busy = false; CP.canMove = true; $('cpMove').style.display = 'block'; leftContainer.style.visibility = 'visible'; initFixedJoystickPositions(); CP.step = 'su2talk'; CP.zoomK = 0.06; setPrompt('走近車組成員，逐一交談，認識他們'); } }
+    ]);
+}
+function su2Talk(c) {
+    CP.busy = true; CP.canMove = false; CP.resetMove(); setPrompt(''); const h = CP.hero;
+    h.ang = Math.atan2(c.y - h.y, c.x - h.x); c.ang = Math.atan2(h.y - c.y, h.x - c.x);
+    CP.camFocus = { x: (h.x + c.x) / 2, y: (h.y + c.y) / 2 }; CP.zoomWant = CP.heroZoom * 1.15; $('cpMove').style.display = 'none';
+    cardShow(SU_PROFILES[c.key], () => runScript(SU_TALK[c.key](), () => {
+        c.done = true; CP.camFocus = null; CP.zoomWant = CP.heroZoom;
+        if (CP.crew.every(m => m.done)) su2Gather();
+        else { CP.busy = false; CP.canMove = true; $('cpMove').style.display = 'block'; CP.step = 'su2talk'; setPrompt('繼續與其他車組成員交談'); }
+    }));
+}
+function su2Gather() {
+    CP.step = 'su2gather'; CP.busy = true; CP.canMove = false; CP.resetMove(); setPrompt(''); $('cpMove').style.display = 'none'; leftContainer.style.visibility = 'hidden';
+    const F = SU2.fire, spots = [{ x: F.x - 70, y: F.y + 10 }, { x: F.x + 8, y: F.y - 72 }, { x: F.x + 72, y: F.y + 14 }, { x: F.x - 6, y: F.y + 76 }], who = [CP.hero, CP.crew[0], CP.crew[1], CP.crew[2]];
+    CP.camFocus = { x: F.x - 20, y: F.y }; CP.zoomWant = CP.heroZoom * 1.1;
+    runScript([
+        SUN('夜幕降臨。營火亮了起來，四個人慢慢聚到了火堆旁。'),
+        { a: done => { let n = 0; who.forEach((p, i) => { p.goto = spots[i]; p.gs = 1.9; p.gotoDone = q => { q.ang = Math.atan2(F.y - q.y, F.x - q.x); if (++n === who.length) done(); }; }); } },
+        SUP('來，湯好了！今天算是慶祝我們活著回來！'), SUV('我的手到現在還在發抖。'), SUP('那就多喝一碗，抖著抖著就暖了。'),
+        SUY('第一發就中了。……是車長下令的時機好。'), SUH('是你們一起完成的。SU-85 少了任何一個人，都打不出那一炮。'),
+        SUV('我還是會擔心。第二輛四號追上來的時候，我整個背都是冷的。'), SUH('你開得很好。我說過，我很放心。'),
+        SUP('那乾杯吧！用湯！'), SUY('……乾杯。'), SUV('乾杯。'), SUH('乾杯。今晚好好休息，明天還有任務。'),
+        SUN('火光映在四個人的臉上。這是 SU-85 的車組，一個完整的整體，在這個夜晚真正成形。'),
+        { a: done => { fadeTo(1, 1700); later(done, 2100); } },
+        { fn: () => { $('cpFade').style.transition = ''; suEndChapter(2, '第二章　完'); } }
+    ]);
+}
+
+// ---------------------------------------------------------------- 每幀
+function suPre(dt, dS, now) {
+    updateFollowers(dS);
+    if (CP.fire && Math.random() < 0.35) smokeParticles.push({ x: CP.fire.x + rnd(-5, 5), y: CP.fire.y + rnd(-5, 5), vx: rnd(0.05, 0.35), vy: -rnd(0.5, 0.9), life: 70 + rnd(0, 40), maxLife: 110, size: 4 + rnd(0, 4), color: '#9aa0a6' });
+    if (CP.su === 1 && CP.germans) {
+        for (const g of CP.germans) {
+            if (g.hidden) continue;
+            if (g.panic) {
+                const s = g.panic; if (now < s.t0) continue; const tt = (now - s.t0) / 1000;
+                s.ang += rnd(-0.1, 0.1); g.x += Math.cos(s.ang) * s.sp * dS; g.y += Math.sin(s.ang) * s.sp * dS; g.ang = turnTo(g.ang, s.ang, 0.4); g.walk += s.sp * dS * 0.45; g.moving = true; collideCircle(g, 12);
+                if (tt > 4.5) { g.alpha = Math.max(0, 1 - (tt - 4.5) / 1.2); if (g.alpha <= 0) g.hidden = true; }
+            } else if (g.patrol && !CP.boom) {
+                const w = g.patrol[g.pi], dx = w.x - g.x, dy = w.y - g.y, d = Math.hypot(dx, dy);
+                if (d < 8) g.pi = (g.pi + 1) % g.patrol.length; else { const sp = 0.9 * dS; g.x += dx / d * sp; g.y += dy / d * sp; g.ang = turnTo(g.ang, Math.atan2(dy, dx), 0.12); g.walk += sp * 0.4; g.moving = true; }
+            } else if (!g.goto && !CP.boarding) { g.moving = false; g.ang += Math.sin(now / 1700 + g.x) * 0.004; }
+        }
+        const e = CP.p4b; if (e && CP.p4bAim && e.hp > 0 && e.cpScripted) e.turretAngle = turnTo(e.turretAngle, Math.atan2(tank.y - e.y, tank.x - e.x), 0.03);
+    }
+    if (CP.su === 2 && CP.step === 'su2talk' && !CP.busy) {
+        const h = CP.hero, c = CP.crew.find(m => !m.done && Math.hypot(m.x - h.x, m.y - h.y) < 112);
+        if (c) su2Talk(c);
+    }
+}
+function suPost() { if (CP.su === 1) su1Post(); }
+
+// ---------------------------------------------------------------- 繪製
+function drawFire(f, now) {
+    const c = ctx, t = now / 1000; c.save(); c.translate(f.x, f.y);
+    const g = c.createRadialGradient(0, 0, 6, 0, 0, 150); g.addColorStop(0, 'rgba(255,170,70,0.34)'); g.addColorStop(1, 'rgba(255,170,70,0)'); c.fillStyle = g; c.beginPath(); c.arc(0, 0, 150, 0, 6.283); c.fill();
+    c.strokeStyle = '#3a2a1a'; c.lineWidth = 6; c.lineCap = 'round'; for (let i = 0; i < 3; i++) { const a = i * 2.1 + 0.4; c.beginPath(); c.moveTo(Math.cos(a) * 15, Math.sin(a) * 15); c.lineTo(-Math.cos(a) * 15, -Math.sin(a) * 15); c.stroke(); }
+    for (let i = 0; i < 5; i++) { const fl = 10 + 6 * Math.sin(t * 9 + i * 1.7), a = i * 1.256; c.fillStyle = i % 2 ? '#ffb23a' : '#ff7a1c'; c.beginPath(); c.ellipse(Math.cos(a) * 5, Math.sin(a) * 5, fl * 0.5, fl * 0.8, a, 0, 6.283); c.fill(); }
+    c.restore();
+}
+function drawDecorSu(vr) {
+    const c = ctx, F = CP.fire; if (!F) return;
+    c.save(); c.fillStyle = 'rgba(118,110,98,0.34)'; c.beginPath(); c.ellipse(F.x, F.y + 10, CP.su === 1 ? 420 : 520, CP.su === 1 ? 300 : 360, 0, 0, 6.283); c.fill();
+    c.fillStyle = 'rgba(70,64,56,0.3)'; c.beginPath(); c.ellipse(F.x, F.y + 6, 110, 84, 0, 0, 6.283); c.fill(); c.restore();
+}
+function drawTopSu() {
+    try {
+        const c = ctx, now = Date.now();
+        if (CP.fire) drawFire(CP.fire, now);
+        if (!isSpectatorMode) for (const p of CP.people.slice().sort((a, b) => a.y - b.y)) if (!p.hidden && suSeen(p)) drawPerson(p, now);
+        if (CP.su === 2 && CP.step === 'su2talk' && !CP.busy) for (const m of CP.crew) if (!m.done) drawBang(m, now);
+        if (CP.su === 1 && CP.step === 'suAim' && CP.p4a && CP.p4a.hp > 0 && suSeen(CP.p4a)) {   // 目標標示
+            const a = CP.p4a, b = Math.sin(now / 180) * 4, s = 48 + b; c.save(); c.strokeStyle = '#ff4a3a'; c.lineWidth = 3; c.lineCap = 'round';
+            for (const [sx, sy] of [[-1, -1], [1, -1], [1, 1], [-1, 1]]) { c.beginPath(); c.moveTo(a.x + sx * s, a.y + sy * (s - 16)); c.lineTo(a.x + sx * s, a.y + sy * s); c.lineTo(a.x + sx * (s - 16), a.y + sy * s); c.stroke(); } c.restore();
+        }
+        if (CP.su === 1 && CP.step === 'suFlee') {   // 撤離點與指向箭頭
+            const E = SU1.exit, p = 1 + Math.sin(now / 260) * 0.12; c.save(); c.translate(E.x, E.y); c.strokeStyle = 'rgba(233,194,90,0.95)'; c.lineWidth = 5; c.beginPath(); c.arc(0, 0, 120 * p, 0, 6.283); c.stroke();
+            c.fillStyle = 'rgba(233,194,90,0.18)'; c.fill(); c.fillStyle = '#e9c25a'; c.font = 'bold 26px sans-serif'; c.textAlign = 'center'; c.fillText('撤離點', 0, -140); c.restore();
+            const ang = Math.atan2(E.y - tank.y, E.x - tank.x), r = 120; c.save(); c.translate(tank.x + Math.cos(ang) * r, tank.y + Math.sin(ang) * r); c.rotate(ang); c.fillStyle = 'rgba(233,194,90,0.9)'; c.strokeStyle = '#3a2a08'; c.lineWidth = 2;
+            c.beginPath(); c.moveTo(18, 0); c.lineTo(-8, -13); c.lineTo(-3, 0); c.lineTo(-8, 13); c.closePath(); c.fill(); c.stroke(); c.restore();
+        }
+    } catch (e) {}
+}
+
+
+// 章節結束畫面：有下一章就顯示「下一章」按鈕（IS-2 與 SU-85 共用）
+{
+    const _endN = endChapter;
+    endChapter = function () { const r = _endN.apply(this, arguments); try { const hasNext = CP.su ? CP.su < 2 : (CP.ch >= 1 && CP.ch < 12); $('cpNextBtn').style.display = hasNext ? '' : 'none'; } catch (e) {} return r; };
+    $('cpNextBtn').addEventListener('click', () => { const su = CP.su, ch = CP.ch; backToMenuAction(); cleanup(false); if (su) suStart(su + 1); else startChapter(ch + 1); });
+}
+// SU-85 玩家戰車畫完後，在上面蓋一層灌木（讓它看起來伏在樹叢裡）
+{ const _rstS = renderSpecificTank; renderSpecificTank = function (t) { const r = _rstS.apply(this, arguments); if (t === tank && CP.su === 1 && CP.thicket) suDrawThicket(); return r; }; }
+function suDrawThicket() {
+    const c = ctx, tm = Date.now() / 1000;
+    for (const k of CP.thicket) {
+        const sway = Math.sin(tm * 1.3 + k.s) * 1.6; c.save(); c.translate(k.x + sway, k.y);
+        c.fillStyle = 'rgba(0,0,0,0.18)'; c.beginPath(); c.ellipse(4, 6, k.r, k.r * 0.8, 0, 0, 6.283); c.fill();
+        c.fillStyle = k.snow ? '#3b5a3c' : '#2f4a30'; c.beginPath(); c.arc(0, 0, k.r, 0, 6.283); c.fill();
+        c.fillStyle = k.snow ? '#4d7048' : '#3d6140'; c.beginPath(); c.arc(-k.r * 0.25, -k.r * 0.2, k.r * 0.62, 0, 6.283); c.fill();
+        if (k.snow) { c.fillStyle = 'rgba(235,242,248,0.9)'; c.beginPath(); c.ellipse(k.r * 0.1, -k.r * 0.35, k.r * 0.5, k.r * 0.28, 0.3, 0, 6.283); c.fill(); }
+        c.restore();
+    }
+}
+
 // ================================================================ 離開戰役 / 還原
 function cleanup(silent) {
+    suCleanup();
     clearTimers(); clearTimeout(promptTimer); clearInterval(D.timer);
     const wasActive = CP.active;
     actBtn6.style.display = 'none'; stopDuelMusic(); clearStamp12(); if (document.getElementById('cpCap8')) bar8(false);
@@ -17748,8 +18235,8 @@ MP.sendStrike=function(s){if(!MP.active)return;sendEvent({k:'a',x:r1(s.x),y:r1(s
 MP.sendTree=function(b,a){if(!MP.active)return;sendEvent({k:'t',x:r1(b.x),y:r1(b.y),a:r3(a)});};   // 坦克壓倒樹：通知其他玩家同一棵樹也倒下
 function applyHit(ev){
   const syn={kind:'tankShell',x:ev.x,y:ev.y,vx:ev.vx||1,vy:ev.vy||0,damage:Math.min(1500,ev.d|0),pen:99999,guaranteedPen:true,shockStun:!!ev.st,mpRemote:false,mpHit:true};
-  if(ev.to===room.uid){if(!tank.isDead&&!isSpectatorMode)processingArmorHit(syn,tank,true);}
-  else if(ev.to==='host'&&MP.isHost){const e=MP.hostElites[+ev.ei];if(e&&e.hp>0)processingArmorHit(syn,e,false);}
+  if(ev.to===room.uid){if(tank.type==='IS2'&&tank.skillState==='active'){try{triggerSparkParticles(tank.x,tank.y);}catch(e){}return;}if(!tank.isDead&&!isSpectatorMode)processingArmorHit(syn,tank,true);}   // IS-2 護盾開啟：擋下對手的傷害
+  else if(ev.to==='host'&&MP.isHost){const e=MP.hostElites[+ev.ei];if(e&&e.hp>0){if(e.type==='IS2'&&e.skillState==='active')return;processingArmorHit(syn,e,false);}}
 }
 MP.eliteTarget=function(e){
   const c=[];if(!tank.isDead&&!isSpectatorMode)c.push(tank);
