@@ -1656,6 +1656,7 @@
         <div class="cp-row">
             <button type="button" class="cp-btn cp-chap" id="suChap1"><span class="cp-vt"><span class="cp-vno">第一章：</span>森林中的獵人</span></button>
             <button type="button" class="cp-btn cp-chap" id="suChap2"><span class="cp-vt"><span class="cp-vno">第二章：</span>鋼鐵中的人們</span></button>
+            <button type="button" class="cp-btn cp-chap" id="suChap3"><span class="cp-vt"><span class="cp-vno">第三章：</span>暗處的獵手</span></button>
         </div>
     </div>
 <div id="cpStory">
@@ -6085,9 +6086,9 @@ function triggerTankDeathWreck(t) {
         hitEffects[effIdx].particles.push({ x: t.x, y: t.y, vx: Math.cos(pAngle) * pSpeed, vy: Math.sin(pAngle) * pSpeed, color: Math.random() > 0.4 ? '#d35400' : (Math.random() > 0.3 ? '#f39c12' : '#2c3e50'), size: 6 + Math.random() * 8, life: 30 + Math.random() * 30 });
     }
     playTankWreckSound(t);
-    const wreck = { type: t.type, x: t.x, y: t.y, bodyAngle: t.bodyAngle, turretAngle: t.turretAngle, size: t.size, fireParticles: [], age: 0 };
+    const wreck = { type: t.type, x: t.x, y: t.y, bodyAngle: t.bodyAngle, turretAngle: t.turretAngle, size: t.size, fireParticles: [], age: 0, cpTruck: t.cpTruck };
     wrecks.push(wreck);
-    if (t.type !== 'SU85' && t.type !== 'Jagdpanther' && Math.random() < 0.4) launchTurret(wreck);   // 彈藥殉爆，炮塔被炸飛
+    if (!t.cpTruck && t.type !== 'SU85' && t.type !== 'Jagdpanther' && Math.random() < 0.4) launchTurret(wreck);   // 彈藥殉爆，炮塔被炸飛
 }
 
 function triggerInfantryDeath(inf) {
@@ -17014,7 +17015,7 @@ document.addEventListener('click', e => {
     draw = function () {
         _draw();
         if (!CP.active) return;
-        if (CP.night && isSpectatorMode) drawNight();
+        if (CP.night && isSpectatorMode) drawNight(); else if (CP.night && CP.su === 3 && !isSpectatorMode) suNightTank();
         if ((CP.ch === 5 || CP.ch === 6 || CP.ch === 9 || CP.ch === 12) && CP.dusk) { ctx.save(); ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.fillStyle = 'rgba(150,62,20,0.3)'; ctx.fillRect(0, 0, canvas.width, canvas.height); ctx.restore(); }
         if (isSpectatorMode && CP.canMove && !CP.busy) { ctx.save(); ctx.setTransform(1, 0, 0, 1, 0, 0); drawJoystickKnob(joystickLeft); ctx.restore(); }
     };
@@ -17048,7 +17049,7 @@ document.addEventListener('click', e => {
 // ================================================================ SU-85 劇本（第一章：森林中的獵人 / 第二章：鋼鐵中的人們）
 const SU_KEY = 'tankGame.su85Progress';
 const suProg = { done: [] };
-try { const v = JSON.parse(localStorage.getItem(SU_KEY)); if (v && Array.isArray(v.done)) { suProg.done = v.done.filter(n => n === 1 || n === 2); suProg.badgeSeen = !!v.badgeSeen; } } catch (e) {}
+try { const v = JSON.parse(localStorage.getItem(SU_KEY)); if (v && Array.isArray(v.done)) { suProg.done = v.done.filter(n => n >= 1 && n <= 3); suProg.badgeSeen = !!v.badgeSeen; } } catch (e) {}
 const suSaveProg = () => { try { localStorage.setItem(SU_KEY, JSON.stringify(suProg)); } catch (e) {} };
 const suDone = n => suProg.done.includes(n), suUnlocked = n => n === 1 || suDone(n - 1) || suDone(n);
 const CPE_DEFAULT_TEXT = $('cpEnd').querySelector('.cpe-text').textContent;
@@ -17059,7 +17060,8 @@ const showSuSelect = () => { showScreen('suChapterSelect'); if (window.suRefresh
     let cur = 0, x0 = null, swiped = false, opened = false;
     const INFO = [
         'SU-85 伏在林緣的灌木叢裡，監視一支德軍小隊。教學：神射手模式、第一發炮彈，以及隨後驚險的撤離。',
-        '營火旁，車組成員逐一登場。認識維克多、葉戈爾與帕維爾，以及他們與這輛 SU-85 之間的故事。'
+        '營火旁，車組成員逐一登場。認識維克多、葉戈爾與帕維爾，以及他們與這輛 SU-85 之間的故事。',
+        '深夜，一支德軍補給車隊沿北面公路開往前線。314 號伏在雪林的黑暗裡，屏住呼吸等待。'
     ];
     const desc = document.createElement('div'), note = document.createElement('div'); desc.id = 'suChapDesc'; note.id = 'suChapLockNote'; row.append(desc, note);
     const lastShown = () => { const k = cards.findIndex((c, i) => !suUnlocked(i + 1)); return k < 0 ? cards.length - 1 : k; };
@@ -17095,8 +17097,9 @@ $('suChapBack').addEventListener('click', showTankSelect);
 Object.assign(SPEAKER_COL, { '維克多': '#8fd6c8', '葉戈爾': '#e6d8a8', '帕維爾': '#f2a8c4' });
 STYLE.german = { coat: '#5b6052', coat2: '#434a3b', cap: '#3d4640', trim: '#9aa092' };
 const SU_STORY = {
-    1: '<div class="cps-h">第一章<br>森林中的獵人</div><div class="cps-meta">時間：1944年8月　清晨 06:10</div><div class="cps-meta">地點：東線・白樺林邊緣</div><p>SU-85 是為了獵殺坦克而生的戰車。</p><p>沒有旋轉炮塔，只有一門長長的 85 毫米炮，<br>和一個願意耐心等待的車組。</p><p>今天，他們潛入林子，<br>要弄清楚一支德軍小隊的位置。</p><p>而第一發炮彈，<br>往往決定了誰能活著回來。</p>',
-    2: '<div class="cps-h">第二章<br>鋼鐵中的人們</div><div class="cps-meta">時間：同日傍晚</div><div class="cps-meta">地點：後方森林營地</div><p>逃出來了。</p><p>夜幕降臨，車組在樹林深處的營地休整。</p><p>車長終於有時間，<br>好好認識這輛 SU-85 裡的每一個人。</p>'
+    1: '<div class="cps-h">第一章<br>森林中的獵人</div><div class="cps-meta">時間：1944年8月下旬　清晨 05:40</div><div class="cps-meta">地點：東線・白樺林邊緣</div><p>霧還沒有散。</p><p>近衛自行火炮團的 314 號 SU-85，<br>沿著林間小路悄悄開進樹林，<br>在一片灌木叢後熄了火。</p><p>前方的空地上，<br>有炊煙升起。</p>',
+    2: '<div class="cps-h">第二章<br>鋼鐵中的人們</div><div class="cps-meta">時間：1944年8月下旬　傍晚</div><div class="cps-meta">地點：後方森林營地</div><p>天黑以前，314 號退回了營地。</p><p>炊事兵在林子裡生起了火，<br>疲憊的人們三三兩兩坐下。</p><p>清晨的那一炮，<br>讓車長第一次認真地看著<br>這輛戰車裡的每一個人。</p>',
+    3: '<div class="cps-h">第三章<br>暗處的獵手</div><div class="cps-meta">時間：1944年8月下旬　深夜 23:10</div><div class="cps-meta">地點：近衛自行火炮團・營部帳篷</div><p>戰線在夜裡也不會停下。</p><p>偵察兵傳回消息：<br>德軍的補給車隊，<br>會在午夜前後<br>沿著北面的公路向東開往前線。</p><p>營部決定，<br>不用大部隊，<br>只派出一輛車。</p>'
 };
 const SU_PROFILES = {
     viktor: { role: '駕　駛　員', name: '維克多・索科洛夫', rows: [['年齡', '24歲'], ['性格', '謹慎、愛操心，話不多，但每一句都經過思考。'], ['經歷', '以前是礦區的卡車司機，在雪地與爛泥裡開了六年車。'], ['特點', '光聽引擎的聲音，就能判斷哪裡出了問題。']] },
@@ -17114,9 +17117,9 @@ function suStart(n) {
     unlockAudio(); hideAllMenus();
     const st = $('cpStoryText'); $('cpStory').style.display = 'block'; st.classList.remove('run'); void st.offsetWidth; st.classList.add('run');
 }
-function suBegin() { suWorld(CP.su); if (CP.su === 1) su1Intro(); else su2Intro(); }
+function suBegin() { if (CP.su === 3) { suWorld3(); su3Intro(); return; } suWorld(CP.su); if (CP.su === 1) su1Intro(); else su2Intro(); }
 function suCleanup() {
-    CP.su = 0; CP.hold = false; CP.thicket = null; CP.germans = null; CP.p4a = CP.p4b = null; CP.fire = null; CP.boom = false; CP.p4bAim = false;
+    CP.su = 0; CP.hold = false; CP.thicket = null; CP.cv3 = null; CP.night = false; CP.lights = []; CP.germans = null; CP.p4a = CP.p4b = null; CP.fire = null; CP.boom = false; CP.p4bAim = false;
     try { suPulse(skillBtn, false); suPulse(shootBtn, false); $('cpEnd').querySelector('.cpe-text').textContent = CPE_DEFAULT_TEXT; } catch (e) {}
 }
 
@@ -17272,7 +17275,7 @@ function su1StartTutorial() {
     enterTankMode('suSkill');
     CP.skillLocked = false; skillBtn.classList.remove('cp-locked'); setSkillIcon(tank.type); suPulse(skillBtn, true);
     CP.hold = true;   // 教學期間不能開走：只能在原地瞄準
-    CP.step = 'suSkill'; CP.aimT = Date.now(); setPrompt('點擊右側的技能按鈕，開啟「神射手」模式');
+    CP.step = 'suSkill'; CP.aimT = Date.now(); setPrompt('葉戈爾在等你的命令：啟動神射手瞄準（右側技能鍵）');
 }
 function su1Post() {
     const now = Date.now();
@@ -17280,11 +17283,11 @@ function su1Post() {
     else if (CP.step === 'suFlee' && tank.x < SU1.tank.x - 220) tank.x = SU1.tank.x - 220;   // 撤離時不能折返回營地
     if ((CP.step === 'suSkill' || CP.step === 'suAim') && CP.p4a && CP.p4a.hp <= 0 && !CP.boom) { suPulse(skillBtn, false); suPulse(shootBtn, false); su1Boom(); return; }
     if (CP.step === 'suSkill') {
-        if (tank.su85Sharpshooter) { suPulse(skillBtn, false); suPulse(shootBtn, true); CP.step = 'suAim'; CP.aimT = now; setPrompt('用左搖桿微調車身，讓準星對準離我們最近的四號戰車，然後按下開火鍵'); }
+        if (tank.su85Sharpshooter) { suPulse(skillBtn, false); suPulse(shootBtn, true); CP.step = 'suAim'; CP.aimT = now; setPrompt('穩住車身，讓準星對準離我們最近的那輛四號，然後下令開火'); }
     } else if (CP.step === 'suAim') {
-        if (!tank.su85Sharpshooter) { suPulse(shootBtn, false); suPulse(skillBtn, true); CP.step = 'suSkill'; setPrompt('點擊右側的技能按鈕，開啟「神射手」模式'); return; }
+        if (!tank.su85Sharpshooter) { suPulse(shootBtn, false); suPulse(skillBtn, true); CP.step = 'suSkill'; setPrompt('葉戈爾在等你的命令：啟動神射手瞄準（右側技能鍵）'); return; }
         if (CP.p4a.hp <= 0) { suPulse(shootBtn, false); su1Boom(); return; }
-        if (now - CP.aimT > 30000) { CP.aimT = now; toast('提示：目標在前方的營地。轉動車身讓準星對準它，再開火'); }
+        if (now - CP.aimT > 30000) { CP.aimT = now; toast('目標在前方的營地。慢慢轉動車身，讓準星對準它，再開火'); }
     } else if (CP.step === 'suFlee') {
         if (Math.hypot(tank.x - SU1.exit.x, tank.y - SU1.exit.y) < 150) su1Escaped();
     }
@@ -17323,7 +17326,7 @@ function su1StartFlee() {
     CP.p4bAim = false; CP.hold = false;
     enterTankMode('suFlee');
     CP.skillLocked = true; tank.su85Sharpshooter = false; skillBtn.classList.add('cp-locked');
-    CP.step = 'suFlee'; CP.objective = null; setPrompt('調轉車頭，全速撤離！開往東邊的撤離點');
+    CP.step = 'suFlee'; CP.objective = null; setPrompt('調頭！全速向東撤離，離開他們的視線');
 }
 function su1Escaped() {
     CP.step = 'suEnd'; CP.busy = true; setPrompt('');
@@ -17414,7 +17417,8 @@ function su2Gather() {
 function suPre(dt, dS, now) {
     updateFollowers(dS);
     if (CP.fire && Math.random() < 0.35) smokeParticles.push({ x: CP.fire.x + rnd(-5, 5), y: CP.fire.y + rnd(-5, 5), vx: rnd(0.05, 0.35), vy: -rnd(0.5, 0.9), life: 70 + rnd(0, 40), maxLife: 110, size: 4 + rnd(0, 4), color: '#9aa0a6' });
-    if (CP.su === 1 && CP.germans) {
+    if (CP.su === 3) su3Pre(dt, dS, now);
+    if ((CP.su === 1 || CP.su === 3) && CP.germans) {
         for (const g of CP.germans) {
             if (g.hidden) continue;
             if (g.panic) {
@@ -17433,7 +17437,7 @@ function suPre(dt, dS, now) {
         if (c) su2Talk(c);
     }
 }
-function suPost() { if (CP.su === 1) su1Post(); }
+function suPost() { if (CP.su === 1) su1Post(); else if (CP.su === 3) su3Post(); }
 
 // ---------------------------------------------------------------- 繪製
 function drawFire(f, now) {
@@ -17471,11 +17475,11 @@ function drawTopSu() {
 // 章節結束畫面：有下一章就顯示「下一章」按鈕（IS-2 與 SU-85 共用）
 {
     const _endN = endChapter;
-    endChapter = function () { const r = _endN.apply(this, arguments); try { const hasNext = CP.su ? CP.su < 2 : (CP.ch >= 1 && CP.ch < 12); $('cpNextBtn').style.display = hasNext ? '' : 'none'; } catch (e) {} return r; };
+    endChapter = function () { const r = _endN.apply(this, arguments); try { const hasNext = CP.su ? CP.su < 3 : (CP.ch >= 1 && CP.ch < 12); $('cpNextBtn').style.display = hasNext ? '' : 'none'; } catch (e) {} return r; };
     $('cpNextBtn').addEventListener('click', () => { const su = CP.su, ch = CP.ch; backToMenuAction(); cleanup(false); if (su) suStart(su + 1); else startChapter(ch + 1); });
 }
 // SU-85 玩家戰車畫完後，在上面蓋一層灌木（讓它看起來伏在樹叢裡）
-{ const _rstS = renderSpecificTank; renderSpecificTank = function (t) { const r = _rstS.apply(this, arguments); if (t === tank && CP.su === 1 && CP.thicket) suDrawThicket(); return r; }; }
+{ const _rstS = renderSpecificTank; renderSpecificTank = function (t) { if (t && t.cpTruck) { suDrawTruck(t); return; } const r = _rstS.apply(this, arguments); if (t === tank && (CP.su === 1 || CP.su === 3) && CP.thicket) suDrawThicket(); return r; }; }
 function suDrawThicket() {
     const c = ctx, tm = Date.now() / 1000;
     for (const k of CP.thicket) {
@@ -17487,6 +17491,193 @@ function suDrawThicket() {
         c.restore();
     }
 }
+
+// ================================================================ 第三章：暗處的獵手
+const SU3 = { tank: { x: 2250, y: 930 }, road: [[-300, 1720], [600, 1700], [1500, 1650], [2250, 1660], [3100, 1680], [3800, 1720], [4600, 1740]] };
+SU3.cum = [0]; for (let i = 1; i < SU3.road.length; i++) SU3.cum.push(SU3.cum[i - 1] + Math.hypot(SU3.road[i][0] - SU3.road[i - 1][0], SU3.road[i][1] - SU3.road[i - 1][1]));
+SU3.len = SU3.cum[SU3.cum.length - 1];
+function su3At(s) {   // 公路上第 s 公尺處的位置與朝向
+    s = clamp(s, 0, SU3.len - 0.01); let i = 1; while (i < SU3.cum.length - 1 && SU3.cum[i] < s) i++;
+    const a = SU3.road[i - 1], b = SU3.road[i], u = (s - SU3.cum[i - 1]) / (SU3.cum[i] - SU3.cum[i - 1]);
+    return { x: a[0] + (b[0] - a[0]) * u, y: a[1] + (b[1] - a[1]) * u, ang: Math.atan2(b[1] - a[1], b[0] - a[0]) };
+}
+function suWorld3() {
+    CP.prev = { map: chosenMap, type: tank.type, spec: isSpectatorMode };
+    gameMode = 'campaign'; chosenMap = 'snow'; mapScale = 1; isSpectatorMode = true; isCaptureModeEnabled = false; isGreatBattle = false; greatBattle = null;
+    setMapSize(4200, 3000);
+    CP.fire10 = null; CP.park9 = CP.park10 = null;
+    sandbags = []; sandbagRubble = []; infantrySquads = []; infantryCorpses = [];
+    hideAllMenus(); defeatMenuContainer.style.display = 'none';
+    canvas.style.display = 'block'; backToMenuBtn.style.display = 'block'; syncSettingsBtn();
+    capturePointUi.style.display = 'none'; capturePoints = []; gameUi.style.display = 'none';
+    shootBtn.style.display = 'none'; skillBtn.style.display = 'none'; rightContainer.style.display = 'none';
+    leftContainer.style.display = 'flex'; leftContainer.style.visibility = 'hidden';
+    buildings = []; generateSnowMap();
+    buildings = []; snowPlazas = []; snowDecals = [];
+    snowRoads = [{ w: 90, pts: SU3.road.map(p => ({ x: p[0], y: p[1] })) }];
+    const T = SU3.tank;
+    const near = (x, y, m) => (y > 1570 - m && y < 1870 + m) || (x > 1250 - m && x < 3250 + m && y > 980 - m && y < 1870 + m) || Math.hypot(x - T.x, y - T.y) < 170 + m;
+    for (let i = 0, g = 0; i < 300 && g < 6000; g++) {   // 公路北側是密林，南側稀疏
+        const x = rnd(90, 4110), y = rnd(90, 2910); if (near(x, y, 30)) continue; if (y > 1870 && Math.random() < 0.55) continue;
+        const kr = Math.random(), kind = kr < 0.52 ? 'pine' : kr < 0.76 ? 'fir' : 'bare', v = Math.floor(rnd(0, kind === 'pine' ? 4 : kind === 'fir' ? 2 : 3));
+        buildings.push({ x: x - 15, y: y - 15, w: 30, h: 30, isTree: true, tk: kind, tv: v, flip: Math.random() < 0.5 }); i++;
+    }
+    const dirS = Math.PI / 2;
+    for (let i = 0, g = 0; i < 14 && g < 200; g++) { const a = rnd(0, 6.283); if (Math.abs(angDiff(a, dirS)) < 0.6) continue; const r = rnd(150, 250); buildings.push({ x: T.x + Math.cos(a) * r - 15, y: T.y + Math.sin(a) * r - 15, w: 30, h: 30, isTree: true, tk: Math.random() < 0.6 ? 'pine' : 'fir', tv: Math.floor(rnd(0, 2)), flip: Math.random() < 0.5 }); i++; }
+    CP.thicket = [];
+    for (let i = 0, g = 0; i < 24 && g < 300; g++) { const a = rnd(0, 6.283), r = rnd(55, 150); if (r < 105 && Math.abs(angDiff(a, dirS)) < 0.5) continue; CP.thicket.push({ x: T.x + Math.cos(a) * r, y: T.y + Math.sin(a) * r, r: rnd(22, 38), s: rnd(0, 6.28), snow: Math.random() < 0.5 }); i++; }
+    const scatter = (cnt, make, m) => { for (let i = 0, g = 0; i < cnt && g < cnt * 10; g++) { const x = rnd(60, MAP_WIDTH - 60), y = rnd(60, MAP_HEIGHT - 60); if (near(x, y, m)) continue; snowDecals.push(make(x, y)); i++; } };
+    scatter(90, (x, y) => ({ type: 'small', kind: 'bush', x, y, rot: rnd(0, 6.283), sc: rnd(0.7, 1.35), v: Math.floor(rnd(0, 6)) }), 20);
+    scatter(26, (x, y) => ({ type: 'small', kind: 'rock', x, y, rot: rnd(0, 6.283), sc: rnd(0.6, 1.3), v: Math.floor(rnd(0, 6)) }), 20);
+    scatter(40, (x, y) => ({ type: 'mound', x, y, rot: rnd(0, 6.283), r: rnd(26, 62) }), 10);
+    scatter(30, (x, y) => ({ type: 'dune', x, y, rot: rnd(-0.35, -0.05), r: rnd(80, 190) }), 0);
+    allies = []; enemies = []; allyBullets = []; enemyBullets = []; rockets = []; guidedMissiles = []; airStrikes.length = 0; sparks = [];
+    bouncingShells = []; hitEffects = []; muzzleFlashes = []; smokeParticles = []; trackMarks = []; fallenTrees.length = 0; shermanSmokes = []; repairFx = []; impactFx = [];
+    wrecks = []; infantryCorpses = [];
+    tank.type = 'SU85'; initPlayerTankState();
+    tank.x = T.x; tank.y = T.y; tank.bodyAngle = tank.turretAngle = dirS; tank.isDead = false; tank.speed = 0; tank.recoilAt = 0; tank.hp = tank.maxHp; tank.su85Sharpshooter = false;
+    CP.hero = mkPerson({ role: 'hero', x: T.x, y: T.y, ang: 0, style: STYLE.hero, hidden: true });
+    CP.inst = mkPerson({ role: 'inst', x: -9999, y: -9999, hidden: true });
+    CP.crew = []; CP.germans = []; CP.people = [CP.hero, CP.inst]; CP.cannons = [];
+    // ---- 德軍車隊：前後各一輛四號護送，中間三輛補給卡車
+    const mkV = (kind, off) => {
+        const e = mkTankObj('Panzer4', 0, 0, false, 0); e.cpScripted = true; e.cvOff = off; e.cvKind = kind;
+        if (kind === 'truck') { e.cpTruck = true; e.hp = e.maxHp = 45; e.frontArmor = e.sideArmor = 20; e.size = 104; }   // 卡車比坦克長，命中判定也放大
+        return e;
+    };
+    CP.cv3 = [mkV('lead', 0), mkV('truck', -250), mkV('truck', -480), mkV('truck', -710), mkV('tail', -960)];
+    CP.cvS = 1500; CP.cvSpeed = 1.3; CP.cvOn = false; CP.cvHalt = false; CP.burn3 = []; CP.blindT = 0; CP.haltAt = 0;
+    CP.cv3.forEach(v => { const p = su3At(CP.cvS + v.cvOff); v.x = p.x; v.y = p.y; v.bodyAngle = v.turretAngle = p.ang; enemies.push(v); });
+    CP.banter = []; CP.banterT = 0; CP.banterOn = false;
+    CP.night = true; CP.lights = [];
+    CP.skillLocked = true; CP.zoomMul = 1; CP.zoomTarget = 1; CP.camFocus = null; CP.boarding = null; CP.hatchOpen = {}; CP.objective = null; CP.endT = 0; CP.shootDoneT = 0;
+    CP.invuln = true; CP.skillInfinite = false; CP.battle = false; CP.reveal = false; CP.crewGoTank = false; CP.unboard = null; CP.win = false; CP.defeatShown = false;
+    CP.boom = false; CP.p4bAim = false; CP.hold = false;
+    CP.heroZoom = baseCameraScale(330); CP.zoomWant = CP.heroZoom;
+    CP.cx = MAP_WIDTH / 2; CP.cy = MAP_HEIGHT / 2; CP.z0 = Math.min(window.innerWidth / MAP_WIDTH, window.innerHeight / MAP_HEIGHT) * 0.92;
+    spectatorCamera.x = tank.x; spectatorCamera.y = tank.y; spectatorCamera.zoom = CP.heroZoom * 1.1;
+    lastFrameTime = Date.now(); CP.lastT = Date.now();
+    gameActive = true; AirFx.reset(); startBattleMusicSequence(); initFixedJoystickPositions();
+    if (animationId) cancelAnimationFrame(animationId);
+    gameLoop();
+}
+function su3Intro() {
+    CP.step = 'suIntro'; CP.busy = true; CP.canMove = false;
+    $('cpFade').style.display = 'block'; $('cpFade').style.opacity = 1;
+    CP.camFocus = tank; CP.zoomWant = CP.heroZoom * 1.05; CP.zoomK = 0.05; CP.focusK = 0.06;
+    runScript([
+        { fn: () => { fadeTo(0, 2600); bigText('1944年8月下旬　深夜 23:40', 4200); } }, { wait: 4000 },
+        SUN('出發前，營部的軍官只交代了一句話：'),
+        SUN('「他們的補給車隊今晚走北面那條公路。別正面碰他們，讓他們什麼都看不見。」'),
+        SUN('三個小時前，314號悄悄離開了營地。現在，它停在公路北側的雪林裡，引擎早已熄火，連呼吸都放輕了。'),
+        SUY('小時候在林子裡守夜，越安靜，越要把耳朵打開。'),
+        SUV('引擎已經涼了，一發動就會被聽見。所以車長，開火之後，我們就只能待在這裡。'),
+        SUH('我知道。他們反應過來之前，能打多少算多少。'),
+        SUP('我的手心都是汗……可以不要再說「能打多少」嗎？'),
+        { fn: () => setCam3([1250, 1700, CP.heroZoom * 0.55, 0.02, 0.016]) }, { wait: 3400 },
+        SUN('遠處，公路盡頭亮起了幾點微弱的燈光。'),
+        SUY('來了。三輛卡車，前後各有一輛四號護送。'),
+        { fn: () => setCam3(['tank', 0, CP.heroZoom * 1.05, 0.05, 0.05]) }, { wait: 1400 },
+        SUH('等車隊走到我們正前方。卡車先打，護衛車放著。'), SUY('明白。……呼吸放慢。'),
+        { fn: su3Start }
+    ]);
+}
+function su3Start() {
+    enterTankMode('su3Wait');
+    CP.skillLocked = false; skillBtn.classList.remove('cp-locked'); setSkillIcon(tank.type); suPulse(skillBtn, true);
+    CP.hold = true; CP.cvOn = true; CP.step = 'su3Wait'; CP.waitT = Date.now();
+    setPrompt('屏息等待。車隊走近以後，下令啟動神射手瞄準');
+}
+function su3Post() {
+    tank.x = SU3.tank.x; tank.y = SU3.tank.y; tank.speed = 0;   // 伏擊期間不能動
+    if (CP.step === 'su3End') return;
+    if (CP.step === 'su3Wait' && tank.su85Sharpshooter) { suPulse(skillBtn, false); CP.step = 'su3Fire'; setPrompt('瞄準卡車，等它進入準星正中，再下令開火'); }
+    else if (CP.step === 'su3Fire' && !tank.su85Sharpshooter) { CP.step = 'su3Wait'; setPrompt('屏息等待。車隊走近以後，下令啟動神射手瞄準'); }
+    if (!CP.cvHalt && CP.cv3.some(v => v.hp <= 0)) su3Ambushed();
+    if (CP.cv3.filter(v => v.cvKind === 'truck').every(v => v.hp <= 0)) su3Done();
+}
+function su3Ambushed() {
+    CP.cvHalt = true; CP.haltAt = Date.now(); CP.blindT = Date.now() + 2600;
+    for (const v of CP.cv3) if (v.hp > 0 && v.cpTruck) for (let k = 0; k < 2; k++) {   // 卡車上的人跳下車，四散逃命
+        const g = mkPerson({ role: 'npc', x: v.x + rnd(-30, 30), y: v.y + rnd(-26, 26), ang: 0, style: STYLE.german });
+        g.panic = { t0: Date.now() + rnd(300, 1400), ang: (Math.random() < 0.5 ? 1 : -1) * rnd(0.4, 1.2) + (Math.random() < 0.5 ? 0 : Math.PI), sp: rnd(2.6, 3.6) };
+        CP.germans.push(g); CP.people.push(g);
+    }
+    banter([['維克多', '他們停下來了。'], ['葉戈爾', '別急，慢慢來。下一輛。'], ['帕維爾', '護衛車在亂開炮……他們根本不知道我們在哪。']]);
+}
+function su3Done() {
+    CP.step = 'su3End'; CP.busy = true; setPrompt(''); hideBanter(); suPulse(skillBtn, false);
+    resetJoystick(joystickLeft); resetJoystick(joystickRight); tank.su85Sharpshooter = false;
+    leftContainer.style.visibility = 'hidden'; rightContainer.style.display = 'none'; shootBtn.style.display = 'none'; skillBtn.style.display = 'none';
+    runScript([
+        { wait: 2400 },
+        SUY('三輛都解決了。'), SUV('北邊的林子在燒，他們很快就會搜過來。車長，該走了。'),
+        SUH('收車。別弄出聲音。'), SUP('終於可以呼吸了……我整個人都是僵的。'),
+        SUN('黑夜裡，314號悄悄退進了林子深處。公路上的火光，一直亮到了天邊。'),
+        { a: done => { fadeTo(1, 1800); later(done, 2200); } },
+        { fn: () => { $('cpFade').style.transition = ''; suEndChapter(3); } }
+    ]);
+}
+function su3Pre(dt, dS, now) {
+    updateBanter(now);
+    const cv = CP.cv3; if (!cv) return;
+    if (CP.cvOn) {
+        if (CP.cvHalt) CP.cvSpeed = Math.max(0, CP.cvSpeed - 0.035 * dS);
+        CP.cvS += CP.cvSpeed * dS;
+    }
+    for (const v of cv) {
+        if (v.hp <= 0) {
+            if (!v.burn) { v.burn = true; CP.burn3.push({ x: v.x, y: v.y, t0: now }); }
+            continue;
+        }
+        const p = su3At(CP.cvS + v.cvOff); v.x = p.x; v.y = p.y; v.bodyAngle = turnTo(v.bodyAngle, p.ang, 0.25); v.speed = CP.cvSpeed; v.__vs = 0;
+        if (!v.cpTruck && !CP.cvHalt) v.turretAngle = v.bodyAngle + Math.sin(now / 900 + v.cvOff) * 0.45;
+    }
+    // 夜間光源：車頭燈與燃燒的殘骸
+    CP.lights = [];
+    for (const v of cv) if (v.hp > 0) CP.lights.push({ x: v.x + Math.cos(v.bodyAngle) * 90, y: v.y + Math.sin(v.bodyAngle) * 90, r: v.cpTruck ? 210 : 240 });
+    CP.burn3 = CP.burn3.filter(b => now - b.t0 < 26000);
+    for (const b of CP.burn3) {
+        CP.lights.push({ x: b.x, y: b.y, r: 320 });
+        if (Math.random() < 0.6) smokeParticles.push({ x: b.x + rnd(-14, 14), y: b.y + rnd(-14, 14), vx: rnd(0.1, 0.5), vy: -rnd(0.7, 1.3), life: 90 + rnd(0, 60), maxLife: 150, size: 6 + rnd(0, 6), color: Math.random() < 0.3 ? '#e8883a' : '#3a3d42' });
+    }
+    // 護衛戰車看不見我們：停車後朝森林胡亂開炮
+    if (CP.cvHalt && now > CP.blindT && CP.step !== 'su3End') {
+        CP.blindT = now + rnd(3200, 4800);
+        const esc = cv.filter(v => !v.cpTruck && v.hp > 0);
+        if (esc.length) {
+            const e = esc[Math.floor(Math.random() * esc.length)], a = rnd(0, 6.283), d = rnd(200, 420), px = tank.x + Math.cos(a) * d, py = tank.y + Math.sin(a) * d * 0.7;
+            e.turretAngle = Math.atan2(py - e.y, px - e.x); e.recoilAt = Date.now();
+            try { addMuzzleFlash(e.x + Math.cos(e.turretAngle) * 60, e.y + Math.sin(e.turretAngle) * 60, e.turretAngle, 1); playTankFireSound('Panzer4', { x: e.x, y: e.y }); } catch (er) {}
+            later(() => { try { spawnExplosionFx(px, py, 90); } catch (er) {} screenShakeIntensity = Math.max(screenShakeIntensity, 6); for (let i = 0; i < 8; i++) smokeParticles.push({ x: px + rnd(-20, 20), y: py + rnd(-20, 20), vx: rnd(-1.5, 1.5), vy: rnd(-1.8, 0.4), life: 30 + rnd(0, 24), maxLife: 54, size: 4 + rnd(0, 5), color: '#e4eaf0' }); }, 700);
+            if (Math.random() < 0.4) banter([[['維克多', '葉戈爾', '帕維爾'][Math.floor(Math.random() * 3)], ['炮彈落在林子裡了！', '他們在瞎打，別理他們。', '呼……再偏一點，我們就沒了。'][Math.floor(Math.random() * 3)]]]);
+        }
+    }
+}
+function suDrawTruck(t) {   // 德軍補給卡車（轉向跟著車身）
+    const c = ctx; c.save(); c.translate(t.x, t.y); c.rotate(t.bodyAngle);
+    c.fillStyle = 'rgba(0,0,0,0.28)'; c.fillRect(-70, -26, 150, 66);
+    c.fillStyle = '#16181a'; for (const x of [-50, -8, 52]) { c.fillRect(x - 11, -35, 22, 8); c.fillRect(x - 11, 27, 22, 8); }
+    c.fillStyle = '#6a6e62'; c.fillRect(-73, -30, 104, 60); c.strokeStyle = '#2f3229'; c.lineWidth = 2; c.strokeRect(-73, -30, 104, 60);
+    c.fillStyle = 'rgba(217,223,226,0.92)'; c.beginPath(); c.ellipse(-40, -10, 26, 10, 0, 0, 6.283); c.fill(); c.beginPath(); c.ellipse(-8, 14, 16, 8, 0, 0, 6.283); c.fill();
+    c.fillStyle = '#7a7e70'; c.fillRect(33, -26, 42, 52); c.strokeRect(33, -26, 42, 52);
+    c.fillStyle = '#1b2327'; c.fillRect(62, -21, 10, 42);
+    c.restore();
+}
+function suNightTank() {   // 駕駛畫面的夜間：整片變暗，只有車頭燈與火光處是亮的
+    const w = canvas.width, h = canvas.height; if (!CP._nc) CP._nc = document.createElement('canvas');
+    const nc = CP._nc; if (nc.width !== w || nc.height !== h) { nc.width = w; nc.height = h; }
+    const g = nc.getContext('2d'), z = currentCameraScale, cx = tank.x + __camOff.x, cy = tank.y + __camOff.y, tm = Date.now() / 1000;
+    g.globalCompositeOperation = 'source-over'; g.clearRect(0, 0, w, h); g.fillStyle = 'rgba(5,9,34,0.66)'; g.fillRect(0, 0, w, h);
+    g.globalCompositeOperation = 'destination-out';
+    (CP.lights || []).forEach((l, i) => {
+        const sx = (l.x - cx) * z + w / 2, sy = (l.y - cy) * z + h / 2, r = l.r * z * (1 + 0.04 * Math.sin(tm * 9 + i * 2));
+        const gr = g.createRadialGradient(sx, sy, 0, sx, sy, r); gr.addColorStop(0, 'rgba(0,0,0,0.95)'); gr.addColorStop(0.55, 'rgba(0,0,0,0.5)'); gr.addColorStop(1, 'rgba(0,0,0,0)');
+        g.fillStyle = gr; g.beginPath(); g.arc(sx, sy, r, 0, 6.283); g.fill();
+    });
+    ctx.save(); ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.drawImage(nc, 0, 0); ctx.restore();
+}
+
 
 // ================================================================ 離開戰役 / 還原
 function cleanup(silent) {
