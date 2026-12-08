@@ -18323,13 +18323,7 @@ function su5Retreat() {
 // ---- 繪製：鐵軌、河流與渡口、列車、ZIS-3
 function suDrawDecor5(vr) {
     const c = ctx, ry = SU5.railY;
-    if (vr.y1 > ry - 130 && vr.y0 < ry + 130) {   // 鐵軌與枕木、碎石路基
-        c.fillStyle = '#7d7568'; c.fillRect(vr.x0, ry - 40, vr.x1 - vr.x0, 80);
-        c.fillStyle = '#5a4630'; for (let x = Math.floor(vr.x0 / 26) * 26; x < vr.x1; x += 26) c.fillRect(x, ry - 30, 10, 60);
-        c.fillStyle = '#9aa0a6'; c.fillRect(vr.x0, ry - 18, vr.x1 - vr.x0, 5); c.fillRect(vr.x0, ry + 13, vr.x1 - vr.x0, 5);
-        c.fillStyle = '#6f675a'; c.fillRect(SU5.stopHead - 760, ry + 40, 420, 24);   // 月台
-    }
-    suDrawTrain5(Date.now());
+    // 圖層順序（由低到高）：河流 → 鐵軌／橋面／月台 → 列車。列車與鐵軌永遠在河面之上，不會像從河底穿過
     if (vr.x1 > SU5.riverX - 200 && vr.x0 < SU5.riverX + 200) {   // 河流：灰藍色的水面，渡口處是淺灘碎石
         const y0 = Math.max(0, vr.y0 - 60), y1 = Math.min(SU5.H, vr.y1 + 60);
         const band = (hw, col) => { c.fillStyle = col; c.beginPath(); for (let y = y0; y <= y1; y += 40) c.lineTo(su5RiverX(y) - hw, y); for (let y = y1; y >= y0; y -= 40) c.lineTo(su5RiverX(y) + hw, y); c.closePath(); c.fill(); };
@@ -18337,6 +18331,20 @@ function suDrawDecor5(vr) {
         const fy0 = 1380, fy1 = 1640; c.fillStyle = '#b9ad8a'; c.beginPath(); for (let y = fy0; y <= fy1; y += 20) c.lineTo(su5RiverX(y) - 84, y); for (let y = fy1; y >= fy0; y -= 20) c.lineTo(su5RiverX(y) + 84, y); c.closePath(); c.fill();
         c.fillStyle = '#6e5a3a'; for (const y of [fy0 - 8, fy1 + 8]) for (const s of [-1, 1]) c.fillRect(su5RiverX(y) + s * 60 - 3, y - 10, 6, 20);   // 渡口標柱
     }
+    if (vr.y1 > ry - 130 && vr.y0 < ry + 130) {   // 鐵軌與枕木、碎石路基（畫在河流之上）
+        c.fillStyle = '#7d7568'; c.fillRect(vr.x0, ry - 40, vr.x1 - vr.x0, 80);
+        const rx = su5RiverX(ry);
+        if (rx + 110 > vr.x0 && rx - 110 < vr.x1) {   // 跨河的鐵橋：深色橋面與兩側橋梁，讓列車看起來是從橋上駛過
+            c.fillStyle = 'rgba(0,0,0,.28)'; c.fillRect(rx - 106, ry - 36, 220, 84);   // 橋下陰影
+            c.fillStyle = '#3d3a35'; c.fillRect(rx - 110, ry - 42, 220, 84);
+            c.fillStyle = '#2a2825'; c.fillRect(rx - 110, ry - 42, 220, 7); c.fillRect(rx - 110, ry + 35, 220, 7);
+            c.fillStyle = '#58534b'; for (let x = rx - 100; x <= rx + 100; x += 40) { c.fillRect(x - 3, ry - 42, 6, 7); c.fillRect(x - 3, ry + 35, 6, 7); }
+        }
+        c.fillStyle = '#5a4630'; for (let x = Math.floor(vr.x0 / 26) * 26; x < vr.x1; x += 26) c.fillRect(x, ry - 30, 10, 60);
+        c.fillStyle = '#9aa0a6'; c.fillRect(vr.x0, ry - 18, vr.x1 - vr.x0, 5); c.fillRect(vr.x0, ry + 13, vr.x1 - vr.x0, 5);
+        c.fillStyle = '#6f675a'; c.fillRect(SU5.stopHead - 760, ry + 40, 420, 24);   // 月台
+    }
+    suDrawTrain5(Date.now());   // 最後畫列車：整列火車（車頭、車廂、平板車、卸載坡道、鐵鍊）都在最上層
 }
 function suDrawTrain5(now) {
     const c = ctx, ry = SU5.railY, cars = su5Cars(CP.trainX);
