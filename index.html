@@ -10181,7 +10181,7 @@ function draw() {
     buildings.forEach(b => {
         if (b.isHQ) { drawHQ(b, viewRect); return; }
         if (b.x + b.w < viewRect.x0 - 70 || b.x > viewRect.x1 + 70 || b.y + b.h < viewRect.y0 - 70 || b.y > viewRect.y1 + 70) return;   // 畫面外的建築不畫
-        if (chosenMap === 'city') {
+        if (b.snowTree) { drawSnowBuilding(b); } else if (chosenMap === 'city') {
             const sp = getCitySprite(b);
             ctx.drawImage(sp.canvas, b.x - sp.M, b.y - sp.M);
             // 冒煙的廢墟
@@ -18362,16 +18362,18 @@ function suWorld6() {
     buildings = []; plainsDecals = []; sandbags = []; infantrySquads = []; allies = []; enemies = [];
     for (let gx = 80; gx < 1900; gx += 92) for (let gy = 250; gy < 2750; gy += 92) {
         const x = gx + rnd(-30, 30), y = gy + rnd(-30, 30);
-        if (Math.hypot(x - F.x, y - F.y) < 300 || Math.hypot(x - SU6.tank.x, y - SU6.tank.y) < 190 || (x > F.x && Math.abs(y - F.y) < 130) || (x < SU6.tank.x && Math.abs(y - SU6.tank.y) < 110)) continue;
-        buildings.push({ x: x - 15, y: y - 15, w: 30, h: 30, isTree: true, wm: true, wmKind: 'oak', tk: 'oak', tv: Math.floor(rnd(0, 3)), flip: Math.random() < 0.5, seed: Math.random() });
+        if (Math.hypot(x - F.x, y - F.y) < 300 || Math.hypot(x - SU6.tank.x, y - SU6.tank.y) < 190 || (x > F.x && Math.abs(y - F.y) < 130) || (y < SU6.tank.y && Math.abs(x - SU6.tank.x) < 120)) continue;
+        const fir = Math.random() < 0.35;
+        buildings.push({ x: x - 15, y: y - 15, w: 30, h: 30, isTree: true, snowTree: true, tk: fir ? 'fir' : 'pine', tv: Math.floor(rnd(0, fir ? 2 : 4)), flip: Math.random() < 0.5 });
     }
     CP.inCar = false; CP.trainV = 0; CP.fire = { x: F.x, y: F.y }; CP.invuln = true;
     tank.x = SU6.tank.x; tank.y = SU6.tank.y; tank.bodyAngle = tank.turretAngle = 0;
     [[CP.hero, 75, 10], [CP.crew[0], -10, -75], [CP.crew[1], -75, 15], [CP.crew[2], 5, 78]].forEach(([m, dx, dy]) => { m.x = F.x + dx; m.y = F.y + dy; m.ang = Math.atan2(-dy, -dx); m.hidden = false; });
     const add = (type, dx, dy, truck) => { const e = mkTankObj(type, SU6.army.x + dx, SU6.army.y + dy, false, Math.PI); e.cpScripted = true; if (truck) { e.cpTruck = true; e.size = 104; } e.bx = e.x; e.by = e.y; enemies.push(e); };
-    add('KingTiger', -200, 0); enemies[0].cpTiger1 = true; add('Panzer4', 0, -150); add('Panzer4', 0, 150);
-    for (const dx of [230, 400, 570]) add('Panzer4', dx, 0, true);
-    for (let k = 0; k < 20; k++) { const u = createInfantryObject('Grenadier', SU6.army.x - 80 + (k % 10) * 62, SU6.army.y + (k < 10 ? -75 : 75), false); u.bodyAngle = u.turretAngle = Math.PI; u.cpScripted = true; u.bx = u.x; u.by = u.y; enemies.push(u); }
+    add('KingTiger', 0, -330); enemies[0].cpTiger1 = true; enemies[0].size = 90; add('Panzer4', 0, -170); add('Panzer4', 0, -30);
+    for (const dy of [130, 290, 450]) add('Panzer4', 0, dy, true);
+    for (let k = 0; k < 20; k++) { const u = createInfantryObject('Grenadier', SU6.army.x + (k < 10 ? -80 : 80), SU6.army.y - 250 + (k % 10) * 62, false); u.cpScripted = true; u.bx = u.x; u.by = u.y; enemies.push(u); }
+    enemies.forEach(e => { e.bodyAngle = e.turretAngle = -Math.PI / 2; });
     CP.march = 0; CP.walk6 = null; CP.heroZoom = baseCameraScale(330); CP.zoomWant = CP.heroZoom;
     spectatorCamera.x = F.x; spectatorCamera.y = F.y; spectatorCamera.zoom = CP.heroZoom;
 }
@@ -18399,11 +18401,11 @@ function su6Look() {
     CP.hero.x = SU6.bush.x; CP.hero.y = SU6.bush.y; CP.hero.ang = 0;
     runScript([
         SUN('你伏進草叢，舉起望遠鏡。'),
-        { fn: () => { su6Glass(true); CP.camFocus = { x: SU6.army.x + 80 - CP.march, y: SU6.army.y }; CP.zoomWant = CP.heroZoom * 0.8; } }, { wait: 2600 },
+        { fn: () => { su6Glass(true); CP.camFocus = { x: SU6.army.x, y: SU6.army.y + 30 - CP.march }; CP.zoomWant = CP.heroZoom * 0.55; } }, { wait: 2600 },
         SUH('一輛虎式……兩輛四號。'), SUH('步兵二十個左右，後面還跟著卡車。'), SUN('你看得入了神，沒有聽見身後踩斷枯枝的聲音。'),
         { fn: () => { su6Glass(false); CP.camFocus = null; CP.zoomWant = CP.heroZoom * 1.2; CP.walk6 = [[-60, 0], [-75, -55], [-75, 55]]; CP.crew.forEach((m, i) => { m.x = SU6.bush.x - 330; m.y = SU6.bush.y + CP.walk6[i][1]; m.ang = 0; }); } }, { wait: 2600 },
         SUN('一隻手拍了拍你的背。'), SUY('看什麼看這麼久？'), SUH('小聲點。平原上有一整支縱隊，虎式帶頭。'),
-        SUP('虎、虎式？偵察照片上的那一輛？'), SUV('他們往東走。再晚一點，就繞到我們後方了。'), SUH('我們一輛車吃不下。上車，離開這裡，回報總部。'),
+        SUP('虎、虎式？偵察照片上的那一輛？'), SUV('他們往北走。再晚一點，就繞到我們前頭了。'), SUH('我們一輛車吃不下。上車，離開這裡，回報總部。'),
         { fn: () => su6Board() }
     ]);
 }
@@ -18416,7 +18418,7 @@ function su6Board() {
         playBoarding(tank, [...CP.crew, CP.hero], () => {
             CP.step = 'su6Leave'; CP.camFocus = tank; CP.retreat = { v: 0.3, dist: 0 };
             runScript([
-                SUH('總部，這裡是 314 號。風車村以東平原，發現德軍縱隊。'), SUH('虎式一輛、四號兩輛、步兵約二十人，附卡車，正向東移動。'),
+                SUH('總部，這裡是 314 號。風車村以東平原，發現德軍縱隊。'), SUH('虎式一輛、四號兩輛、步兵約二十人，附卡車，正向北移動。'),
                 L('總部', '314號，收到。保持距離，立刻歸建。'), SUV('聽見了，回家。'),
                 { a: done => { fadeTo(1, 1700); later(done, 2100); } },
                 { fn: () => { $('cpFade').style.transition = ''; CP.retreat = null; suEndChapter(6); } }
@@ -18425,13 +18427,18 @@ function su6Board() {
     }, 800);
 }
 function su6Pre(dS) {
-    CP.march = Math.min(700, CP.march + 0.25 * dS);
+    CP.march = Math.min(500, CP.march + 0.15 * dS);
     if (CP.walk6) CP.crew.forEach((m, i) => { const tx = SU6.bush.x + CP.walk6[i][0]; if (m.x < tx) m.x = Math.min(tx, m.x + 2.2 * dS); });
-    if (CP.retreat) { tank.bodyAngle = turnTo(tank.bodyAngle, Math.PI, 0.05); tank.turretAngle = tank.bodyAngle; const v = 1.8 * dS; tank.x += Math.cos(tank.bodyAngle) * v; tank.y += Math.sin(tank.bodyAngle) * v; }
+    if (CP.retreat) {
+        tank.bodyAngle = turnTo(tank.bodyAngle, -Math.PI / 2, 0.05); tank.turretAngle = tank.bodyAngle;
+        CP.retreat.moving = tank.y > 450;
+        if (CP.retreat.moving) { const v = 1.5 * dS; tank.x += Math.cos(tank.bodyAngle) * v; tank.y = Math.max(450, tank.y + Math.sin(tank.bodyAngle) * v); }
+    }
 }
 function su6Post() {
-    for (const e of enemies) if (e.bx !== undefined) { e.x = e.bx - CP.march; e.y = e.by; e.bodyAngle = e.turretAngle = Math.PI; }
+    for (const e of enemies) if (e.bx !== undefined) { e.x = e.bx; e.y = e.by - CP.march; e.bodyAngle = e.turretAngle = -Math.PI / 2; if (!e.isInfantry) e.speed = CP.march < 500 ? 0.8 : 0; }
     enemyBullets.length = 0;
+    if (CP.retreat) tank.speed = CP.retreat.moving ? 1.5 : 0;
     if (CP.step === 'su6Walk' && Math.hypot(CP.hero.x - SU6.bush.x, CP.hero.y - SU6.bush.y) < 90) su6Look();
 }
 // ---- 繪製：鐵軌、河流與渡口、列車、ZIS-3
