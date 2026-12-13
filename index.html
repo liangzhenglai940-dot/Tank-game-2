@@ -18777,7 +18777,7 @@ function suWorld10() {
     for (const cx of [-880, -650, -420, -10, 215]) for (const cy of [-640, -195, 195, 640])
         buildings.push({ x: X + cx - 100, y: Y + cy - (Math.abs(cy) > 400 ? 120 : 105), w: 200, h: Math.abs(cy) > 400 ? 240 : 210, cityHouse: true, smolder: Math.random() < 0.25 });
     tank.x = X + 1200; tank.y = Y + 90; tank.bodyAngle = tank.turretAngle = Math.PI; tank.hp = tank.maxHp;
-    CP.isu10 = { x: X + 1320, y: Y - 260 }; CP.isuShots = 0; CP.heroZoom = baseCameraScale(330);
+    CP.isu10 = { x: X + 1320, y: Y - 260 }; CP.isuShots = 0; CP.w = 1; CP.heroZoom = baseCameraScale(330);
     spectatorCamera.x = tank.x; spectatorCamera.y = tank.y;
 }
 function su10Intro() {
@@ -18789,19 +18789,64 @@ function su10Intro() {
         { fn: () => { CP.camFocus = null; enterTankMode('su10Fight'); CP.busy = false; CP.battle = true; CP.t10 = Date.now(); CP.skillLocked = false; skillBtn.classList.remove('cp-locked'); setSkillIcon(tank.type); CP.objective = { x: SU5.vx, y: SU5.vy }; setPrompt('攻下城鎮：消滅四號戰車與反坦克炮'); } }
     ]);
 }
+
+// ---- 章節共用：菁英 AI 敵人、分波增援
+function suHunt(now) {   // 菁英敵人每 2.5 秒重新掌握玩家大致位置（巷戰裡不會像沒頭蒼蠅）
+    for (const e of enemies) if (e.elite && e.hp > 0 && now - (e._hunt || 0) > 2500) { e._hunt = now; e.lastSeenX = tank.x; e.lastSeenY = tank.y; e.lastSeenAt = now; e.lastSeenUid = 'local'; }
+}
+function suElite(type, x, y, hpAdd) {   // 與「菁英對決」敵人相同的 AI 與欄位
+    const E = spawnEliteEnemy(type, x, y); E.bodyAngle = E.turretAngle = 0;
+    if (hpAdd) { E.maxHp += hpAdd; E.hp = E.maxHp; }
+    E.lastSeenX = tank.x; E.lastSeenY = tank.y; E.lastSeenAt = Date.now(); E.lastSeenUid = 'local'; return E;
+}
+function suMakeElite(K, hpAdd) {   // 把既有的劇情敵人改成菁英 AI（第 11 章虎王）
+    const E = spawnEliteEnemy(K.type, K.x, K.y); enemies.splice(enemies.indexOf(E), 1);
+    const keep = { x: K.x, y: K.y, bodyAngle: K.bodyAngle, turretAngle: K.turretAngle, sideArmor: K.sideArmor, cpScripted: false };
+    Object.assign(K, E, keep); K.maxHp = E.maxHp + hpAdd; K.hp = K.maxHp;
+    K.lastSeenX = tank.x; K.lastSeenY = tank.y; K.lastSeenAt = Date.now(); K.lastSeenUid = 'local';
+}
+function suSpawnWave(ch, w) {
+    const X = SU5.vx, Y = SU5.vy;
+    const P4 = (dx, dy) => enemies.push(mkTankObj('Panzer4', X + dx, Y + dy, false, 0)), PN = (dx, dy) => enemies.push(mkTankObj('Panther', X + dx, Y + dy, false, 0));
+    const SQ = (dx, dy) => CP.mkSq('Grenadier', false, X + dx, Y + dy);
+    const PAK = (dx, dy) => { const g = createInfantryObject('Pak40', X + dx, Y + dy, false); g.bodyAngle = g.turretAngle = g.deployAngle = 0; enemies.push(g); };
+    const heal = f => { if (!tank.isDead) tank.hp = Math.min(tank.maxHp, tank.hp + tank.maxHp * f); };
+    const say = (a, b) => banter([[a, b]]);
+    for (const dy of [-200, 0, 200]) CP.mkSq('Conscript', true, X + 1050, Y + dy);   // 每一波都有友軍步兵從後方補上來
+    if (ch === 12 && w === 3) allies.push(mkTankObj('SU85', X + 1220, Y + 100, true, Math.PI));   // 第12章第3波：友軍戰車增援
+    if (ch === 10 && w === 2) {
+        P4(-1000, -260); P4(-1000, 260); PN(-1150, 0); SQ(-900, -150); SQ(-900, 150);
+        heal(0.2); setPrompt('德軍反撲！鎮子後面的豹式與四號'); say('米沙（無線電）', '鎮子後面還有！一輛豹式，兩輛四號！'); say('葛里戈里（無線電）', '豹式正面別硬碰，繞側面。');
+    } else if (ch === 10 && w === 3) {
+        suElite('Jagdpanther', X - 250, Y - 640); P4(-900, 0); PAK(-420, -260); PAK(-420, 260);
+        heal(0.2); setPrompt('獵豹埋伏在北側街巷，別站在它正前方'); say('葛里戈里（無線電）', '北邊巷子，是獵豹！它會藏起來再開火。'); say('帕維爾', '它在哪？我看不見！');
+    } else if (ch === 12 && w === 2) {
+        suElite('Panther', X - 1000, Y - 300, 150); PN(-1000, 300); SQ(-900, -150); SQ(-900, 150);
+        heal(0.2); setPrompt('第二波：豹式突擊'); say('指揮官（無線電）', '敵軍增援！西側街口，兩輛豹式。'); say('葉戈爾', '他們把能開的都開出來了。');
+    } else if (ch === 12 && w === 3) {
+        suElite('Jagdpanther', X - 300, Y - 640, 200); P4(-1000, -200); P4(-1000, 200); PAK(-450, -280); PAK(-450, 280);
+        heal(0.25); setPrompt('第三波：獵豹與反坦克炮封鎖街道'); say('葛里戈里（無線電）', '北側巷口有獵豹，別直線衝。'); say('米沙（無線電）', '補給車到了，快補一下！');
+    } else if (ch === 12 && w === 4) {
+        suElite('KingTiger', X - 900, Y, 300); PN(-1100, -250); SQ(-800, 0);
+        heal(0.3); setPrompt('最後一波：虎王！打側面與後方'); say('指揮官（無線電）', '最後一批，虎王帶著殘部。'); say('葛里戈里（無線電）', '還是這個老對手。繞到側面去，我幫你吸引注意。');
+    }
+}
 function su10Post() {
     if (CP.step !== 'su10Fight') return;
-    const hard = enemies.filter(e => e.hp > 0 && (!e.isInfantry || e.type === 'Pak40'));
+    const now = Date.now(), hard = enemies.filter(e => e.hp > 0 && (!e.isInfantry || e.type === 'Pak40'));
+    suHunt(now);
     // 152 支援：全場只開兩炮，各敲掉一輛四號
-    if (CP.isuShots < 2 && Date.now() - CP.t10 > 30000 * (CP.isuShots + 1)) {
+    if (CP.isuShots < 2 && now - CP.t10 > 30000 * (CP.isuShots + 1)) {
         CP.isuShots++;
-        const T = hard.find(e => !e.isInfantry), I = CP.isu10;
+        const T = hard.find(e => !e.isInfantry && !e.elite), I = CP.isu10;
         if (T) {
             if (I.turretAngle === undefined) I.turretAngle = Math.PI;
             suShoot(I, T, 153, 'isu', () => { if (T.hp <= 0) return; triggerHitExplosionEffect(T.x, T.y, 90); playArmorHit('pen', T.x, T.y, true); su11Kill(T); banter([['米沙（無線電）', '敲掉一個！']]); });
         }
     }
-    if (!hard.length && !tank.isDead) {
+    if (tank.isDead) return;
+    if ((CP.w || 1) < 3 && hard.length <= 1) { CP.w = (CP.w || 1) + 1; suSpawnWave(10, CP.w); return; }
+    if (!hard.length && (CP.w || 1) >= 3) {
         CP.step = 'su10Win'; CP.battle = false; CP.invuln = true; CP.objective = null; setPrompt('城鎮拿下了');
         later(() => { setPrompt(''); suEndChapter(10); }, 3500);
     }
@@ -18845,7 +18890,7 @@ function su11Intro() {
         L('車隊車長', '開火！全部開火！'), { fn: () => CP.t34.filter(t => t.hp > 0).forEach(t => suShoot(t, K, 90, 'su', () => { playArmorHit('bounce', K.x, K.y, true); triggerHitExplosionEffect(K.x + 40, K.y, 30); })) }, { wait: 1500 },
         kill(1), { wait: 700 }, kill(2), { wait: 700 }, kill(3), { wait: 600 },
         L('葛里戈里（無線電）', '只剩我們兩輛了。你引它轉身，我來敲。'), SUH('收到。繞到它側面去！'),
-        { fn: () => { K.cpScripted = false; CP.camFocus = null; enterTankMode('su11Fight'); CP.busy = false; CP.battle = true; CP.skillLocked = false; skillBtn.classList.remove('cp-locked'); setSkillIcon(tank.type); CP.skAt = Date.now() + 6000; setPrompt('與 ISU-152 合力擊毀虎王。打側面與後方'); } }
+        { fn: () => { suMakeElite(K, 500); CP.camFocus = null; enterTankMode('su11Fight'); CP.busy = false; CP.battle = true; CP.skillLocked = false; skillBtn.classList.remove('cp-locked'); setSkillIcon(tank.type); CP.skAt = Date.now() + 6000; setPrompt('與 ISU-152 合力擊毀虎王。打側面與後方'); } }
     ]);
 }
 function su11Pre() { const K = CP.kt; CP.ktPrev = K ? { x: K.x, y: K.y } : null; if (CP.sk) enemyBullets.length = 0; }
@@ -18859,6 +18904,7 @@ function su11Post(dS) {
     if (!CP.burst) return;
     if (CP.step === 'su11Intro') { if (K.y < SU5.vy - 20) { K.y += 2.6; K.speed = 2.6; } else K.speed = 0; return; }
     if (CP.step !== 'su11Fight') return;
+    suHunt(now);
     if (tank.isDead) { su11Quiet(); su6Glass(false); return; }
     let S = CP.sk;
     if (I.hp > 0 && K.hp > 0) {
@@ -18902,7 +18948,7 @@ function suBadge() {
     if (!suDone(12)) { if (b) b.remove(); return; }
     if (b) return;
     b = document.createElement('span'); b.className = 'is2-badge';
-    const mark = document.createElement('span'); mark.className = 'is2-mark'; mark.innerHTML = sealSvg(['SU-85', '章完結']); b.appendChild(mark); card.appendChild(b);
+    const mark = document.createElement('span'); mark.className = 'is2-mark'; mark.setAttribute('role', 'img'); mark.setAttribute('aria-label', '戰役完結徽章'); mark.innerHTML = sealSvg(['完結']); b.appendChild(mark); card.appendChild(b);
     if (!suProg.badgeSeen) { mark.classList.add('stamp-wait'); setTimeout(() => { if (!mark.isConnected || !card.offsetParent) { b.remove(); return; } playStamp(b, mark); suProg.badgeSeen = true; suSaveProg(); }, 450); }
 }
 { const _rb = refreshBadge; refreshBadge = function () { _rb.apply(this, arguments); suBadge(); }; }
@@ -18924,7 +18970,7 @@ function suShotStep() {
 }
 // ================================================================ 第十二章：柏林
 function suWorld12() {
-    su11Quiet(); su6Glass(false); suWorld10(); CP.su = 12; CP.isu10 = null;
+    su11Quiet(); su6Glass(false); suWorld10(); CP.su = 12; CP.isu10 = null; CP.w = 1;
     const X = SU5.vx, Y = SU5.vy;
     enemies.push(mkTankObj('Panzer4', X - 700, Y - 390, false, 0), mkTankObj('Panzer4', X - 700, Y + 390, false, 0));
     for (const dy of [-390, 0, 390]) CP.mkSq('Grenadier', false, X - 800, Y + dy);
@@ -18940,7 +18986,11 @@ function su12Intro() {
     ]);
 }
 function su12Post() {
-    if (CP.step !== 'su12Fight' || tank.isDead || enemies.some(e => e.hp > 0 && (!e.isInfantry || e.type === 'Pak40'))) return;
+    if (CP.step !== 'su12Fight' || tank.isDead) return;
+    const hard = enemies.filter(e => e.hp > 0 && (!e.isInfantry || e.type === 'Pak40'));
+    suHunt(Date.now());
+    if ((CP.w || 1) < 4 && hard.length <= 1) { CP.w = (CP.w || 1) + 1; suSpawnWave(12, CP.w); return; }
+    if (hard.length) return;
     CP.step = 'su12Win'; CP.battle = false; CP.invuln = true; CP.objective = null; setPrompt('');
     runScript([
         SUN('槍聲漸漸稀了。紅旗在煙塵裡升了起來。'), SUP('結束了？真的結束了？'), SUY('結束了。'),
@@ -19244,20 +19294,109 @@ defeatMenuBtn.addEventListener('click', () => { if (CP.active) cleanup(false); }
             if (S.ph === 'fly') shell(c, S.x, S.y, S.ax - S.sx, S.ay - S.sy);
         }
         for (const f of ISU_FX) shell(c, f.x, f.y, f.ax - f.sx, f.ay - f.sy);
-        for (const u of enemies) if (u && u.type === 'ISU152' && u.isuEye && u.hp > 0) eyes(c, u);
-        for (const u of allies) if (u && u.type === 'ISU152' && u.isuEye && u.hp > 0) eyes(c, u);
+        for (const L of [enemies, allies]) for (const u of L) {
+            if (!u || u.type !== 'ISU152' || !(u.hp > 0)) continue;
+            const A = u.isuA;
+            if (A && (A.ph === 'aim' || A.ph === 'charge')) {   // AI 的瞄準圈：預警
+                const p = 1 + Math.sin(now / 90) * 0.1;
+                c.save(); c.strokeStyle = A.ph === 'charge' ? '#ff3b30' : 'rgba(255,209,102,.85)'; c.lineWidth = 3; c.beginPath(); c.arc(A.ax, A.ay, 46 * p, 0, 6.283);
+                for (const [a2, b2] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) { c.moveTo(A.ax + a2 * 28 * p, A.ay + b2 * 28 * p); c.lineTo(A.ax + a2 * 66 * p, A.ay + b2 * 66 * p); }
+                c.stroke(); c.restore();
+            }
+            if (A && A.ph === 'fly') shell(c, A.x, A.y, A.ax - A.sx, A.ay - A.sy);
+            if (u.isuEye) eyes(c, u);
+        }
+    }
+
+
+    // ================= AI 版貫穿重擊：沙盒（敵我）與菁英對決的 152 都會用 =================
+    // 流程與玩家相同：轉向對準 → 蓄力 1.5 秒（0.6 秒亮紅眼）→ 穿透炮彈直射瞄準點 → 到點爆炸。瞄準圈與紅眼就是給玩家的預警。
+    const AIK = { rMin: 350, rMax: 1500, cd: 60000 };
+    function eyeSoundAt(x, y) {
+        const d = Math.hypot(x - tank.x, y - tank.y); if (d > 1800) return;
+        const a = SU11_SKILL.cloneNode(); a.volume = clamp(1 - d / 1800, 0.2, 1); a.play().catch(() => {});
+    }
+    function aiTarget(e, now) {
+        if (e.elite) {
+            const t = (window.MP && MP.active && MP.eliteTarget) ? MP.eliteTarget(e) : ((isSpectatorMode || tank.isDead) ? null : tank);
+            if (!t) return null;
+            const d = Math.hypot(t.x - e.x, t.y - e.y), hid = (t.type === 'Chaffee' && t.skillState === 'active') || unitInSmoke(t) || (d > 240 && t.type === 'Jagdpanther' && t.jagdHunter);
+            return (now - (e.lastSeenAt || 0) < 3500 || (d <= AIK.rMax && !hid)) ? t : null;   // 技能把前方視野拉到 ×4：1500 內、沒隱蔽就能鎖定
+        }
+        const t = e.currentTarget; return (t && t.hp > 0 && !t.mpDead) ? t : null;
+    }
+    const alive = t => t && (t === tank ? !tank.isDead && !isSpectatorMode : t.hp > 0);
+    function aiMark(t, now) { if (t === tank) tank.isuSlowUntil = now + 350; else { t.isuSlowUntil = now + 350; if (t.mpGhost) netSlow(t, now, false); } }
+    function aiUnmark(t, now) { if (!t) return; if (t === tank) tank.isuSlowUntil = 0; else { t.isuSlowUntil = 0; if (t.mpGhost) netSlow(t, now, true); } }
+    function aiEnd(e, A, now, wait) { aiUnmark(A.tgt, now); A.ph = 'idle'; A.tgt = null; A.next = now + wait; e.isuEye = false; }
+    function aiBlast(e, A) {
+        const ax = A.ax, ay = A.ay, dx = (ax - A.sx) / A.d, dy = (ay - A.sy) / A.d;
+        triggerHitExplosionEffect(ax, ay, 150); boomSound(ax, ay);
+        if (Math.hypot(ax - tank.x, ay - tank.y) < 1000) screenShakeIntensity = Math.max(screenShakeIntensity, 16);
+        const foes = e.isAlly ? enemies.slice() : ((tank.isDead || isSpectatorMode) ? [] : [tank]).concat(allies);
+        for (const u of foes) {
+            if (!u || !(u.hp > 0) || u.mpDead || u === e) continue;
+            const d = Math.hypot(u.x - ax, u.y - ay), R = ISU.radius + (u.isInfantry ? 0 : (u.size || 40) * 0.4);
+            if (d > R) continue;
+            const f = d <= 70 ? 1 : Math.max(0.5, 1 - (d - 70) / Math.max(1, R - 70) * 0.5);
+            try { processingArmorHit({ kind: 'tankShell', x: ax, y: ay, vx: dx, vy: dy, damage: Math.round(ISU.dmg * f), pen: 999999, guaranteedPen: true }, u, u === tank); } catch (err) { console.error(err); }
+        }
+    }
+    function aiStart(e, now) {   // 在 AI 本幀行動之前決定：裝填一好就優先用技能，不讓一般炮搶先
+        let A = e.isuA; if (!A) A = e.isuA = { ph: 'idle', next: now + 4000 + Math.random() * 6000 };
+        if (A.ph !== 'idle' || now < A.next || e.stunTimer > 0) return;
+        const t = aiTarget(e, now); if (!t) return;
+        const d = Math.hypot(t.x - e.x, t.y - e.y);
+        if (d < AIK.rMin || d > AIK.rMax || now - (e.lastShotTime || 0) < (e.shotCooldown || 15000)) return;
+        A.ph = 'aim'; A.tgt = t; A.t = now; A.ax = t.x; A.ay = t.y;
+    }
+    function aiTick(e, px, py, pa, now) {
+        let A = e.isuA; if (!A) A = e.isuA = { ph: 'idle', next: now + 4000 + Math.random() * 6000 };
+        if (e.hp <= 0 || e.stunTimer > 0) { if (A.ph !== 'idle') aiEnd(e, A, now, 6000); return; }
+        if (A.ph === 'idle') { e.isuEye = false; return; }
+        const t = A.tgt;
+        if (!alive(t) || (A.ph === 'aim' && (now - A.t > 7000 || Math.hypot(t.x - e.x, t.y - e.y) > AIK.rMax + 250))) { aiEnd(e, A, now, 5000); return; }
+        e.x = px; e.y = py; e.speed = 0;   // 技能期間固定在原地（比照玩家：不能開車）
+        if (A.ph === 'aim') {
+            const lead = 26; A.ax = t.x + Math.cos(t.bodyAngle || 0) * (t.speed || 0) * lead; A.ay = t.y + Math.sin(t.bodyAngle || 0) * (t.speed || 0) * lead;
+            const want = Math.atan2(A.ay - e.y, A.ax - e.x);
+            e.bodyAngle = lerpAngle(pa, want, e.bodyTurnSpeed); e.turretAngle = e.bodyAngle;
+            aiMark(t, now);
+            if (Math.abs(angDiff(e.bodyAngle, want)) < SU11_ARC) { A.ph = 'charge'; A.t = now; A.eyes = false; }   // 鎖定瞄準點
+        } else if (A.ph === 'charge') {
+            e.bodyAngle = lerpAngle(pa, Math.atan2(A.ay - e.y, A.ax - e.x), e.bodyTurnSpeed); e.turretAngle = e.bodyAngle;
+            aiMark(t, now);
+            const dt = now - A.t;
+            if (!A.eyes && dt >= ISU.eyeAt) { A.eyes = true; e.isuEye = true; eyeSoundAt(e.x, e.y); }
+            if (dt >= ISU.charge) {
+                const a = e.bodyAngle, mx = e.x + Math.cos(a) * 153, my = e.y + Math.sin(a) * 153;
+                A.ph = 'fly'; A.sx = A.x = mx; A.sy = A.y = my; A.d = Math.hypot(A.ax - mx, A.ay - my) || 1; A.p = 0; e.isuEye = false;
+                addMuzzleFlash(mx, my, a, 1.6); playTankFireSound('ISU152', e); e.recoilAt = now; e.lastShotTime = now;
+                if (Math.hypot(e.x - tank.x, e.y - tank.y) < 900) screenShakeIntensity = Math.max(screenShakeIntensity, 8);
+                netShell(mx, my, A.ax, A.ay);
+            }
+        } else if (A.ph === 'fly') {
+            A.p = Math.min(1, A.p + ISU.speed / A.d); A.x = A.sx + (A.ax - A.sx) * A.p; A.y = A.sy + (A.ay - A.sy) * A.p;
+            aiMark(t, now);
+            if (A.p >= 1) { aiBlast(e, A); aiEnd(e, A, now, AIK.cd + Math.random() * 8000); }
+        }
     }
 
     Object.assign(ISUX, { draw: suDrawIsu, arc: SU11_ARC, on, cone, fly, aimAng, camMult, cam, vis, tick, skill, fireReq, overlay, reset, remoteShell, remoteSlow });
 
-    // ---- 減速：AI 與步兵每幀位移打 5 折（遠端玩家由對方本機處理）；順便推進遠端炮彈
+    // ---- 減速：AI 與步兵每幀位移打 5 折（遠端玩家由對方本機處理）；152 AI 技能；推進遠端炮彈
     {
         const _upd = update;
         update = function () {
-            const now = Date.now(), slowed = [];
-            for (const L of [enemies, allies]) for (const u of L) if (u && u.isuSlowUntil > now && !u.mpGhost && u.hp > 0) slowed.push([u, u.x, u.y]);
+            const now = Date.now(), slowed = [], isus = [];
+            for (const L of [enemies, allies]) for (const u of L) {
+                if (!u || !(u.hp > 0)) continue;
+                if (u.isuSlowUntil > now && !u.mpGhost) slowed.push([u, u.x, u.y]);
+                if (u.type === 'ISU152' && !u.isInfantry && !u.mpGhost && !u.cpScripted) { try { aiStart(u, now); } catch (err) { console.error('[ISU AI]', err); } isus.push([u, u.x, u.y, u.bodyAngle]); if (u.isuA && u.isuA.ph !== 'idle') u.lastShotTime = now; }   // 技能期間不放一般炮
+            }
             const r = _upd.apply(this, arguments);
             for (const [u, x, y] of slowed) if (u.hp > 0) { u.x = x + (u.x - x) * 0.5; u.y = y + (u.y - y) * 0.5; }
+            for (const [u, x, y, a] of isus) { try { aiTick(u, x, y, a, now); } catch (err) { console.error('[ISU AI]', err); } }
             if (ISU_FX.length) fxStep();
             return r;
         };
