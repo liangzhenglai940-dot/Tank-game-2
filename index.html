@@ -1724,6 +1724,7 @@
         <div class="nation-switcher"><button type="button" class="nation-arrow" id="btChapPrev" aria-label="上一章">‹</button><div id="btChapCount"></div><button type="button" class="nation-arrow" id="btChapNext" aria-label="下一章">›</button></div>
         <div class="cp-row">
             <button type="button" class="cp-btn cp-chap" id="btChap1"><span class="cp-vt"><span class="cp-vno">第一章：</span>信守與承諾</span></button>
+            <button type="button" class="cp-btn cp-chap" id="btChap2"><span class="cp-vt"><span class="cp-vno">第二章：</span>我的車組</span></button>
         </div>
     </div>
 <div id="suChoice">
@@ -8628,6 +8629,7 @@ function updateInfantryAi(e, targetList, bulletList) {
         let targetDist = Math.hypot(activeTarget.x - e.x, activeTarget.y - e.y);
         let aimAngle = Math.atan2(activeTarget.y - e.y, activeTarget.x - e.x);
         let maxRange = activeTarget.isInfantry ? RIFLE_CONFIG.maxRange : ROCKET_CONFIG.maxRange;
+        if (targetDist <= maxRange * 1.2) e.engageUntil = Date.now() + 700;   // 通知動畫：眼前有敵人（跑步時槍口朝前）
         // 尋路：目標太遠或被建築擋住視線時，沿路徑繞過去，不再貼牆硬走
         const losBlocked = buildings.length > 0 && !navSegmentClear(e.x, e.y, activeTarget.x, activeTarget.y, 0);
         let bodyGoal = aimAngle;
@@ -8650,8 +8652,8 @@ function updateInfantryAi(e, targetList, bulletList) {
             e.turretAngle = lerpAngle(e.turretAngle, aimAngle, e.turretTurnSpeed);
         }
 
-        if (targetDist <= maxRange && !losBlocked && !bounding && !aimFrozen) {
-            e.speed = 0;
+        if (targetDist <= maxRange && !losBlocked && !aimFrozen) {
+            e.speed = bounding ? e.maxSpeed * 0.9 : 0;   // 推進中（bounding）也能邊跑邊開槍
             let nowTime = Date.now();
             let angleDiff = Math.abs(e.turretAngle - aimAngle);
             while (angleDiff > Math.PI) angleDiff = Math.abs(angleDiff - Math.PI * 2);
@@ -9645,13 +9647,16 @@ function paintVanguard(c, repairing, t) {
     infEll(c, 12.2, 4.5, 1.6, 1.6, '#b98a3a');   // 電線捲
     if (!repairing) {
         // 手臂與 Kar98k 步槍
-        infLine(c, -9, -2, -1.6, -9.4, cloth, 4.6, 'round'); infLine(c, 9, -1, 3.4, 2, cloth, 4.6, 'round');
+        const G = infGunXf(), hA = G ? G.pt(-1.4, -9.6) : [-1.4, -9.6], hB = G ? G.pt(3.3, 2) : [3.3, 2];
+        infLine(c, -9, -2, hA[0], hA[1], cloth, 4.6, 'round'); infLine(c, 9, -1, hB[0], hB[1], cloth, 4.6, 'round');
+        if (G) G.begin(c);
         infLine(c, 2.2, 8, 1.2, -4, wood, 3.4);
         infLine(c, 1.2, -4, 0.4, -11, wood, 3);
         infLine(c, 0.4, -11, -0.2, -20.5, '#26292b', 1.7);
         infEll(c, 3, 0.8, 1.1, 1.1, steel);                      // 槍機握柄
         infRect(c, -1, -21.8, 1.6, 1.8, '#17181a');             // 準星
-        infEll(c, -1.4, -9.6, 3.3, 3.3, skin, '#b58b68', 0.8); infEll(c, 3.3, 2, 3.2, 3.2, skin, '#b58b68', 0.8);
+        if (G) G.end(c);
+        infEll(c, hA[0], hA[1], 3.3, 3.3, skin, '#b58b68', 0.8); infEll(c, hB[0], hB[1], 3.2, 3.2, skin, '#b58b68', 0.8);
     } else {
         // 槍揹在背上，雙手持扳手維修
         infLine(c, -8, 12.5, 7, 3.5, wood, 2.2); infLine(c, 7, 3.5, 10, 1.5, '#26292b', 1.4);
@@ -9659,6 +9664,7 @@ function paintVanguard(c, repairing, t) {
         paintRepairTool(c, t, 3.2, -7.2);
         infEll(c, -2.6, -7.2, 3.2, 3.2, skin, '#b58b68', 0.8); infEll(c, 3.2, -7.2, 3.2, 3.2, skin, '#b58b68', 0.8);
     }
+    infHeadBegin(c);
     // 鋼盔 + 偽裝網 + 帽帶
     infEll(c, 0, 1.8, 6.6, 7.6, helm, '#2d3326', 1.2);
     c.save(); c.beginPath(); c.ellipse(0, 1.8, 6.6, 7.6, 0, 0, Math.PI * 2); c.clip();
@@ -9669,6 +9675,7 @@ function paintVanguard(c, repairing, t) {
     c.restore();
     infEll(c, -2, -1.6, 2.4, 1.8, 'rgba(255,255,255,0.14)');
     infLine(c, 3, -4.8, 4.4, -7.4, '#6a8a3a', 1); infLine(c, -3, -4.8, -4.6, -7, '#6a8a3a', 1);   // 偽裝小枝
+    infHeadEnd(c);
     c.restore();
 }
 
@@ -9701,7 +9708,9 @@ function paintSapper(c, repairing, t) {
     infEll(c, 0, -7.6, 6.4, 2.6, '#9a946a', '#6b6648');
     if (!repairing) {
         // DP-27：槍托、機匣、頂部彈盤、帶散熱孔的槍管、折疊兩腳架
-        infLine(c, -9.5, -2, -1.6, -10, base, 4.6, 'round'); infLine(c, 9.5, -1, 3.6, 2.5, base, 4.6, 'round');
+        const G = infGunXf(), hA = G ? G.pt(-1.4, -10) : [-1.4, -10], hB = G ? G.pt(3.6, 2.5) : [3.6, 2.5];
+        infLine(c, -9.5, -2, hA[0], hA[1], base, 4.6, 'round'); infLine(c, 9.5, -1, hB[0], hB[1], base, 4.6, 'round');
+        if (G) G.begin(c);
         infLine(c, 3.4, 9, 2.2, 0, wood, 3.6);
         infLine(c, 2.2, 0, 0.6, -11, '#1d1e1a', 3.2);
         infEll(c, 0.9, -5, 5.6, 5.6, '#3a3b34', '#15160f'); infEll(c, 0.9, -5, 2.3, 2.3, '#17180f');
@@ -9712,7 +9721,8 @@ function paintSapper(c, repairing, t) {
         for (const hy of [-13, -15.2, -17.4, -19.6]) infEll(c, 0.4 + (hy + 11) * 0.05, hy, 0.5, 0.5, '#8d8f82');
         infRect(c, -1.3, -24.6, 2.6, 2, '#17180f');
         c.strokeStyle = '#2b2c28'; c.lineWidth = 1; c.beginPath(); c.moveTo(0.5, -13); c.lineTo(-3, -21.5); c.moveTo(0.7, -13); c.lineTo(4.2, -21.5); c.stroke();
-        infEll(c, -1.4, -10, 3.3, 3.3, skin, '#b58b68', 0.8); infEll(c, 3.6, 2.5, 3.2, 3.2, skin, '#b58b68', 0.8);
+        if (G) G.end(c);
+        infEll(c, hA[0], hA[1], 3.3, 3.3, skin, '#b58b68', 0.8); infEll(c, hB[0], hB[1], 3.2, 3.2, skin, '#b58b68', 0.8);
     } else {
         // 機槍揹在背上，雙手持扳手維修
         infLine(c, -8, 12.5, 7, 3.2, wood, 2.4); infLine(c, 7, 3.2, 11, 1, '#1d1e1a', 1.6);
@@ -9720,10 +9730,12 @@ function paintSapper(c, repairing, t) {
         paintRepairTool(c, t, 3.2, -7.2);
         infEll(c, -2.6, -7.2, 3.2, 3.2, skin, '#b58b68', 0.8); infEll(c, 3.2, -7.2, 3.2, 3.2, skin, '#b58b68', 0.8);
     }
+    infHeadBegin(c);
     // SSh-40 鋼盔
     infEll(c, 0, 1.6, 6.4, 7.4, helm, helmD, 1.3);
     infLine(c, 0, -5.2, 0, 8.4, 'rgba(0,0,0,0.22)', 1);
     infEll(c, -2, -1.8, 2.4, 1.8, 'rgba(255,255,255,0.16)');
+    infHeadEnd(c);
     c.restore();
 }
 
@@ -9743,16 +9755,20 @@ function paintConscript(c) {
     infEll(c, 0, -0.5, 5.6, 4, '#7a6b30', jkD, 1);                     // 立領
     infRect(c, -1.7, -9.2, 3.4, 2.4, '#b79a4a', '#5a4a1e', 0.7);       // 皮帶扣
     // 手臂與肩帶
-    infLine(c, -9.5, -2, -1.6, -9.6, jk, 4.8, 'round'); infLine(c, 9.5, -1, 3.2, 2.4, jk, 4.8, 'round');
+    const G = infGunXf(), hA = G ? G.pt(-1.2, -9.6) : [-1.2, -9.6], hB = G ? G.pt(3.2, 2.4) : [3.2, 2.4];
+    infLine(c, -9.5, -2, hA[0], hA[1], jk, 4.8, 'round'); infLine(c, 9.5, -1, hB[0], hB[1], jk, 4.8, 'round');
     infLine(c, -8.4, -4.4, 3.6, 8.4, '#8c8a50', 1.3);
     // PPSh-41：木托、機匣、彈匣、帶散熱孔護筒、制退器
+    if (G) G.begin(c);
     infLine(c, 3.6, 9.6, 2.2, -0.5, wood, 3.6);
     infLine(c, 2.2, -0.5, 1, -7, '#202124', 3.2);
     infRect(c, -2.4, -8.2, 3, 5.4, '#26272a', '#0d0d0e', 0.6);
     infLine(c, 1, -7, 0.4, -19, '#33363a', 3.2);
     for (const y of [-9.5, -11.5, -13.5, -15.5, -17.5]) infRect(c, -0.4 - (y + 7) * 0.05, y, 1.9, 0.9, '#0d0d0e');
     infRect(c, -0.9, -20.8, 2.4, 1.9, '#17181a');
-    infEll(c, -1.2, -9.6, 3.3, 3.3, skin, '#b58b68', 0.8); infEll(c, 3.2, 2.4, 3.2, 3.2, skin, '#b58b68', 0.8);
+    if (G) G.end(c);
+    infEll(c, hA[0], hA[1], 3.3, 3.3, skin, '#b58b68', 0.8); infEll(c, hB[0], hB[1], 3.2, 3.2, skin, '#b58b68', 0.8);
+    infHeadBegin(c);
     // 護耳帽（ushanka）：灰褐頂、前緣毛皮、兩側護耳、紅星
     infEll(c, -7, 2.6, 2.7, 5.2, '#6f6252', '#3d342a', 1); infEll(c, 7, 2.6, 2.7, 5.2, '#6f6252', '#3d342a', 1);
     infEll(c, 0, 1.8, 6.6, 7.6, '#8a7a68', '#4b4034', 1.2);
@@ -9763,6 +9779,7 @@ function paintConscript(c) {
     for (let k = 0; k < 10; k++) { const r = k % 2 ? 0.9 : 2.1, a = -Math.PI / 2 + k * Math.PI / 5; c.lineTo(Math.cos(a) * r, -4.6 + Math.sin(a) * r); }
     c.closePath(); c.fill();
     infLine(c, -6.6, 4.5, -7.4, 8.6, '#4f7a6c', 0.8); infLine(c, 6.6, 4.5, 7.4, 8.6, '#4f7a6c', 0.8);   // 帽繩
+    infHeadEnd(c);
     c.restore();
 }
 
@@ -9789,18 +9806,23 @@ function paintGrenadier(c) {
     infRect(c, -7.4, -9.8, 5.4, 4.2, leather, '#2a190c'); infRect(c, 2, -9.8, 5.4, 4.2, leather, '#2a190c');
     infRect(c, -1, -8.9, 2, 2.6, steel, '#555');
     // 手臂與 Kar98k（槍帶為皮革）
-    infLine(c, -9, -2, -1.6, -9.4, cloth, 4.6, 'round'); infLine(c, 9, -1, 3.4, 2, cloth, 4.6, 'round');
+    const G = infGunXf(), hA = G ? G.pt(-1.4, -9.6) : [-1.4, -9.6], hB = G ? G.pt(3.3, 2) : [3.3, 2];
+    infLine(c, -9, -2, hA[0], hA[1], cloth, 4.6, 'round'); infLine(c, 9, -1, hB[0], hB[1], cloth, 4.6, 'round');
+    infLine(c, -6, -3, 3, 7, leather, 1);
+    if (G) G.begin(c);
     infLine(c, 2.2, 8, 1.2, -4, wood, 3.4);
     infLine(c, 1.2, -4, 0.4, -11, wood, 3);
     infLine(c, 0.4, -11, -0.2, -20.5, '#26292b', 1.7);
-    infLine(c, -6, -3, 3, 7, leather, 1);
     infEll(c, 3, 0.8, 1.1, 1.1, steel); infRect(c, -1, -21.8, 1.6, 1.8, '#17181a');
-    infEll(c, -1.4, -9.6, 3.3, 3.3, skin, '#b58b68', 0.8); infEll(c, 3.3, 2, 3.2, 3.2, skin, '#b58b68', 0.8);
+    if (G) G.end(c);
+    infEll(c, hA[0], hA[1], 3.3, 3.3, skin, '#b58b68', 0.8); infEll(c, hB[0], hB[1], 3.2, 3.2, skin, '#b58b68', 0.8);
+    infHeadBegin(c);
     // M35 鋼盔（無偽裝網）：圓滑盔體、帽緣、後頸護片
     infEll(c, 0, 2, 6.8, 7.8, '#586153', '#2d3326', 1.3);
     infEll(c, 0, 2, 5.2, 6.2, null, 'rgba(0,0,0,0.18)', 0.8);
     infEll(c, -2.2, -1.4, 2.4, 1.8, 'rgba(255,255,255,0.15)');
     infLine(c, -2.5, 8.6, 2.5, 8.6, '#3d4636', 1.4);
+    infHeadEnd(c);
     c.restore();
 }
 
@@ -9840,13 +9862,15 @@ function paintSovietMedic(c, act, t) {
         infEll(c, 4, -12.6, 2.8, 2.8, skin, '#b58b68', 0.8);
         infEll(c, 5.4, -15.4, 2.6, 2.6, '#f4f4f4', '#999', 0.6); paintCross(c, 5.4, -15.4, 1.8, '#c0392b');   // 繃帶包
     } else {
-        infLine(c, -9, -1, -4, -7, tunic, 4.6, 'round'); infLine(c, 9, -1, 4, -7, tunic, 4.6, 'round');
-        infEll(c, -4, -7, 2.8, 2.8, skin, '#b58b68', 0.8); infEll(c, 4, -7, 2.8, 2.8, skin, '#b58b68', 0.8);
+        { const swL = infSw(-1), swR = infSw(1); infLine(c, -9, -1, -4, -7 + swL, tunic, 4.6, 'round'); infLine(c, 9, -1, 4, -7 + swR, tunic, 4.6, 'round');
+        infEll(c, -4, -7 + swL, 2.8, 2.8, skin, '#b58b68', 0.8); infEll(c, 4, -7 + swR, 2.8, 2.8, skin, '#b58b68', 0.8); }
     }
+    infHeadBegin(c);
     // 綠色鋼盔（SSh-36）
     infEll(c, 0, 1.8, 6.8, 7.8, helm, helmD, 1.3);
     infLine(c, 0, -5.4, 0, 8.8, 'rgba(0,0,0,0.22)', 1);
     infEll(c, -2.2, -1.6, 2.4, 1.8, 'rgba(255,255,255,0.16)');
+    infHeadEnd(c);
     c.restore();
 }
 
@@ -9879,14 +9903,16 @@ function paintGermanSanitater(c, act, t) {
         infEll(c, -3, -8, 2.8, 2.8, skin, '#b58b68', 0.8); infEll(c, 4, -12.6, 2.8, 2.8, skin, '#b58b68', 0.8);
         infEll(c, 5.4, -15.4, 2.6, 2.6, '#f4f4f4', '#999', 0.6); paintCross(c, 5.4, -15.4, 1.8, '#c0392b');
     } else {
-        infLine(c, -9, -1, -4, -7, cloth, 4.6, 'round'); infLine(c, 9, -1, 4, -7, cloth, 4.6, 'round');
-        infEll(c, -4, -7, 2.8, 2.8, skin, '#b58b68', 0.8); infEll(c, 4, -7, 2.8, 2.8, skin, '#b58b68', 0.8);
+        { const swL = infSw(-1), swR = infSw(1); infLine(c, -9, -1, -4, -7 + swL, cloth, 4.6, 'round'); infLine(c, 9, -1, 4, -7 + swR, cloth, 4.6, 'round');
+        infEll(c, -4, -7 + swL, 2.8, 2.8, skin, '#b58b68', 0.8); infEll(c, 4, -7 + swR, 2.8, 2.8, skin, '#b58b68', 0.8); }
     }
     // 左臂紅十字臂章（白底紅十字）
     infRect(c, -11.2, -4.6, 3.4, 5.6, '#f2f2f2', '#9a9a9a', 0.7); paintCross(c, -9.5, -1.8, 1.7, '#c0392b');
+    infHeadBegin(c);
     // 鋼盔 + 頂部紅十字徽記
     infEll(c, 0, 1.8, 6.8, 7.8, helm, '#2d3326', 1.3);
     infEll(c, 0, 0.6, 3.3, 3.3, '#f4f4f4', '#aaa', 0.6); paintCross(c, 0, 0.6, 2.5, '#c0392b');
+    infHeadEnd(c);
     c.restore();
 }
 
@@ -9921,15 +9947,17 @@ function paintTacComms(c, sig, t) {
         const wig = Math.sin(t / 140) * 1.4;
         infLine(c, -9, -1, -8 + wig, 6, coat, 4.6, 'round'); infEll(c, -8 + wig, 6, 2.8, 2.8, skin, '#b58b68', 0.8);
     } else {
-        infLine(c, -9, -1, -4, -7, coat, 4.6, 'round'); infLine(c, 9, -1, 4, -7, coat, 4.6, 'round');
-        infEll(c, -4, -7, 2.8, 2.8, skin, '#b58b68', 0.8); infEll(c, 4, -7, 2.8, 2.8, skin, '#b58b68', 0.8);
+        { const swL = infSw(-1), swR = infSw(1); infLine(c, -9, -1, -4, -7 + swL, coat, 4.6, 'round'); infLine(c, 9, -1, 4, -7 + swR, coat, 4.6, 'round');
+        infEll(c, -4, -7 + swL, 2.8, 2.8, skin, '#b58b68', 0.8); infEll(c, 4, -7 + swR, 2.8, 2.8, skin, '#b58b68', 0.8); }
     }
+    infHeadBegin(c);
     // 船形帽（pilotka）+ 紅星
     infEll(c, 0, 1.6, 4.8, 7.4, '#6d7241', '#3f4326', 1.2);
     infLine(c, 0, -5.6, 0, 8.6, 'rgba(0,0,0,0.25)', 0.8);
     c.fillStyle = '#c0392b'; c.beginPath();
     for (let k = 0; k < 10; k++) { const r = k % 2 ? 0.8 : 1.9, a = -Math.PI / 2 + k * Math.PI / 5; c.lineTo(Math.cos(a) * r, -3.6 + Math.sin(a) * r); }
     c.closePath(); c.fill();
+    infHeadEnd(c);
     c.restore();
 }
 
@@ -9960,16 +9988,91 @@ function paintIntelComms(c, sig, t) {
         const wig = Math.sin(t / 140) * 1.4;
         infLine(c, -9, -1, -6 + wig, 5.5, cloth, 4.6, 'round'); infEll(c, -6 + wig, 5.5, 2.8, 2.8, skin, '#b58b68', 0.8);
     } else {
-        infLine(c, -9, -1, -4, -7, cloth, 4.6, 'round'); infLine(c, 9, -1, 4, -7, cloth, 4.6, 'round');
-        infEll(c, -4, -7, 2.8, 2.8, skin, '#b58b68', 0.8); infEll(c, 4, -7, 2.8, 2.8, skin, '#b58b68', 0.8);
+        { const swL = infSw(-1), swR = infSw(1); infLine(c, -9, -1, -4, -7 + swL, cloth, 4.6, 'round'); infLine(c, 9, -1, 4, -7 + swR, cloth, 4.6, 'round');
+        infEll(c, -4, -7 + swL, 2.8, 2.8, skin, '#b58b68', 0.8); infEll(c, 4, -7 + swR, 2.8, 2.8, skin, '#b58b68', 0.8); }
     }
+    infHeadBegin(c);
     // 野戰帽 + 耳機（頭帶與兩側耳罩）
     infEll(c, 0, 1.6, 5, 7.4, cloth, clothD, 1.2);
     infLine(c, 0, -5.4, 0, 8.4, 'rgba(0,0,0,0.25)', 0.8);
     infLine(c, -6.6, 1.6, 6.6, 1.6, '#151515', 1.5);
     infEll(c, -7, 1.6, 2, 3, '#1c1c1c', '#000', 0.8); infEll(c, 7, 1.6, 2, 3, '#1c1c1c', '#000', 0.8);
+    infHeadEnd(c);
     c.restore();
 }
+
+// ================================================================ 步態與姿勢系統
+// 由「實際位移」推算移動速度：慢走→走路動畫、快走→跑步動畫；停下時振幅漸漸收斂，不會瞬間切換。
+// 角色被腳本直接平移（沒有設定 moving）時，也會因為位置在變而自動帶出腿部與手臂動畫。
+const GAIT = { walkL: 60, runL: 94, runLo: 62, runHi: 95 };   // 走路／跑步一個完整步伐循環的距離（像素），以及走↔跑的速度區間（像素／秒）
+function gaitSmooth(x, a, b) { const k = Math.max(0, Math.min(1, (x - a) / (b - a))); return k * k * (3 - 2 * k); }
+function gaitUpdate(a, x, y, now, still, cfg) {
+    const lo = cfg ? cfg.lo : GAIT.runLo, hi = cfg ? cfg.hi : GAIT.runHi, wl = cfg ? cfg.wl : GAIT.walkL, rl = cfg ? cfg.rl : GAIT.runL;
+    if (a.t === undefined) { a.t = now; a.x = x; a.y = y; a.v = 0; a.ph = Math.random() * 6.283; a.amp = 0; a.run = 0; a.aim = 0; a.cr = 0; return a; }
+    const dt = (now - a.t) / 1000;
+    if (dt <= 0.0005) return a;                       // 同一幀重複繪製：不重複推進
+    if (dt > 0.3) { a.t = now; a.x = x; a.y = y; a.v = 0; return a; }   // 久未繪製（離開畫面等）：重新起算
+    let v = still ? 0 : Math.hypot(x - a.x, y - a.y) / dt;
+    if (v > 440) v = 0;                               // 傳送／重置位置不當成跑步
+    a.x = x; a.y = y; a.t = now;
+    a.v += (v - a.v) * (1 - Math.exp(-dt * 9));
+    a.amp += (Math.min(1, a.v / 16) - a.amp) * (1 - Math.exp(-dt * 7));
+    a.run += (gaitSmooth(a.v, lo, hi) - a.run) * (1 - Math.exp(-dt * 5.5));
+    a.ph += a.v / (wl + (rl - wl) * a.run) * 6.2832 * dt;
+    return a;
+}
+// ---- 戰役角色（drawPerson 使用）
+function personGait(p, t) {
+    const a = p.__g || (p.__g = {});
+    gaitUpdate(a, p.x, p.y, t, !!p.noGait || (p.seatAt && t - p.seatAt < 160));
+    return { s: Math.sin(a.ph), c: Math.cos(a.ph), amp: a.amp, run: a.run };
+}
+// ---- 步兵
+let INF_POSE = null;
+function infPoseFor(u, now) {
+    const a = u.__g || (u.__g = {});
+    { const m = (u.maxSpeed || 1.2) * 60; gaitUpdate(a, u.x, u.y, now, false, { lo: 0.72 * m, hi: 0.9 * m, wl: 50, rl: 64 }); }   // 步兵：以自身最高速度為基準，接近全速就是跑步
+    const dt = a.pt === undefined ? 0.016 : Math.max(0.001, Math.min(0.1, (now - a.pt) / 1000)); a.pt = now;
+    const shotAge = (now - Math.max(u.lastRifleShotTime || 0, u.lastShotTime || 0)) / 1000;
+    const engaged = (u.engageUntil || 0) > now || shotAge < 1.1;
+    a.aim += ((engaged ? 1 : 0) - a.aim) * (1 - Math.exp(-dt * 8));
+    a.cr += ((u.crouching ? 1 : 0) - a.cr) * (1 - Math.exp(-dt * 6.5));
+    const crE = a.cr * a.cr * (3 - 2 * a.cr);
+    const rec = shotAge < 0.04 ? shotAge / 0.04 : (shotAge < 0.3 ? Math.pow(1 - (shotAge - 0.04) / 0.26, 2) : 0);   // 後座力：快速衝擊、緩緩回復
+    let df = (u.turretAngle || 0) - (u.bodyAngle || 0); while (df > Math.PI) df -= 6.2832; while (df < -Math.PI) df += 6.2832;
+    const carry = ((0.22 * a.amp) * (1 - a.run) + a.run) * (1 - a.aim) * (1 - crE);   // 跑步且沒有敵人：槍側在身前
+    return { s: Math.sin(a.ph), c: Math.cos(a.ph), amp: a.amp, run: a.run, aim: a.aim, cr: crE, rec, twist: Math.max(-0.95, Math.min(0.95, df)) * a.aim, carry, t: now };
+}
+function infBoots(c, P) {   // 腳：兩腳交替前後擺動，向前的腳會微微抬起；蹲下時收攏
+    const stride = (5.2 + 5.0 * P.run) * P.amp;
+    for (const side of [-1, 1]) {
+        const ph = side > 0 ? P.s : -P.s, lift = Math.max(0, side > 0 ? P.c : -P.c) * P.amp;
+        const fx = side * (4.6 + 1.5 * P.cr + 0.4 * lift), fy = 1.8 - ph * stride - 1.4 * P.cr;
+        const sc = 1 + 0.12 * lift * (0.6 + P.run) - 0.16 * P.cr;
+        c.save(); c.translate(fx, fy); c.scale(sc, sc * (1 - 0.14 * P.cr));
+        infEll(c, 0, 0, 2.9, 4.6, '#241f19', '#0c0a08', 0.9); infEll(c, 0, 1.4, 2.1, 1.5, 'rgba(255,255,255,0.08)');
+        c.restore();
+    }
+}
+function infBodyXf(c, P) {   // 上半身：隨步伐左右晃動、跑步前傾、開槍時被後座力推一下、蹲下時壓低前傾並微微起伏
+    c.translate(P.s * 0.55 * P.amp * (0.6 + 0.4 * P.run), -1.3 * P.run * P.amp + 0.9 * P.rec - 2.4 * P.cr);
+    c.rotate(P.twist + P.s * (0.07 + 0.05 * P.run) * P.amp - 0.02 * P.rec);
+    const br = 1 + 0.014 * Math.sin(P.t / 620) * (0.4 + P.cr);
+    c.scale((1 - 0.12 * P.cr) * br, (1 - 0.24 * P.cr) * br);
+}
+function infGunXf() {   // 槍與持槍雙手的變換：跑步時斜抱在胸前、瞄準時向前、開槍時往肩上頂
+    const P = INF_POSE; if (!P) return null;
+    const px = 1, py = -4, th = -0.85 * P.carry + P.s * 0.035 * P.amp - 0.07 * P.rec, kick = 3.4 * P.rec + 0.5 * Math.abs(P.s) * P.run * (1 - P.aim);
+    const cs = Math.cos(th), sn = Math.sin(th);
+    return {
+        pt(x, y) { const rx = x - px, ry = y - py + kick; return [px + rx * cs - ry * sn, py + rx * sn + ry * cs]; },
+        begin(c) { c.save(); c.translate(px, py); c.rotate(th); c.translate(0, kick); c.translate(-px, -py); },
+        end(c) { c.restore(); }
+    };
+}
+function infSw(side) { const P = INF_POSE; return P ? side * P.s * P.amp * (2.6 + 2.8 * P.run) : 0; }   // 沒有槍的步兵：雙手自然擺動
+function infHeadBegin(c) { const P = INF_POSE; if (!P) return; c.save(); const k = 1 - 0.06 * P.cr; c.translate(0, 1.6 * P.cr + 0.5 * P.rec - 0.6 * Math.abs(P.s) * P.run * P.amp); c.scale(k, k); }
+function infHeadEnd(c) { if (INF_POSE) c.restore(); }
 
 // 依兵種繪製步兵本體（c 可為任意 2D context，供遊戲與圖鑑共用）
 function paintInfantryBody(c, type, radius, opts) {
@@ -9992,15 +10095,19 @@ function paintInfantryBody(c, type, radius, opts) {
 
 function drawInfantryModel(unit, isEnemy, isAlly) {
     if (unit.atGun) return drawAtGunUnit(unit, isEnemy, isAlly);
+    const __P = infPoseFor(unit, Date.now());
     ctx.save(); ctx.translate(unit.x, unit.y); ctx.rotate(unit.bodyAngle); ctx.rotate(Math.PI / 2);
-    const crAmt = unit.crouchAmt || 0; if (crAmt > 0.01) ctx.scale(1 - 0.16 * crAmt, 1 - 0.30 * crAmt);   // 蹲下：身形縮短、壓低
-    paintInfantryBody(ctx, unit.type, unit.radius || 16, { repairing: unit.repairing || unit.building, signaling: unit.signaling, act: unit.medicAct, t: Date.now() });
+    infBoots(ctx, __P);
+    ctx.save(); infBodyXf(ctx, __P);
+    INF_POSE = __P;
+    try { paintInfantryBody(ctx, unit.type, unit.radius || 16, { repairing: unit.repairing || unit.building, signaling: unit.signaling, act: unit.medicAct, t: Date.now() }); } finally { INF_POSE = null; }
 
     if (unit.hasRocket) {
         if (unit.rocketState === 'equipped') drawRocketLauncher('equipped', -10, 0, Math.PI / 4);
         else if (unit.rocketState === 'drawing') drawRocketLauncher('drawing', -4, -10, -Math.PI / 6);
         else if (unit.rocketState === 'aiming') drawRocketLauncher('aiming', 6, -12, -Math.PI / 2);
     }
+    ctx.restore();
     ctx.restore();
 
     // 復活後休整中：淡藍色護盾環（敵方不會主動攻擊）
@@ -13915,17 +14022,18 @@ function postFrame() {
 // ================================================================ 繪製：人物、佈景、標示
 function drawPerson(p, t) {
     if (p.hidden) return;
-    const c = ctx, st = p.style, sc = p.scale * (1 + p.z * 0.2), sw = p.moving ? Math.sin(p.walk) : 0, br = 1 + 0.012 * Math.sin(t / 420 + p.x), bw = st.build || 1;
+    const c = ctx, st = p.style, sc = p.scale * (1 + p.z * 0.2), g = personGait(p, t), sw = g.s * g.amp, br = 1 + 0.012 * Math.sin(t / 420 + p.x), bw = st.build || 1;
     c.save(); c.translate(p.x, p.y);
     c.save(); c.globalAlpha = 0.3 * p.alpha; c.fillStyle = '#1b2433'; c.beginPath(); c.ellipse(3 + p.z * 6, 4 + p.z * 7, 15 * p.scale * bw, 11 * p.scale * bw, 0, 0, 6.283); c.fill(); c.restore();
     c.rotate(p.ang); c.scale(sc * br, sc * br); c.globalAlpha = p.alpha;
     // 靴子
-    c.fillStyle = '#0e0e0e'; c.beginPath(); c.ellipse(sw * 5.5, -4.6, 5.2, 3.1, 0, 0, 6.283); c.fill(); c.beginPath(); c.ellipse(-sw * 5.5, 4.6, 5.2, 3.1, 0, 0, 6.283); c.fill();
+    c.fillStyle = '#0e0e0e'; c.beginPath(); c.ellipse(sw * (5.2 + 3.8 * g.run), -4.6, 5.2, 3.1, 0, 0, 6.283); c.fill(); c.beginPath(); c.ellipse(-sw * (5.2 + 3.8 * g.run), 4.6, 5.2, 3.1, 0, 0, 6.283); c.fill();
+    c.translate(1.1 * g.run * g.amp, 0); c.rotate(g.s * g.amp * (0.06 + 0.05 * g.run));   // 上半身：跑步時前傾、隨步伐扭動
     // 背包
     if (st.bag) { c.fillStyle = st.bag; c.strokeStyle = 'rgba(0,0,0,.45)'; c.lineWidth = 1; c.beginPath(); c.rect(-12.5, -6 * bw, 7, 12 * bw); c.fill(); c.stroke(); c.fillStyle = 'rgba(0,0,0,.2)'; c.fillRect(-12.5, -1, 7, 2); }
     // 手臂（平時雙手空空；搬東西時抱在身前；揮手時舉起一隻手）
     for (const s of [-1, 1]) {
-        let hx = 2.5 + (s < 0 ? sw : -sw) * 5, hy = s * 11.6 * bw;
+        let hx = 2.5 + (s < 0 ? sw : -sw) * (5 + 3 * g.run) + g.run * 1.4, hy = s * (11.6 * bw - 1.4 * g.run);
         if (p.carry) { hx = 9; hy = s * 5.2; }
         else if (p.wave && s === 1) { const k = Math.sin(t / 130); hx = 4 + k * 3.5; hy = s * (16.5 + Math.abs(k) * 2); }
         c.strokeStyle = st.coat2; c.lineWidth = 4.4; c.lineCap = 'round'; c.beginPath(); c.moveTo(0, s * 8.4 * bw); c.lineTo(hx, hy); c.stroke();
@@ -13936,6 +14044,8 @@ function drawPerson(p, t) {
     c.fillStyle = st.coat; c.beginPath(); c.ellipse(-0.5, 0, 7.4, 11.6 * bw, 0, 0, 6.283); c.fill();
     c.strokeStyle = st.coat2; c.lineWidth = 1.2; c.stroke();
     if (!st.dress) { c.strokeStyle = 'rgba(0,0,0,0.35)'; c.lineWidth = 1.6; c.beginPath(); c.moveTo(1.6, -9.6 * bw); c.lineTo(1.6, 9.6 * bw); c.stroke(); }   // 腰帶
+    if (st.stripe) { c.strokeStyle = st.stripe; c.lineWidth = 1.7; c.beginPath(); for (let x = -6; x <= 5; x += 3.2) { const hf = 11.6 * bw * Math.sqrt(Math.max(0, 1 - Math.pow((x + 0.5) / 7.4, 2))); c.moveTo(x, -hf); c.lineTo(x, hf); } c.stroke(); }   // 條紋海魂衫
+    if (st.suspenders) { c.strokeStyle = st.suspenders; c.lineWidth = 2.2; c.beginPath(); c.moveTo(-6, -4.2 * bw); c.lineTo(5, -4.2 * bw); c.moveTo(-6, 4.2 * bw); c.lineTo(5, 4.2 * bw); c.stroke(); }   // 吊帶
     if (st.shawl) { c.fillStyle = st.shawl; c.strokeStyle = 'rgba(0,0,0,.3)'; c.lineWidth = 1; c.beginPath(); c.moveTo(4, -10.5); c.lineTo(-6.5, -9); c.lineTo(-9.5, 0); c.lineTo(-6.5, 9); c.lineTo(4, 10.5); c.lineTo(0.5, 0); c.closePath(); c.fill(); c.stroke(); }
     if (p.wounded) { c.fillStyle = '#ececec'; c.fillRect(-4, -10, 7, 6); c.fillStyle = '#c0392b'; c.fillRect(-2, -9, 2.5, 4); c.fillRect(-3.2, -8, 5, 2); }
     if (st.boards) { c.fillStyle = st.trim; c.fillRect(-1.5, -11.4, 4.2, 3.2); c.fillRect(-1.5, 8.2, 4.2, 3.2); }
@@ -13964,6 +14074,16 @@ function drawPerson(p, t) {
         c.fillStyle = '#dcb994'; c.beginPath(); c.ellipse(-0.4, -6.6, 1.8, 2.2, 0, 0, 6.283); c.fill(); c.beginPath(); c.ellipse(-0.4, 6.6, 1.8, 2.2, 0, 0, 6.283); c.fill();
         c.fillStyle = st.hair || st.cap; c.beginPath(); c.arc(0.4, 0, 6.5, 0, 6.283); c.fill(); c.strokeStyle = 'rgba(0,0,0,.4)'; c.lineWidth = 1; c.stroke();
         c.strokeStyle = 'rgba(0,0,0,.25)'; c.beginPath(); c.moveTo(-5, 1.2); c.quadraticCurveTo(0, -1, 5.4, 1.2); c.stroke();
+    } else if (hat === 'flatcap') {   // 工人鴨舌帽
+        c.fillStyle = '#1c1c1c'; c.beginPath(); c.ellipse(7.2, 0, 2.6, 5, 0, 0, 6.283); c.fill();
+        c.fillStyle = st.cap; c.beginPath(); c.ellipse(0.4, 0, 7.6, 8.2, 0, 0, 6.283); c.fill(); c.strokeStyle = 'rgba(0,0,0,.5)'; c.lineWidth = 1; c.stroke();
+        c.strokeStyle = 'rgba(0,0,0,.28)'; c.beginPath(); for (const a of [0.5, 1.2, 1.9, 2.6, -0.5, -1.2, -1.9, -2.6]) { c.moveTo(0.4, 0); c.lineTo(0.4 + Math.cos(a) * 7, Math.sin(a) * 7.6); } c.stroke();
+        c.fillStyle = 'rgba(0,0,0,.45)'; c.beginPath(); c.arc(0.4, 0, 1.3, 0, 6.283); c.fill();
+    } else if (hat === 'headband') {   // 頭上綁著布條
+        c.fillStyle = '#dcb994'; c.beginPath(); c.ellipse(-0.4, -6.6, 1.8, 2.2, 0, 0, 6.283); c.fill(); c.beginPath(); c.ellipse(-0.4, 6.6, 1.8, 2.2, 0, 0, 6.283); c.fill();
+        c.fillStyle = st.hair; c.beginPath(); c.arc(0.4, 0, 6.5, 0, 6.283); c.fill(); c.strokeStyle = 'rgba(0,0,0,.35)'; c.lineWidth = 1; c.stroke();
+        c.strokeStyle = st.band; c.lineWidth = 3.2; c.lineCap = 'butt'; c.beginPath(); c.moveTo(2.4, -6.2); c.lineTo(2.4, 6.2); c.stroke();
+        c.fillStyle = st.band; c.beginPath(); c.moveTo(2.4, 5.6); c.lineTo(-1.6, 9.8); c.lineTo(0.8, 10.4); c.closePath(); c.fill();
     } else if (hat === 'kerchief') {   // 包頭巾
         c.fillStyle = st.cap; c.strokeStyle = 'rgba(0,0,0,.35)'; c.lineWidth = 1;
         c.beginPath(); c.moveTo(-6.5, 0); c.lineTo(-11.5, -3.6); c.lineTo(-11.5, 3.6); c.closePath(); c.fill(); c.stroke();
@@ -17497,7 +17617,7 @@ function suStart(n) {
     unlockAudio(); hideAllMenus();
     const st = $('cpStoryText'); $('cpStory').style.display = 'block'; st.classList.remove('run'); void st.offsetWidth; st.classList.add('run');
 }
-function suBegin() { loadGunSfx(); CP.shots = []; if (CP.su === BT_ID) { btWorld1(); bt1Intro(); return; } if (CP.su === 12) { suWorld12(); su12Intro(); return; } if (CP.su === 11) { suWorld11(); su11Intro(); return; } if (CP.su === 10) { suWorld10(); su10Intro(); return; } if (CP.su === 9) { suWorld9(); su9Intro(); return; } if (CP.su === 8) { suWorld8(); su8Intro(); return; } if (CP.su === 7) { suWorld7(); su7Intro(); return; } if (CP.su === 6) { suWorld6(); su6Intro(); return; } if (CP.su === 5) { suWorld5(); su5Intro(); return; } if (CP.su === 4) { suWorld4(); su4Intro(); return; } if (CP.su === 3) { suWorld3(); su3Intro(); return; } suWorld(CP.su); if (CP.su === 1) su1Intro(); else su2Intro(); }
+function suBegin() { loadGunSfx(); CP.shots = []; if (CP.su === BT_ID) { if (CP.btN === 2) { btWorld2(); } else { btWorld1(); bt1Intro(); } return; } if (CP.su === 12) { suWorld12(); su12Intro(); return; } if (CP.su === 11) { suWorld11(); su11Intro(); return; } if (CP.su === 10) { suWorld10(); su10Intro(); return; } if (CP.su === 9) { suWorld9(); su9Intro(); return; } if (CP.su === 8) { suWorld8(); su8Intro(); return; } if (CP.su === 7) { suWorld7(); su7Intro(); return; } if (CP.su === 6) { suWorld6(); su6Intro(); return; } if (CP.su === 5) { suWorld5(); su5Intro(); return; } if (CP.su === 4) { suWorld4(); su4Intro(); return; } if (CP.su === 3) { suWorld3(); su3Intro(); return; } suWorld(CP.su); if (CP.su === 1) su1Intro(); else su2Intro(); }
 function suCleanup() {
     su11Quiet();
     su9Photo(false);
@@ -17826,7 +17946,7 @@ function suPre(dt, dS, now) {
         if (c) su2Talk(c);
     }
 }
-function suPost() { if (CP.su === BT_ID) return; suShotStep(); if (CP.su === 12) { su12Post(); return; } if (CP.su === 11) { su11Post(1); return; } if (CP.su === 10) { su10Post(); return; } if (CP.su === 9) { su9Post(); return; } if (CP.su === 8) { su8Post(); return; } if (CP.su === 7) { su7Post(); return; } if (CP.su === 6) { su6Post(); return; } if (CP.su === 1) su1Post(); else if (CP.su === 3) su3Post(); else if (CP.su === 4) su4Post(); else if (CP.su === 5) su5Post(); }
+function suPost() { if (CP.su === BT_ID) { btPost(); return; } suShotStep(); if (CP.su === 12) { su12Post(); return; } if (CP.su === 11) { su11Post(1); return; } if (CP.su === 10) { su10Post(); return; } if (CP.su === 9) { su9Post(); return; } if (CP.su === 8) { su8Post(); return; } if (CP.su === 7) { su7Post(); return; } if (CP.su === 6) { su6Post(); return; } if (CP.su === 1) su1Post(); else if (CP.su === 3) su3Post(); else if (CP.su === 4) su4Post(); else if (CP.su === 5) su5Post(); }
 
 // ---------------------------------------------------------------- 繪製
 function drawFire(f, now) {
@@ -18422,7 +18542,7 @@ function suWorld5() {
 }
 function su5PlaceInCar() {   // 車廂內的座位（兩側長椅）：跟著列車一起移動
     const c = su5Cars(CP.trainX)[3], seats = [[-52, -20], [-14, -20], [-52, 22], [30, 20]], who = [CP.hero, CP.crew[0], CP.crew[1], CP.crew[2]];
-    who.forEach((p, i) => { p.x = c.x + seats[i][0]; p.y = SU5.railY + seats[i][1]; p.ang = i < 2 ? Math.PI / 2 : -Math.PI / 2; p.moving = false; p.hidden = false; });
+    who.forEach((p, i) => { p.x = c.x + seats[i][0]; p.y = SU5.railY + seats[i][1]; p.ang = i < 2 ? Math.PI / 2 : -Math.PI / 2; p.moving = false; p.hidden = false; p.seatAt = Date.now(); });
 }
 function su5Intro() {
     CP.step = 'suIntro'; CP.busy = true; CP.canMove = false; CP.trainV = 0.9;
@@ -19165,9 +19285,11 @@ Object.assign(STYLE, {
     btCivM: { coat: '#4a4a44', coat2: '#33332f', cap: '#6a5a44', hair: '#6a5a44', trim: '#8a8f89', hat: 'bare' },
     btCivM2: { coat: '#5a6a7a', coat2: '#3f4c58', cap: '#b49a62', hair: '#b49a62', trim: '#8a8f89', hat: 'bare' },
     btCivW1: { coat: '#6a5a7a', coat2: '#4a3f58', dress: '#5a4a68', cap: '#c9b27a', trim: '#b04a3a', hat: 'kerchief', shawl: '#8a7a6a' },
+    btDrv: { coat: '#5a4f43', coat2: '#3a322a', cap: '#4d5a4a', trim: '#8a8f89', hat: 'flatcap', suspenders: '#8a3a2a', build: 1.2 },
+    btLdr: { coat: '#e8e4d6', coat2: '#c9c4b0', stripe: '#3a5f9a', cap: '#d9b85a', hair: '#d9b85a', band: '#c0392b', trim: '#8a8f89', hat: 'headband' },
     btCivW2: { coat: '#7a6a58', coat2: '#58493a', dress: '#6b5a48', cap: '#a8574a', trim: '#e8d9a8', hat: 'kerchief' }
 });
-Object.assign(SPEAKER_COL, { '卡佳': '#f2b6cc', '列車長': '#c9c9c9' });
+Object.assign(SPEAKER_COL, { '卡佳': '#f2b6cc', '列車長': '#c9c9c9', '連長': '#d9b36a', '斯捷潘': '#7fb2d9', '科斯佳': '#e6c36a' });
 
 const BT_KEY = 'tankGame.bt5Progress', BT_ID = 101;
 const btProg = { done: [] };
@@ -19179,14 +19301,14 @@ const showBtSelect = () => { showScreen('btChapterSelect'); if (window.btRefresh
 {
     const cards = [...document.querySelectorAll('#btChapterSelect .cp-chap')], row = cards[0].parentNode;
     let cur = 0, x0 = null, swiped = false;
-    const INFO = ['出發的清晨。與妻子在小鎮告別，踏上開往前線的列車，在傍晚抵達陌生的訓練營。'];
+    const INFO = ['出發的清晨。與妻子在小鎮告別，踏上開往前線的列車，在傍晚抵達陌生的訓練營。', '在營區裡找到自己的車組、彼此認識；之後與友軍出擊，學會使用 BT-5 的技能。'];
     const warn = document.createElement('div'), desc = document.createElement('div'), note = document.createElement('div'); warn.id = 'btChapWarn'; warn.textContent = '警告：本章節為劇情關'; desc.id = 'btChapDesc'; note.id = 'btChapLockNote'; row.append(warn, desc, note);
     const lastShown = () => { const k = cards.findIndex((c, i) => !btUnlocked(i + 1)); return k < 0 ? cards.length - 1 : k; };
     const show = i => {
         const n = Math.max(0, Math.min(lastShown(), i));
         row.style.setProperty('--chap-from', n < cur ? '-40px' : '40px'); cur = n;
         cards.forEach((c, k) => c.classList.toggle('active', k === cur));
-        desc.textContent = INFO[cur] || ''; warn.hidden = false;
+        desc.textContent = INFO[cur] || ''; warn.hidden = false; warn.textContent = cur === 0 ? '警告：本章節為劇情關' : '本章包含戰鬥與技能教學';
         $('btChapCount').textContent = (cur + 1) + ' / ' + cards.length;
         $('btChapPrev').style.opacity = cur ? 1 : 0.35; $('btChapNext').style.opacity = cur < lastShown() ? 1 : 0.35;
         cards.forEach((c, k) => { const lock = !btUnlocked(k + 1); c.classList.toggle('locked', lock); c.setAttribute('aria-disabled', String(lock)); });
@@ -19207,6 +19329,7 @@ $('cpTankBT5').addEventListener('click', showBtSelect);
 $('btChapBack').addEventListener('click', showTankSelect);
 
 const BT_STORY = {
+    2: '<div class="cps-h">第二章<br>我的車組</div><div class="cps-meta">時間：1941年6月下旬　清晨 05:30</div><div class="cps-meta">地點：後方・坦克訓練營</div><p>戰車兵不是一個人。</p><p>三個人，<br>一門炮，<br>一個鐵盒子。</p><p>在營地的某個角落，<br>有兩個人，<br>正等著他。</p>',
     1: '<div class="cps-h">第一章<br>信守與承諾</div><div class="cps-meta">時間：1941年6月下旬　清晨 05:20</div><div class="cps-meta">地點：後方・白楊鎮火車站</div><p>徵召令是前天送到的。</p><p>信封很薄，<br>薄得像一張普通的收據。</p><p>可誰都明白，<br>這張紙一旦收下，<br>日子就不一樣了。</p><p>今天，<br>是出發的日子。</p>'
 };
 const BT_MUSIC_URL = 'https://raw.githubusercontent.com/liangzhenglai940-dot/Tank-game-2/main/' + encodeURIComponent('音樂') + '/' + encodeURIComponent('Bt5第一章音樂.mp3');
@@ -19218,10 +19341,16 @@ function btMusicPlay() {
         const p = btAudio.play(); if (p) p.catch(e => showAudioToast('🔇 BT-5 第一章音樂播放失敗：' + (e.name || '未知錯誤')));
     } catch (e) {}
 }
-function btMusicStop() { try { if (btAudio) btAudio.pause(); } catch (e) {} }
+function btFadeBattle(ms) {   // 戰鬥音樂淡出後再停止
+    try {
+        if (typeof battleMusicGain !== 'undefined' && battleMusicGain && audioCtx) { const g = battleMusicGain.gain, t = audioCtx.currentTime; g.cancelScheduledValues(t); g.setValueAtTime(g.value, t); g.linearRampToValueAtTime(0.0001, t + ms / 1000); }
+    } catch (e) {}
+    setTimeout(() => { try { CP.music5 = false; stopBattleMusic(); } catch (e) {} }, ms + 150);
+}
+function btMusicStop() { try { if (btAudio) btAudio.pause(); } catch (e) {} try { if (CP.btMissionRetry) { CP.music5 = false; stopBattleMusic(); } } catch (e) {} }
 function btStart(n) {
     cleanup(true);
-    CP.ch = 0; CP.su = BT_ID; CP.active = true; CP.step = 'story'; storyDone = false;
+    CP.ch = 0; CP.su = BT_ID; CP.btN = n; CP.btMissionRetry = false; CP.active = true; CP.step = 'story'; storyDone = false;
     $('cpStoryText').innerHTML = BT_STORY[n];
     unlockAudio(); hideAllMenus();
     stopLobbyMusic(400); stopBattleMusic(); btMusicPlay();   // 換掉大廳音樂，播放第一章專屬音樂
@@ -19251,7 +19380,7 @@ function btCars(head) {   // 列車各節：車頭朝東；最後一節是主角
 }
 
 // ---------------------------------------------------------------- 世界建置
-function btWorld1() {
+function btWorld1(n2) {
     CP.prev = { map: chosenMap, type: tank.type, spec: isSpectatorMode };
     gameMode = 'campaign'; chosenMap = 'windmill'; mapScale = 1; isSpectatorMode = true; isCaptureModeEnabled = false; isGreatBattle = false; greatBattle = null;
     setMapSize(BT.W, BT.H);
@@ -19291,6 +19420,10 @@ function btWorld1() {
     for (const b of BT.bays) col(b.x - 60, b.y - 27, 118, 54);
     for (const p of BT.piles) col(p.x - 30, p.y - 30, 60, 60);
     col(BT.kitchen.x - 36, BT.kitchen.y - 22, 72, 44);
+    if (n2 === 2) {   // 第二章戰場：舊農場
+        for (const [x, y, w, h, k, r] of [[4420, 620, 110, 80, 'house', 1], [4700, 540, 100, 78, 'house', 2], [4900, 760, 120, 84, 'house', 0], [4560, 880, 150, 98, 'barn', 0], [5200, 600, 100, 78, 'house', 1]]) addH(x, y, w, h, k, { roof: r });
+        for (let i = 0; i < 46; i++) tree(rnd(4000, 5600), rnd(300, 1150));
+    }
     allies = []; enemies = []; allyBullets = []; enemyBullets = []; rockets = []; guidedMissiles = []; airStrikes.length = 0; sparks = [];
     bouncingShells = []; hitEffects = []; muzzleFlashes = []; smokeParticles = []; trackMarks = []; fallenTrees.length = 0; shermanSmokes = []; repairFx = []; impactFx = [];
     wrecks = []; infantryCorpses = [];
@@ -19336,7 +19469,7 @@ function btBuildCamp() {
     // ---- 停著的 BT-5（與各自的車組）
     const crewStyles = [STYLE.btCrewA, STYLE.btCrewB, STYLE.btCrewC];
     BT.park.forEach((q, i) => {
-        const T = mkTankObj('BT5', q.x, q.y, true, 0.04 * ((i % 3) - 1)); T.cpScripted = true; T.speed = 0; T.bt5TrackAlpha = 1; T.bt5Phase = 'none'; T.skillState = 'ready'; B.parked.push(T);
+        const T = mkTankObj('BT5', q.x, q.y, true, 0.04 * ((i % 3) - 1)); T.cpScripted = true; T.speed = 0; T.bt5TrackAlpha = 1; T.bt5Phase = 'none'; T.skillState = 'ready'; T.pi = i; B.parked.push(T);
         mk(q.x - 72, q.y + 50, -0.6, crewStyles[i % 3]); mk(q.x - 50, q.y + 62, 2.6, crewStyles[(i + 1) % 3]);
         if (i % 3 === 0) mk(q.x - 62, q.y - 48, 0, STYLE.btMech, { sp: 0.8, route: [{ x: q.x - 62, y: q.y - 48, pause: 900 }, { x: q.x + 62, y: q.y - 48, pause: 900 }, { x: q.x + 62, y: q.y + 48 }, { x: q.x - 62, y: q.y + 48 }] });
         if (i === 5) mk(q.x + 70, q.y + 48, 2, crewStyles[0]);
@@ -19401,6 +19534,8 @@ function btPre(dt, dS, now) {
     const B = CP.bt; if (!B) return;
     const ry = BT.ry;
     if (btAudio && !btAudio.paused) btAudio.volume = musicVolume;
+    if (CP.btN === 2) updateBanter(now);
+    { const g = B.goal; if (g && g.cb && !CP.busy && isSpectatorMode && Math.hypot(CP.hero.x - g.x, CP.hero.y - g.y) < 90) { const cb = g.cb; g.cb = null; cb(); } }
     if (B.go) {   // 列車緩緩加速，到了預定位置就慢下來
         B.v = Math.min(B.vmax, B.v + 0.0042 * dS);
         if (B.trainX > 5000) B.v = Math.max(0.06, B.v - 0.02 * dS);
@@ -19408,7 +19543,7 @@ function btPre(dt, dS, now) {
         B.chugT = (B.chugT || 0) - dt; if (B.chugT <= 0 && B.v > 0.12) { btChug(); B.chugT = 520 - B.v * 210; }
     }
     if (B.scene === 'A' && Math.random() < (B.v > 0.01 ? 0.55 : 0.25)) { const l = btCars(B.trainX)[0]; smokeParticles.push({ x: l.x + 54, y: ry, vx: rnd(-0.5, 0.1), vy: -rnd(0.5, 1.1), life: 90 + rnd(0, 40), maxLife: 130, size: 6 + rnd(0, 5), color: '#8d9399' }); }
-    if (B.hOn) { const c = btCars(B.trainX)[4]; CP.hero.x = c.x - 60; CP.hero.y = ry + 2; CP.hero.moving = false; }
+    if (B.hOn) { const c = btCars(B.trainX)[4]; CP.hero.x = c.x - 60; CP.hero.y = ry + 2; CP.hero.moving = false; CP.hero.seatAt = now; }
     if (B.zout) { const k = clamp((now - B.zout) / 24000, 0, 1); CP.zoomWant = CP.heroZoom * (0.95 - 0.5 * k); }
     const w = B.wife; if (w && w.wave) { w.ang = turnTo(w.ang, Math.atan2(CP.hero.y - w.y, CP.hero.x - w.x), 0.05); w.moving = false; }
     for (const p of B.npcs) btNpcStep(p, dS, now);
@@ -19634,6 +19769,7 @@ function btDrawDecor(vr) {
         for (const b of BT.tents) btDrawTent(c, b);
         btDrawTent(c, BT.hq);
         for (const T of B.parked) { if (T.truck) drawSupplyTruck(c, T.x, T.y, Math.PI, { summer: true, load: true, open: true }); else renderSpecificTank(T, false, false); }
+        for (const d of B.drops || []) btCrate(c, d.x, d.y, 22, 0.2);
         for (const p of BT.piles) { for (const [dx, dy, s, r] of [[-12, -12, 24, 0.05], [13, -11, 24, -0.08], [-11, 13, 24, 0.1], [14, 12, 24, 0], [0, 0, 22, 0.3]]) btCrate(c, p.x + dx, p.y + dy, s, r); }
         { const k = BT.kitchen; c.save(); c.translate(k.x, k.y); c.fillStyle = 'rgba(0,0,0,.22)'; c.fillRect(-32, -16, 72, 44); c.fillStyle = '#4b573a'; c.fillRect(-36, -22, 72, 44); c.strokeStyle = '#242c1b'; c.lineWidth = 2; c.strokeRect(-36, -22, 72, 44);
           c.fillStyle = '#2a2d30'; c.beginPath(); c.arc(-8, 0, 15, 0, 6.283); c.fill(); c.strokeStyle = '#6a7077'; c.lineWidth = 2.5; c.stroke(); c.fillStyle = '#a05a2a'; c.beginPath(); c.arc(-8, 0, 9, 0, 6.283); c.fill();
@@ -19651,6 +19787,8 @@ function btDrawDecor(vr) {
 }
 function btTop(c, now) {
     const B = CP.bt; if (!B) return;
+    if (!isSpectatorMode) for (const p of CP.people.slice().sort((a, b) => a.y - b.y)) if (!p.hidden) drawPerson(p, now);
+    if (B.tagOn && B.ourTank) { const T = B.ourTank, b = Math.sin(now / 220) * 5; c.save(); c.fillStyle = '#e9c25a'; c.strokeStyle = '#3a2a08'; c.lineWidth = 2; c.beginPath(); c.moveTo(T.x, T.y - 52 + b); c.lineTo(T.x - 13, T.y - 76 + b); c.lineTo(T.x + 13, T.y - 76 + b); c.closePath(); c.fill(); c.stroke(); c.font = 'bold 20px sans-serif'; c.textAlign = 'center'; c.fillStyle = '#e9c25a'; c.fillText('第三車', T.x, T.y - 86 + b); c.restore(); }
     if (B.scene === 'A') {   // 主角的家：門與窗台上的花（要等他回來澆水的那盆）
         const H = BT.house, hx = H.x, hy = H.y, hw = H.w, hh = H.h;
         c.save();
@@ -19664,12 +19802,240 @@ function btTop(c, now) {
     }
     const g = B.goal; if (g && !CP.busy) {   // 目標標記與指向箭頭
         const p = 1 + Math.sin(now / 260) * 0.12; c.save(); c.translate(g.x, g.y);
-        c.strokeStyle = 'rgba(233,194,90,0.95)'; c.lineWidth = 5; c.beginPath(); c.arc(0, 0, 70 * p, 0, 6.283); c.stroke();
-        c.fillStyle = 'rgba(233,194,90,0.16)'; c.fill(); c.fillStyle = '#e9c25a'; c.font = 'bold 26px sans-serif'; c.textAlign = 'center'; c.fillText(g.label, 0, -92); c.restore();
+        c.strokeStyle = 'rgba(233,194,90,0.95)'; c.lineWidth = 5; c.beginPath(); c.arc(0, 0, (g.r || 70) * p, 0, 6.283); c.stroke();
+        c.fillStyle = 'rgba(233,194,90,0.16)'; c.fill(); c.fillStyle = '#e9c25a'; c.font = 'bold 26px sans-serif'; c.textAlign = 'center'; c.fillText(g.label, 0, -(g.r || 70) - 22); c.restore();
+        if (!isSpectatorMode) return;
         const h = CP.hero, ang = Math.atan2(g.y - h.y, g.x - h.x);
         if (Math.hypot(g.x - h.x, g.y - h.y) > 160) { c.save(); c.translate(h.x + Math.cos(ang) * 70, h.y + Math.sin(ang) * 70); c.rotate(ang); c.fillStyle = 'rgba(233,194,90,0.9)'; c.strokeStyle = '#3a2a08'; c.lineWidth = 2; c.beginPath(); c.moveTo(18, 0); c.lineTo(-8, -13); c.lineTo(-3, 0); c.lineTo(-8, 13); c.closePath(); c.fill(); c.stroke(); c.restore(); }
     }
 }
+
+// ================================================================ 第二章：我的車組
+function btFace(a, b) { a.ang = Math.atan2(b.y - a.y, b.x - a.x); }
+const NK = t => L('斯捷潘', t), AL = t => L('科斯佳', t), CO = t => L('連長', t);
+function btWorld2() {
+    btWorld1(2);
+    const B = CP.bt, h = CP.hero, K = BT.K;
+    B.scene = 'B'; B.trainX = K; B.wife.hidden = true; smokeParticles = [];
+    btBuildCamp();
+    const T3 = B.parked.find(T => T.pi === 2); B.ourTank = T3; B.drops = [];
+    B.npcs = B.npcs.filter(p => Math.hypot(p.x - T3.x, p.y - T3.y) > 140);   // 第三車旁邊不放別人的車組
+    const mk = (x, y, ang, style, label) => { const p = mkPerson({ role: 'npc', x, y, ang, style, label }); B.npcs.push(p); return p; };
+    B.drv = mk(T3.x - 70, T3.y + 66, -1.2, STYLE.btDrv, '斯捷潘');
+    B.ldr = mk(BT.kitchen.x - 70, BT.kitchen.y + 82, 0.3, STYLE.btLdr, '科斯佳'); B.ldr.carry = true;
+    B.off = mk(BT.hq.x + 120, BT.hq.y + BT.hq.h + 62, Math.PI / 2, STYLE.btOfficer, '連長');
+    h.x = BT.hq.x + 70; h.y = BT.hq.y + BT.hq.h + 130; h.ang = -0.5; h.hidden = false;
+    CP.people = [h, CP.inst, ...B.npcs];
+    spectatorCamera.x = h.x + 20; spectatorCamera.y = h.y - 60;
+    CP.btN = 2;
+    if (CP.btMissionRetry) { bt2Mission(true); return; }
+    bt2Intro();
+}
+function bt2Intro() {
+    const B = CP.bt, h = CP.hero, o = B.off;
+    CP.step = 'bt2Intro'; CP.busy = true; CP.canMove = false;
+    $('cpFade').style.display = 'block'; $('cpFade').style.opacity = 1;
+    if (!btAudio || btAudio.paused) btMusicPlay();
+    CP.camFocus = { x: (h.x + o.x) / 2, y: (h.y + o.y) / 2 }; CP.zoomWant = CP.heroZoom * 1.05; CP.zoomK = 0.03; CP.focusK = 0.05;
+    runScript([
+        { fn: () => { fadeTo(0, 2200); bigText('第二天　清晨', 3000); } }, { wait: 2800 },
+        BTN('營地的起床號在五點半響起，比任何一隻公雞都準時。'),
+        BTN('安德烈被叫到營部帳篷前，手裡捏著一張寫著「BT-5　第三車」的紙條。'),
+        { fn: () => { btFace(h, o); btFace(o, h); } },
+        CO('安德烈？第三車的車長。你的車在第二排，從左數過來第三輛。'),
+        BTH('是。我的車組呢？'),
+        CO('駕駛和裝填手昨天就到了。人在營區裡，自己去找。'),
+        CO('記住他們的臉，也記住他們的脾氣。戰車兵不是一個人，是三個人。這點，你今天就會懂。'),
+        CO('找齊了，就到車旁集合。之後我有任務交給你們。'),
+        BTH('明白！')
+    ], () => {
+        CP.step = 'bt2Find1'; B.tagOn = true;
+        B.goal = { x: B.ourTank.x + 10, y: B.ourTank.y + 96, label: '第三車', cb: bt2Meet1 };
+        btUnlock('去營區找你的車組。先到第三車旁邊看看');
+    });
+}
+function bt2Meet1() {
+    const B = CP.bt, h = CP.hero, d = B.drv;
+    CP.step = 'bt2Talk1'; btLock(); B.goal = null; B.tagOn = false; btFace(h, d); btFace(d, h);
+    CP.camFocus = { x: (h.x + d.x) / 2, y: (h.y + d.y) / 2 }; CP.zoomWant = CP.heroZoom * 1.2; CP.zoomK = 0.05;
+    runScript([
+        BTN('一個高個子的男人蹲在履帶旁，手上全是黑油，連袖口也沾了一圈。'),
+        NK('……腳下留神，別踩到螺絲。'),
+        BTH('我是第三車的新車長，安德烈。'),
+        NK('斯捷潘。開了十年拖拉機。上個月他們說，開戰車跟開拖拉機差不多，就把我塞進來了。'),
+        BTH('差多少？'),
+        NK('差在這玩意兒會被人打。（他想了一下）其他的，都差不多。'),
+        BTN('他用髒手拍了拍車體，像在拍一匹老馬。'),
+        NK('懸吊和輪子我昨晚都檢查過了，履帶也上過油。你別亂指揮，我就保證把你們帶回來。'),
+        BTH('我盡量不亂指揮。'),
+        NK('嗯。還有一個，裝填手，叫科斯佳。昨晚就不見人影，我猜在廚房那邊。'),
+        NK('那小子嘴巴停不下來，吵得很。不過，這種人在車裡，大家比較撐得住。'),
+        BTH('我去找他。')
+    ], () => {
+        CP.step = 'bt2Find2';
+        B.goal = { x: B.ldr.x + 20, y: B.ldr.y + 16, label: '科斯佳', cb: bt2Meet2 };
+        btUnlock('斯捷潘說裝填手在廚房那邊，去找他');
+    });
+}
+function bt2Meet2() {
+    const B = CP.bt, h = CP.hero, l = B.ldr;
+    CP.step = 'bt2Talk2'; btLock(); B.goal = null; btFace(h, l); btFace(l, h);
+    CP.camFocus = { x: (h.x + l.x) / 2, y: (h.y + l.y) / 2 }; CP.zoomWant = CP.heroZoom * 1.2; CP.zoomK = 0.05;
+    runScript([
+        BTN('廚房旁邊，一個年輕人抱著一大箱東西，嘴巴比手腳還忙。'),
+        AL('……所以我跟炊事班長說，湯裡多放一顆洋蔥，全營士氣至少高三成！結果他說我再多嘴，就罰我搬一整天！'),
+        AL('咦？你……是新來的車長？第三車的？'),
+        BTH('安德烈。你是科斯佳吧？'),
+        AL('哇，你怎麼知道！啊，是斯捷潘說的對吧？我們的駕駛，看起來兇，其實人超好，昨晚還把他的毯子借給我。'),
+        AL('報告車長！我今年十九歲，裝填手！我保證三秒內把炮彈裝好！……雖然，只裝過練習用的。'),
+        BTH('只裝過練習彈？'),
+        AL('真的炮彈還沒摸過。不過我力氣大！你看——'),
+        BTN('他把那箱東西舉過頭頂，晃了兩下，被廚房裡的炊事班長瞪了一眼，又趕緊放下來。'),
+        AL('……總之，我會努力的。請多指教，車長！'),
+        BTH('走吧，我們回車那邊集合。'),
+        { fn: () => { B.drops.push({ x: l.x + 34, y: l.y + 12 }); l.carry = false; l.followT = h; l.followDist = 62; } }
+    ], () => {
+        CP.step = 'bt2Back'; B.tagOn = true;
+        B.goal = { x: B.ourTank.x + 20, y: B.ourTank.y + 100, label: '集合', cb: bt2Gather };
+        btUnlock('帶著科斯佳，回第三車旁集合');
+    });
+}
+function bt2Gather() {
+    const B = CP.bt, h = CP.hero, d = B.drv, l = B.ldr, o = B.off;
+    CP.step = 'bt2Gather'; btLock(); B.goal = null; B.tagOn = false; l.followT = null;
+    CP.camFocus = { x: B.ourTank.x, y: B.ourTank.y + 90 }; CP.zoomWant = CP.heroZoom * 1.1; CP.zoomK = 0.05;
+    runScript([
+        { fn: () => { btFace(h, d); btFace(l, d); btFace(d, h); } },
+        NK('人齊了。'),
+        AL('車長！車長你老家在哪裡？'),
+        BTH('白楊鎮。'),
+        AL('那我肯定沒聽過！我是明斯克長大的，我們家門口有一棵很大很大的菩提樹。'),
+        NK('我老家，一條路、一座穀倉、三百頭牛。'),
+        AL('三百頭牛！所以你才這麼會開車？'),
+        NK('……牛不會亂跑。你比牛難管。'),
+        BTN('科斯佳笑得彎下腰去，連安德烈也忍不住嘴角上揚。'),
+        BTH('你們……怕不怕？'),
+        BTN('一陣短暫的沉默。'),
+        NK('怕。'),
+        AL('我也怕。可是我覺得，只要三個人在一起，就沒那麼怕了。'),
+        BTH('那我們約好。不管發生什麼事，三個人，一起回來。'),
+        NK('這種話，不要隨便說出口。說了，就要做到。'),
+        BTH('我知道。我已經答應過一個人了。'),
+        NK('……那就好。'),
+        { fn: () => { o.goto = { x: B.ourTank.x + 60, y: B.ourTank.y + 112 }; o.gs = 1.7; } }, { wait: 2600 },
+        { fn: () => { btFace(h, o); btFace(d, o); btFace(l, o); btFace(o, h); } },
+        CO('三個都在，很好。剛才前哨傳回消息：西邊那座舊農場，有一支德軍偵察分隊，兩輛 38(t) 輕戰車。'),
+        CO('他們要是把我們的位置報回去，今晚營區就要挨炮。第三車，帶著一、二車過去，把他們趕走。'),
+        BTH('是！'),
+        CO('BT-5 的裝甲薄，正面對轟你們贏不了。你們的本事，在腿上。'),
+        BTN('BT-5 有一套特殊的行走裝置：可以卸下履帶，讓大輪子直接著地，換來驚人的速度。'),
+        CO('斯捷潘，你知道該怎麼做吧？'),
+        NK('知道。卸履帶，換輪子跑。'),
+        CO('車長，遇到敵人，用你的技能，繞到側面去打。裝甲薄的地方，才是他們的弱點。'),
+        AL('側面！我記住了！'),
+        CO('出發吧。活著回來。'),
+        { fn: () => { const tx = B.ourTank.x, ty = B.ourTank.y; h.followT = null; l.followT = null; h.goto = { x: tx - 20, y: ty + 88 }; h.gs = 1.7; l.goto = { x: tx + 20, y: ty + 90 }; l.gs = 1.7; d.goto = { x: tx - 58, y: ty + 86 }; d.gs = 1.7; } },
+        { wait: 2200 },
+        { a: done => { fadeTo(1, 1500); later(done, 1900); } },
+        { a: done => showCap('上午　白楊農場前', 2200, done) },
+        { fn: () => bt2Mission(false) }
+    ]);
+}
+function bt2Mission(retry) {
+    const B = CP.bt;
+    CP.btMissionRetry = true;
+    for (const p of [CP.hero, B.drv, B.ldr, B.off]) { p.hidden = true; p.goto = null; p.followT = null; }
+    B.parked = B.parked.filter(T => T.truck || ![1, 2, 3].includes(T.pi)); B.tagOn = false; B.goal = null;
+    enemies = []; allies = []; allyBullets = []; enemyBullets = []; wrecks = []; smokeParticles = []; trackMarks = []; sparks = []; hitEffects = []; muzzleFlashes = [];
+    tank.type = 'BT5'; initPlayerTankState();
+    tank.x = 6560; tank.y = 820; tank.bodyAngle = tank.turretAngle = Math.PI; tank.bullets = [];
+    enterTankMode('bt2Go');
+    btMusicStop(); try { playSong('battleMusicData'); } catch (e) {}   // 出任務：換成一般戰鬥音樂（不用其他章節的決戰曲）
+    currentCameraScale = spectatorCamera.zoom = baseCameraScale(tank.sight);
+    CP.skillLocked = true; skillBtn.classList.add('cp-locked'); setSkillIcon('lock');
+    CP.invuln = true; CP.battle = false; CP.defeatShown = false; CP.win = false; CP.btWave = 0; CP.hold = false;
+    allies = [[6620, 720], [6620, 920]].map(([x, y], i) => { const a = mkTankObj('BT5', x, y, true, Math.PI); a.cpScripted = true; a.cpEscort = true; a.order = i; return a; });
+    enemies = [[4800, 700], [5100, 900]].map(([x, y]) => { const e = mkTankObj('Panzer38T', x, y, false, 0); e.hp = e.maxHp = 170; e.cpScripted = true; e.lastShotTime = Date.now() + 4000; return e; });
+    B.flank = { x: 4780, y: 1110 };
+    B.goal = { x: 5800, y: 800, label: '接敵位置', r: 150 }; CP.objective = { x: 5800, y: 800 };
+    setPrompt('向西前進，開到黃圈位置，接近舊農場');
+    B.t0 = Date.now(); B.said = false;
+    fadeTo(0, retry ? 1200 : 2000);
+    banter([['斯捷潘', '車長，全車都檢查過了。往西，穿過那片田就是農場。'], ['科斯佳', '我已經把炮彈抱在手上了！隨時可以裝！']]);
+}
+function bt2Spot() {
+    const B = CP.bt;
+    CP.step = 'bt2Skill'; B.goal = null; CP.objective = null; B.t0 = Date.now(); B.reminded = false;
+    CP.skillLocked = false; skillBtn.classList.remove('cp-locked'); setSkillIcon(tank.type); suPulse(skillBtn, true);
+    banter([['科斯佳', '車長！農場那邊，兩輛 38(t) 輕戰車！'], ['斯捷潘', '正面別打，他們的正面我們打不穿。要打側面。'], ['斯捷潘', '車長，用技能——「卸下履帶」。我先把履帶卸掉，然後輪子帶你繞過去。'], ['科斯佳', '點右下角的技能鍵！']]);
+    setPrompt('點右下角的技能鍵：卸下履帶，換輪子高速衝刺');
+}
+function bt2Dash() {
+    const B = CP.bt;
+    CP.step = 'bt2Dash'; suPulse(skillBtn, false);
+    for (const a of allies) a.cpScripted = false;       // 友軍從正面吸引火力
+    for (const e of enemies) { e.cpScripted = false; e.maxSpeed = Math.min(e.maxSpeed, 1.4); e.lastShotTime = Date.now() + 1800; }
+    B.goal = { x: B.flank.x, y: B.flank.y, label: '側翼', r: 200 }; CP.objective = { x: B.flank.x, y: B.flank.y };
+    setPrompt('卸下履帶需要 2 秒，之後會高速行駛。趁現在繞到黃圈（敵人側面）');
+    banter([['斯捷潘', '履帶卸掉了，輪子著地！抓穩！'], ['科斯佳', '我們的一、二車在正面頂著，車長，你繞到旁邊去！']]);
+}
+function bt2Fight() {
+    const B = CP.bt;
+    CP.step = 'bt2Fight'; B.goal = null; CP.objective = null; CP.battle = true; CP.invuln = false; tank.hp = tank.maxHp;
+    setPrompt('朝敵人的側面與後方開火，擊毀所有敵人');
+    banter([['科斯佳', '到了側面！車長，開火！'], ['斯捷潘', '正面會彈開，只打側面和後面。']]);
+}
+function bt2Wave2() {
+    const B = CP.bt, now = Date.now();
+    CP.step = 'bt2Wave2'; CP.btWave = 2; B.w2t = now;
+    for (const [x, y] of [[3900, 640], [3900, 940], [4050, 1110]]) { const e = mkTankObj('Panzer38T', x, y, false, 0); e.hp = e.maxHp = 170; e.cpAdvance = true; e.maxSpeed = Math.min(e.maxSpeed, 1.8); e.lastShotTime = now + 2500; enemies.push(e); }
+    banter([['科斯佳', '西邊又來了三輛！車長，還沒完！'], ['斯捷潘', '技能還在冷卻。等它好了，再用一次繞後。']]);
+    setPrompt('又來了三輛。技能冷卻好了就再用一次，繞到側面');
+}
+function bt2Win() {
+    const B = CP.bt;
+    btFadeBattle(3200);   // 戰鬥結束：戰鬥音樂淡出，不再播放其他音樂
+    CP.step = 'bt2Win'; CP.battle = false; CP.win = true; CP.invuln = true; CP.busy = true; hideBanter(); setPrompt(''); CP.objective = null; B.goal = null;
+    tank.speed = 0; resetJoystick(joystickLeft); resetJoystick(joystickRight); suPulse(skillBtn, false); lockControls();
+    for (const e of enemies) if (!e.isInfantry) { e.cpScripted = true; }
+    runScript([
+        { wait: 1400 },
+        AL('……我們贏了？真的贏了？'),
+        NK('贏了。你可以把手從炮彈上鬆開了。'),
+        AL('啊？我一直抱著它嗎？'),
+        BTH('做得好，兩位。'),
+        AL('車長，剛才那一下太帥了！一眨眼就繞到他們旁邊了！'),
+        NK('是車的功勞。'),
+        BTH('是三個人的功勞。'),
+        BTN('車裡安靜了一會兒，然後三個人同時笑了出來。'),
+        BTN('這是他們第一次一起出擊，也是第一次，一起活了下來。'),
+        BTH('（卡佳，我多了兩個，要一起回去的人。）'),
+        { a: done => { fadeTo(1, 2200); later(done, 2600); } },
+        { fn: () => { $('cpFade').style.transition = ''; CP.btMissionRetry = false; btEndChapter(2); } }
+    ]);
+}
+function bt2Post() {
+    const B = CP.bt, now = Date.now();
+    if (CP.battle && tank.isDead && tank.deathAnimTimer >= 90 && !CP.defeatShown) { CP.defeatShown = true; hideBanter(); CP.music5 = false; stopBattleMusic(); defeatMenuContainer.style.display = 'none'; $('cpDefeat').style.display = 'flex'; return; }
+    if (CP.busy || isSpectatorMode || !CP.btMissionRetry) return;
+    const alive = enemies.filter(e => !e.isInfantry && e.hp > 0 && !e.isDead).length;
+    if (CP.step === 'bt2Go') { if (Math.hypot(tank.x - B.goal.x, tank.y - B.goal.y) < 170) bt2Spot(); }
+    else if (CP.step === 'bt2Skill') {
+        if (tank.skillState === 'active') bt2Dash();
+        else if (now - B.t0 > 20000 && !B.reminded) { B.reminded = true; banter([['斯捷潘', '車長，右下角的技能鍵，按一下就行。']]); }
+    } else if (CP.step === 'bt2Dash') {
+        if (alive === 0) { bt2Fight(); return; }
+        if (Math.hypot(tank.x - B.flank.x, tank.y - B.flank.y) < 240 || tank.skillState !== 'active') bt2Fight();
+    } else if (CP.step === 'bt2Fight') {
+        if (alive === 0) { if (!B.w1done) { B.w1done = now; } else if (now - B.w1done > 2200) bt2Wave2(); }
+    } else if (CP.step === 'bt2Wave2') {
+        if (tank.skillState === 'ready' && !B.pul) { B.pul = true; suPulse(skillBtn, true); setPrompt('技能冷卻完成：再按一次，繞到敵人側面'); banter([['斯捷潘', '技能好了，車長。']]); }
+        if (tank.skillState === 'active' && B.pul) { B.pul = false; suPulse(skillBtn, false); setPrompt('朝敵人的側面與後方開火'); }
+        if (alive === 0 && now - B.w2t > 4000) bt2Win();
+    }
+}
+
+function btPost() { if (CP.btN === 2) bt2Post(); }
 
 // ================================================================ 離開戰役 / 還原
 function cleanup(silent) {
