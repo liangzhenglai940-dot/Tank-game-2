@@ -7110,7 +7110,8 @@ function updateAiTank(e, targetList, bulletList) {
         while(diff<-Math.PI)diff+=Math.PI*2;
         while(diff>Math.PI)diff-=Math.PI*2;
         const now=Date.now();
-        if(!blocked&&Math.abs(diff)<.35&&now-e.lastShotTime>e.shotCooldown){
+        const __aimOk=!blocked&&Math.abs(diff)<aiAimTol(e,bestTarget); if(__aimOk){ if(!e.aimSince)e.aimSince=now; } else e.aimSince=0;
+        if(__aimOk&&now-e.aimSince>=AI_LOCK_MS&&now-e.lastShotTime>e.shotCooldown){
             const muzzle=e.type==='Chaffee'?e.size:(e.type==='IS2'?e.size*2.4:e.size*1.5);
             const mx=e.x+Math.cos(e.turretAngle)*muzzle,my=e.y+Math.sin(e.turretAngle)*muzzle;
             addMuzzleFlash(mx,my,e.turretAngle,e.type==='IS2'?1.2:.9);
@@ -8505,6 +8506,337 @@ function paintAtGunPreview(c, type, w, h) {
 }
 // ===================== 反坦克炮 結束 =====================
 
+// ===================== 反坦克炮 重製（依 ZiS-3 / Pak 40 的實際外型重畫；班組步態、轉移炮位、推炮行進）=====================
+// 參考：ZiS-3 為單片略彎的炮盾 + 管狀分裂式尾架 + 多槽炮口制退器；Pak 40 為兩片式斜角炮盾（正面平板 + 兩側 45° 斜板）+ 下層裙板、
+// 輕合金輪 + 實心橡膠胎、雙室炮口制退器、管狀分裂尾架（尾端有駐鋤）。
+const AT_PIVOT_MS = 1300, AI_LOCK_MS = 200;
+function aiAimTol(e, t) {   // 開火前炮口必須真正對準目標：容許誤差隨目標大小與距離而定
+    const d = Math.hypot(t.x - e.x, t.y - e.y) || 1, r = (t.size || t.radius * 2 || 36) * 0.4;
+    return Math.max(0.05, Math.min(0.15, Math.atan2(r, d)));
+}
+function atWheels(c, pal, big) {
+    const r = big ? 10.6 : 9.6, w = big ? 5.4 : 4.8, yy = big ? 19.5 : 17.5;
+    c.fillStyle = pal.metal; c.fillRect(-1.8, -yy, 3.6, yy * 2); c.fillStyle = pal.metalL; c.fillRect(-1.8, -yy, 1, yy * 2);   // 車軸
+    for (const s of [-1, 1]) {
+        c.fillStyle = 'rgba(0,0,0,0.22)'; atRoundRect(c, -r + 2.5, s * yy - w / 2 + 3, r * 2, w, 2.4); c.fill();
+        c.fillStyle = pal.tire; atRoundRect(c, -r, s * yy - w / 2, r * 2, w, 2.4); c.fill(); c.strokeStyle = '#0b0c0a'; c.lineWidth = 1; c.stroke();
+        c.strokeStyle = 'rgba(255,255,255,0.09)'; c.lineWidth = 0.9; c.beginPath(); for (let x = -r + 1.6; x < r - 1; x += 2.4) { c.moveTo(x, s * yy - w / 2 + 0.7); c.lineTo(x, s * yy + w / 2 - 0.7); } c.stroke();
+        const oy = s * (yy + w / 2 - 0.5);   // 外側可見的輪圈與輪轂蓋
+        c.fillStyle = pal.metal; atRoundRect(c, -r * 0.8, oy - (s > 0 ? 0 : 1.8), r * 1.6, 1.8, 0.9); c.fill();
+        c.fillStyle = pal.hub; c.beginPath(); c.ellipse(0, oy + s * 0.5, r * 0.34, 1.5, 0, 0, 6.283); c.fill();
+        c.fillStyle = pal.metalL; c.beginPath(); c.ellipse(0, oy + s * 0.6, r * 0.13, 0.75, 0, 0, 6.283); c.fill();
+    }
+}
+function atTrails(c, pal, dep, camo) {   // 管狀分裂尾架：收攏時並在一起、架設時張開，尾端有駐鋤
+    const ex = -(44 - 4 * dep), spread = 2.6 + 21 * dep;
+    c.lineCap = 'round'; c.lineJoin = 'round';
+    if (dep < 0.5) {   // 牽引環
+        c.strokeStyle = pal.metal; c.lineWidth = 1.6; c.beginPath(); c.arc(ex - 3.4, 0, 3.2, 0, 6.283); c.stroke(); c.fillStyle = '#0d0e0c'; c.beginPath(); c.arc(ex - 3.4, 0, 1.4, 0, 6.283); c.fill();
+    }
+    for (const s of [-1, 1]) {
+        const ang = Math.atan2(s * (spread - 2.6), ex + 5);
+        if (dep > 0.55) { c.fillStyle = 'rgba(58,44,28,0.5)'; c.beginPath(); c.ellipse(ex - 1, s * spread, 4.8, 7.2, ang, 0, 6.283); c.fill(); }   // 駐鋤插進土裡
+        c.strokeStyle = 'rgba(0,0,0,0.25)'; c.lineWidth = 4.6; c.beginPath(); c.moveTo(-4, s * 2.6 + 2); c.lineTo(ex, s * spread + 2); c.stroke();
+        c.strokeStyle = pal.dark; c.lineWidth = 4.8; c.beginPath(); c.moveTo(-4, s * 2.6); c.lineTo(ex, s * spread); c.stroke();
+        c.strokeStyle = camo && s < 0 ? pal.camoG : pal.body; c.lineWidth = 3.2; c.stroke();
+        c.strokeStyle = 'rgba(255,255,255,0.16)'; c.lineWidth = 0.9; c.beginPath(); c.moveTo(-4, s * 2.6 - 0.8); c.lineTo(ex, s * spread - 0.8); c.stroke();
+        c.save(); c.translate(ex, s * spread); c.rotate(ang);   // 駐鋤與拉桿
+        c.fillStyle = pal.dark; c.fillRect(-2.2, -5.4, 4.2, 10.8); c.fillStyle = pal.metal; c.fillRect(-2.2, -5.4, 1.4, 10.8);
+        c.strokeStyle = pal.dark; c.lineWidth = 1.5; c.beginPath(); c.moveTo(-3.8, -3.6); c.lineTo(-3.8, 3.6); c.stroke();
+        c.restore();
+    }
+}
+function paintZis3Top(c, pal, recoil) {
+    const rc = recoil * 5;
+    // 上、下架（砲身下方的箱型架體）
+    c.fillStyle = 'rgba(0,0,0,0.25)'; atRoundRect(c, -8.5, -4.6, 24, 15, 2); c.fill();
+    c.fillStyle = pal.dark; atRoundRect(c, -11.5, -8, 25, 16, 2.4); c.fill();
+    c.fillStyle = pal.body; atRoundRect(c, -10.2, -6.8, 22.4, 13.6, 2); c.fill();
+    c.strokeStyle = 'rgba(255,255,255,0.14)'; c.lineWidth = 1; c.beginPath(); c.moveTo(-9, -6.2); c.lineTo(11, -6.2); c.stroke();
+    // 手輪（左：高低機；右：方向機）與左側瞄準鏡
+    for (const [x, y] of [[-5.5, -10.4], [-3, 10.4]]) { c.fillStyle = pal.metal; c.beginPath(); c.arc(x, y, 2.5, 0, 6.283); c.fill(); c.fillStyle = pal.metalL; c.beginPath(); c.arc(x, y, 1.1, 0, 6.283); c.fill(); c.strokeStyle = pal.metal; c.lineWidth = 1; c.beginPath(); c.moveTo(x, y); c.lineTo(x + 2.8, y + (y < 0 ? -2.4 : 2.4)); c.stroke(); }
+    c.fillStyle = '#15181a'; c.fillRect(-1, -9.6, 7.5, 2.6); c.fillStyle = pal.metalL; c.fillRect(5.6, -9.3, 1.5, 2);
+    // 炮盾：單片略彎的主盾，中央留砲窗，並用護罩包住砲身
+    c.lineJoin = 'round'; c.lineCap = 'butt';
+    for (const s of [-1, 1]) {
+        c.beginPath(); c.moveTo(7.2, s * 17.6); c.lineTo(9.2, s * 12.8); c.lineTo(10.4, s * 5.8);
+        c.strokeStyle = 'rgba(0,0,0,0.28)'; c.lineWidth = 4.2; c.save(); c.translate(1.2, 1.4); c.stroke(); c.restore();
+        c.strokeStyle = pal.dark; c.lineWidth = 4.2; c.stroke(); c.strokeStyle = pal.body; c.lineWidth = 2.6; c.stroke();
+        c.beginPath(); c.moveTo(8.2, s * 17.2); c.lineTo(10.2, s * 12.6); c.lineTo(11.3, s * 5.8); c.strokeStyle = pal.light; c.lineWidth = 0.8; c.stroke();
+        c.fillStyle = pal.light; for (const k of [7, 11.5, 15.5]) { c.beginPath(); c.arc(9.6 - (k - 7) * 0.32, s * k, 0.55, 0, 6.283); c.fill(); }
+    }
+    c.fillStyle = pal.dark; atRoundRect(c, 8.2, -5.8, 4.6, 11.6, 1.8); c.fill();
+    c.fillStyle = pal.metal; c.beginPath(); c.ellipse(9.8, 0, 2.5, 4.4, 0, 0, 6.283); c.fill();
+    // 砲身（隨後座）
+    c.save(); c.translate(-rc, 0);
+    c.fillStyle = pal.metal; atRoundRect(c, -15, -4.8, 10, 9.6, 1.4); c.fill(); c.fillStyle = pal.metalL; c.fillRect(-15, -4.8, 10, 1.1);
+    c.fillStyle = '#15181a'; c.fillRect(-16.4, -1.4, 1.6, 2.8); c.fillStyle = pal.metalL; c.fillRect(-12, 4.8, 5, 1.7);        // 閂體與開閂桿
+    c.fillStyle = pal.metalL; c.fillRect(-5, -5, 8, 10);                                                                       // 後搖架環
+    for (const s of [-1, 1]) { c.fillStyle = pal.metal; atRoundRect(c, 0, s * 5.8 - 1.4, 21, 2.8, 1.2); c.fill(); c.fillStyle = pal.metalL; c.fillRect(0.6, s * 5.8 - 1.2, 19.5, 0.8); c.fillStyle = '#15181a'; c.fillRect(20.2, s * 5.8 - 1.4, 1.2, 2.8); }   // 駐退機、復進機
+    c.fillStyle = pal.metal; c.beginPath(); c.moveTo(-3, -3.3); c.lineTo(14, -2.6); c.lineTo(51, -1.9); c.lineTo(51, 1.9); c.lineTo(14, 2.6); c.lineTo(-3, 3.3); c.closePath(); c.fill();
+    c.strokeStyle = 'rgba(255,255,255,0.2)'; c.lineWidth = 0.9; c.beginPath(); c.moveTo(0, -2); c.lineTo(51, -1.1); c.stroke();
+    c.fillStyle = pal.metalL; c.fillRect(21, -3.2, 1.6, 6.4);                                                                  // 砲管箍
+    c.fillStyle = '#1d2319'; atRoundRect(c, 50, -3.7, 11, 7.4, 1.8); c.fill();                                                 // 多槽炮口制退器
+    c.strokeStyle = '#06080a'; c.lineWidth = 1.1; c.beginPath(); for (const x of [52.4, 54.6, 56.8, 59]) { c.moveTo(x, -3.7); c.lineTo(x, 3.7); } c.stroke();
+    c.fillStyle = pal.metalL; c.fillRect(50.6, -3.7, 9.8, 0.9);
+    c.restore();
+}
+function paintPak40Top(c, pal, recoil) {
+    const rc = recoil * 5;
+    // 搖架座
+    const box = () => { c.beginPath(); c.rect(-12, -8.6, 24, 17.2); };
+    c.fillStyle = 'rgba(0,0,0,0.25)'; c.fillRect(-10, -6.4, 24, 17.2);
+    c.fillStyle = pal.dark; c.fillRect(-13, -9.6, 26, 19.2); c.fillStyle = pal.body; box(); c.fill(); atCamoPatches(c, pal, box);
+    c.strokeStyle = pal.dark; c.lineWidth = 1; c.stroke();
+    for (const [x, y] of [[-5.5, -11.4], [-3, 11.4]]) { c.fillStyle = pal.metal; c.beginPath(); c.arc(x, y, 2.6, 0, 6.283); c.fill(); c.fillStyle = pal.metalL; c.beginPath(); c.arc(x, y, 1.1, 0, 6.283); c.fill(); }
+    // 下層裙板（較寬、較靠前）
+    const skirt = () => { c.beginPath(); c.rect(11.6, -21.5, 3.2, 43); };
+    c.fillStyle = 'rgba(0,0,0,0.25)'; c.fillRect(12.8, -20.2, 3.2, 43); c.fillStyle = pal.body; skirt(); c.fill(); atCamoPatches(c, pal, skirt); c.strokeStyle = pal.dark; c.lineWidth = 1.1; c.strokeRect(11.6, -21.5, 3.2, 43);
+    // 上層兩片式炮盾：正面平板 + 兩側 45° 斜板，內外兩層（間隔裝甲）
+    c.lineJoin = 'round'; c.lineCap = 'butt';
+    const wing = (xo, xi, sg, w) => { c.beginPath(); c.moveTo(xo, sg * 10.8); c.lineTo(xi, sg * 19.4); };
+    // 外層主盾：正面平板 + 兩側 45° 斜板
+    c.beginPath(); c.moveTo(2.6, -19.4); c.lineTo(9.6, -10.8); c.lineTo(9.6, 10.8); c.lineTo(2.6, 19.4);
+    c.strokeStyle = pal.dark; c.lineWidth = 3.8; c.stroke(); c.strokeStyle = pal.body; c.lineWidth = 2.2; c.stroke();
+    // 內層薄板（間隔裝甲）
+    c.beginPath(); c.moveTo(4.2, -16.6); c.lineTo(7.4, -10.6); c.lineTo(7.4, 10.6); c.lineTo(4.2, 16.6);
+    c.strokeStyle = 'rgba(0,0,0,0.45)'; c.lineWidth = 1.9; c.stroke(); c.strokeStyle = pal.metal; c.lineWidth = 1; c.stroke();
+    c.strokeStyle = pal.light; c.lineWidth = 0.8; c.beginPath(); c.moveTo(10.6, -10.4); c.lineTo(10.6, 10.4); c.stroke();
+    c.fillStyle = pal.dark; atRoundRect(c, 6, -5, 6.6, 10, 1.4); c.fill();                       // 砲窗
+    c.fillStyle = pal.dark; c.fillRect(7.6, 7.2, 2.6, 2.6);                                       // 方形瞄準孔
+    // 砲身（隨後座）
+    c.save(); c.translate(-rc, 0);
+    c.fillStyle = pal.metal; atRoundRect(c, -16, -5, 11.5, 10, 1.5); c.fill(); c.fillStyle = pal.metalL; c.fillRect(-16, -5, 11.5, 1.1);
+    c.fillStyle = '#15181a'; c.fillRect(-17.4, -1.4, 1.6, 2.8); c.fillStyle = pal.metalL; c.fillRect(-12, 5, 5, 1.8);
+    c.fillStyle = pal.metalL; c.fillRect(-5, -5.4, 8, 10.8);
+    c.fillStyle = pal.metal; atRoundRect(c, 0, -3.6, 23, 7.2, 3.2); c.fill(); c.fillStyle = pal.metalL; atRoundRect(c, 0.6, -3.1, 21.8, 1.7, 0.9); c.fill();   // 駐退復進機（砲身上方的粗圓筒）
+    c.fillStyle = pal.metal; c.beginPath(); c.moveTo(-3, -3.5); c.lineTo(22, -2.9); c.lineTo(48, -2.2); c.lineTo(48, 2.2); c.lineTo(22, 2.9); c.lineTo(-3, 3.5); c.closePath(); c.fill();
+    c.strokeStyle = 'rgba(255,255,255,0.18)'; c.lineWidth = 1; c.beginPath(); c.moveTo(22, -1.9); c.lineTo(48, -1.4); c.stroke();
+    c.fillStyle = pal.metalL; atRoundRect(c, 44.5, -4.9, 14.5, 9.8, 2.8); c.fill();                // 雙室炮口制退器（粗大）
+    c.fillStyle = '#10130c'; c.fillRect(49, -4.9, 2, 9.8); c.fillRect(54.2, -4.9, 2, 9.8);
+    c.strokeStyle = pal.metal; c.lineWidth = 0.9; atRoundRect(c, 44.5, -4.9, 14.5, 9.8, 2.8); c.stroke();
+    c.restore();
+}
+function paintAtGunFull(c, u, t) {
+    const pal = AT_PALETTE[u.type], pak = u.type === 'Pak40', dep = atClamp(u.deployT || 0, 0, 1), trav = (u.turretAngle - u.bodyAngle) || 0, nat = u.type === 'Zis3' ? 'ru' : 'de';
+    c.save(); c.rotate(u.bodyAngle || 0); c.scale(AT_SCALE, AT_SCALE);
+    c.fillStyle = 'rgba(0,0,0,0.14)'; c.beginPath(); c.ellipse(2, 3, 33, 21, 0, 0, 6.283); c.fill();   // 柔和的接地陰影
+    if (dep > 0.55 || u.atState === 'wreck') {                                   // 彈藥箱與空彈殼
+        c.fillStyle = pal.crate; c.fillRect(-31, 15, 13, 9); c.strokeStyle = 'rgba(0,0,0,0.45)'; c.lineWidth = 0.9; c.strokeRect(-31, 15, 13, 9);
+        c.beginPath(); c.moveTo(-31, 19.5); c.lineTo(-18, 19.5); c.stroke();
+        c.fillStyle = '#c9a227'; for (let k = 0; k < 3; k++) c.fillRect(-29.5 + k * 3.6, 16, 2.2, 3);
+    }
+    atTrails(c, pal, dep, pak); atWheels(c, pal, pak);
+    const cs = [[-15, 27], [-11, 30], [-19, 31], [-8, 25], [-22, 29]];
+    c.fillStyle = '#c9a227'; for (let k = 0; k < Math.min(5, u.casings || 0); k++) { c.save(); c.translate(cs[k][0], cs[k][1]); c.rotate(0.4 + k); c.fillRect(-3, -1, 6, 2); c.restore(); }
+    c.save(); c.rotate(trav); if (pak) paintPak40Top(c, pal, u.recoil || 0); else paintZis3Top(c, pal, u.recoil || 0); c.restore();
+    u.crew.forEach(m => { if (m.hp <= 0) paintAtFallen(c, m, nat); });
+    u.crew.forEach(m => { if (m.hp > 0) paintAtCrew(c, m, nat, t); });
+    c.restore();
+}
+
+// ---------- 班組：站位、走路步態與動作 ----------
+function paintAtCrew(c, m, nat, t) {
+    const a = m.a, f = { x: Math.cos(a), y: Math.sin(a) }, r = { x: -f.y, y: f.x };
+    const P = (fx, ry) => ({ x: m.x + f.x * fx + r.x * ry, y: m.y + f.y * fx + r.y * ry });
+    const uni = nat === 'ru' ? '#6a7a3c' : '#5f6458', uniD = nat === 'ru' ? '#4f5c2b' : '#454a41', helm = nat === 'ru' ? '#4d5a2f' : '#3d423b', skin = '#e4b98f', pants = nat === 'ru' ? '#59602f' : '#4b5046';
+    const pose = m.pose || 'idle', g = m.__g, amp = g ? g.amp : 0, run = g ? g.run : 0, gs = g ? Math.sin(g.ph) : 0, gc = g ? Math.cos(g.ph) : 0;
+    // 腿與靴：兩腳交替前後，向前擺的腳抬起、膝蓋外翻
+    for (const side of [-1, 1]) {
+        const e = (side < 0 ? gs : -gs) * (3.2 + 3.4 * run) * amp, lift = Math.max(0, side < 0 ? gc : -gc) * amp;
+        const hip = P(0, side * 2.4), foot = P(e, side * 3.5), knee = P(e / 2 + 1.4 * lift * (0.4 + run), side * (3.4 + 1.6 * lift));
+        c.strokeStyle = pants; c.lineWidth = 3.4; c.lineCap = 'round'; c.lineJoin = 'round'; c.beginPath(); c.moveTo(hip.x, hip.y); c.quadraticCurveTo(knee.x, knee.y, foot.x, foot.y); c.stroke();
+        c.save(); c.translate(foot.x, foot.y); c.rotate(a); c.fillStyle = '#17130f'; c.beginPath(); c.ellipse(0.9, 0, 2.9 + 0.7 * lift, 1.9, 0, 0, 6.283); c.fill(); c.restore();
+    }
+    let L, R, item = null, bentL = null, bentR = null, shellF = 8.5;
+    if (pose === 'walk') {   // 走路／跑步：手臂與同側的腳反向擺動，肘部彎曲
+        const swL = (gs) * (2.4 + 2.6 * run) * amp * -1, swR = (gs) * (2.4 + 2.6 * run) * amp;   // 左手與右腳同向（不順拐）
+        const ex = (v, side) => P(v * 0.5 - 0.3, side * 8.4);
+        bentL = ex(swL, -1); bentR = ex(swR, 1);
+        L = P(2.2 + swL * 1.1 + 1.5 * run, -(8 - 2.8 * run)); R = P(2.2 + swR * 1.1 + 1.5 * run, 8 - 2.8 * run);
+    }
+    else if (pose === 'push' && m.hold) { L = { x: m.hold.x, y: m.hold.y - 1.5 }; R = { x: m.hold.x, y: m.hold.y + 1.5 }; }
+    else if (pose === 'aim') { L = P(5, -0.8); R = P(4.2, 4.5); }
+    else if (pose === 'open') { L = P(7, -3); R = P(6, 3.5); }
+    else if (pose === 'pickup') { L = P(9, -3); R = P(9, 3); }
+    else if (pose === 'carry') { L = P(8, -2.8); R = P(7, 2.8); item = 'shell'; shellF = 8.5; }
+    else if (pose === 'ram') { const k = (Math.sin(t / 90) + 1) * 1.2; L = P(11 + k, -2.6); R = P(10 + k, 2.6); item = 'shell'; shellF = 8.5 + k; }   // 炮彈沿著砲膛軸線推進膛口
+    else if (pose === 'binoc') { L = P(8.5, -2.6); R = P(8.5, 2.6); item = 'binoc'; }
+    else if (pose === 'point') { L = P(8, -2.6); R = P(15, 2); item = 'binocL'; }
+    else { L = P(2, -8); R = P(2, 8); }
+    c.save(); c.translate(m.x - f.x * 3.6, m.y - f.y * 3.6); c.rotate(a); c.fillStyle = uniD; c.fillRect(-3, -4.6, 6, 9.2); c.restore();   // 背包
+    const sL = P(0, -5.8), sR = P(0, 5.8);
+    c.lineCap = 'round'; c.lineJoin = 'round'; c.strokeStyle = uni; c.lineWidth = 3.4;
+    c.beginPath(); c.moveTo(sL.x, sL.y); if (bentL) c.lineTo(bentL.x, bentL.y); c.lineTo(L.x, L.y); c.moveTo(sR.x, sR.y); if (bentR) c.lineTo(bentR.x, bentR.y); c.lineTo(R.x, R.y); c.stroke();
+    c.fillStyle = skin; c.beginPath(); c.arc(L.x, L.y, 1.7, 0, 6.283); c.fill(); c.beginPath(); c.arc(R.x, R.y, 1.7, 0, 6.283); c.fill();
+    if (item === 'shell') { c.save(); c.translate(P(shellF, 0).x, P(shellF, 0).y); c.rotate(a); c.fillStyle = '#c9a227'; c.fillRect(-5, -1.4, 7.5, 2.8); c.fillStyle = '#4a4a3a'; c.fillRect(2.2, -1.2, 4.6, 2.4); c.restore(); }
+    if (item === 'binoc' || item === 'binocL') { const bp = item === 'binoc' ? P(10, 0) : P(9.5, -1.6); c.save(); c.translate(bp.x, bp.y); c.rotate(a); c.fillStyle = '#16181a'; c.fillRect(-1.6, -3.8, 3.4, 7.6); c.fillStyle = '#5b6a74'; c.fillRect(1.3, -3, 1, 2); c.fillRect(1.3, 1, 1, 2); c.restore(); }
+    // 身體（肩）：行走時隨步伐微微扭動
+    c.save(); c.translate(m.x, m.y); c.rotate(a + gs * 0.07 * amp * (1 + run)); c.fillStyle = uni; c.beginPath(); c.ellipse(0, 0, 4.4, 7.4, 0, 0, 6.283); c.fill(); c.strokeStyle = uniD; c.lineWidth = 0.8; c.stroke(); c.restore();
+    const hp = P(0.6, 0);
+    c.fillStyle = helm; c.beginPath(); c.arc(hp.x, hp.y, 4.5, 0, 6.283); c.fill(); c.strokeStyle = uniD; c.lineWidth = 0.9; c.stroke();
+    c.fillStyle = 'rgba(255,255,255,0.17)'; c.beginPath(); c.arc(hp.x - f.x * 1 - r.x * 1.2, hp.y - f.y * 1 - r.y * 1.2, 2, 0, 6.283); c.fill();
+    if (nat === 'ru') { const sp2 = P(3.9, 0); c.fillStyle = '#c0392b'; c.beginPath(); c.arc(sp2.x, sp2.y, 0.95, 0, 6.283); c.fill(); }
+}
+function atCrewTargets(u, t) {
+    const R = atCrewRoles(u), st = u.atState, trav = (u.turretAngle - u.bodyAngle) || 0;
+    const seat = (x, y) => atRot(x, y, trav), tt = atClamp((u.stateT || 0) / AT_DEPLOY_MS, 0, 1);
+    const moving = !!u.atMoving, prog = atClamp((u.reloadMs || 0) / (u.shotCooldown || 5000), 0, 1);
+    const trailEnd = (side, s) => ({ x: -(40 - 4 * s), y: side * (6 + 22 * s) });
+    const G = seat(-11, -13), L = seat(-15, 11), BR = seat(-12, 9.5), RAM = seat(-23, 4), SPOT = { x: -27, y: -19 }, CRATE = { x: -25, y: 20 };
+    const out = [null, null, null];
+    let op, ld, sp;
+    if (st === 'limbered') {
+        if (moving) {   // 行進：兩名炮手在炮盾兩側推炮，觀察手在前面帶路
+            op = { x: 2, y: -23, a: 0, pose: 'push', hold: { x: 6, y: -18.5 } }; ld = { x: 2, y: 23, a: 0, pose: 'push', hold: { x: 6, y: 18.5 } };
+            sp = { x: 40, y: -12, a: 0, pose: 'walk' };
+        } else { op = { x: -17, y: -26, a: 0.5, pose: 'idle' }; ld = { x: -17, y: 26, a: -0.5, pose: 'idle' }; sp = { x: 26, y: -23, a: -0.3, pose: 'binoc' }; }
+    } else if (st === 'deploying') {
+        const s = atClamp(tt / 0.55, 0, 1);
+        if (tt < 0.55) { const a = trailEnd(-1, s), b = trailEnd(1, s); op = { x: a.x - 3, y: a.y, a: 0, pose: 'push', hold: a }; ld = { x: b.x - 3, y: b.y, a: 0, pose: 'push', hold: b }; }
+        else { op = { x: G.x, y: G.y, a: trav + 0.3, pose: 'aim' }; ld = { x: L.x, y: L.y, a: trav - 0.9, pose: 'ready' }; }
+        sp = { x: SPOT.x, y: SPOT.y, a: 0, pose: 'binoc' };
+    } else if (st === 'pivoting') {   // 轉移炮位：兩人抬起尾架，把整門炮扳向新的方向
+        const a = trailEnd(-1, 1), b = trailEnd(1, 1);
+        op = { x: a.x - 3, y: a.y, a: 0, pose: 'push', hold: a }; ld = { x: b.x - 3, y: b.y, a: 0, pose: 'push', hold: b };
+        sp = { x: SPOT.x, y: SPOT.y, a: 0, pose: 'point' };
+    } else if (st === 'stowing') {
+        const s = atClamp(tt / 0.5, 0, 1);
+        if (tt < 0.5) { const a = trailEnd(-1, 1 - s), b = trailEnd(1, 1 - s); op = { x: a.x - 3, y: a.y, a: 0, pose: 'push', hold: a }; ld = { x: b.x - 3, y: b.y, a: 0, pose: 'push', hold: b }; sp = { x: SPOT.x, y: SPOT.y, a: 0, pose: 'binoc' }; }
+        else { op = { x: -17, y: -26, a: 0, pose: 'walk' }; ld = { x: -17, y: 26, a: 0, pose: 'walk' }; sp = { x: 26, y: -23, a: 0, pose: 'walk' }; }
+    } else {   // deployed：裝填循環 = 射擊間隔
+        op = { x: G.x, y: G.y, a: trav + 0.3, pose: 'aim' };
+        ld = { x: L.x, y: L.y, a: trav - 0.9, pose: 'ready' };
+        const actor = R.ld >= 0 ? 'ld' : 'op', home = actor === 'ld' ? L : G, homeA = actor === 'ld' ? trav - 0.9 : trav + 0.3;
+        let pos = { x: home.x, y: home.y, a: homeA, pose: actor === 'ld' ? 'ready' : 'aim' };
+        // 裝填流程：站到閂體右側→打開炮閂→到彈藥箱取彈→抱彈走到砲尾後方→炮彈對準膛口推入→關閉炮閂回到原位
+        if (prog < 0.10) pos = { x: BR.x, y: BR.y, a: trav - 1.45, pose: 'open' };
+        else if (prog < 0.42) pos = { x: CRATE.x, y: CRATE.y, a: -2.2, pose: 'walk' };
+        else if (prog < 0.52) pos = { x: CRATE.x, y: CRATE.y, a: -2.2, pose: 'pickup' };
+        else if (prog < 0.80) pos = { x: RAM.x, y: RAM.y, a: trav - 0.42, pose: 'carry' };
+        else if (prog < 0.92) pos = { x: RAM.x, y: RAM.y, a: trav - 0.42, pose: 'ram' };
+        if (prog < 0.92 || actor === 'ld') { if (actor === 'ld') ld = pos; else op = pos; }
+        const pointing = (u.arcTank || u.candTank) && Math.sin((t || 0) / 1100 + 1) > 0.15;
+        sp = { x: SPOT.x, y: SPOT.y, a: 0, pose: pointing ? 'point' : 'binoc' };
+    }
+    out[R.op] = op; if (R.ld >= 0) out[R.ld] = ld; if (R.sp >= 0) out[R.sp] = sp;
+    return out;
+}
+function atUpdateCrewAnim(u, t, snap) {
+    const tg = atCrewTargets(u, t);
+    const dtF = (u.__cat === undefined || t === u.__cat) ? 1 : Math.max(0.2, Math.min(3, (t - u.__cat) / 16.67)); u.__cat = t;
+    const worldV = u.atMoving ? Math.abs(u.speed || 0) * 60 : 0;   // 炮本身移動時，班組也在走（世界速度）
+    u.crew.forEach((m, i) => {
+        const g = tg[i]; if (!g || m.hp <= 0) return;
+        const dx = g.x - m.x, dy = g.y - m.y, d = Math.hypot(dx, dy);
+        const ga = m.__g || (m.__g = {});
+        if (snap) { m.x = g.x; m.y = g.y; m.a = g.a; m.pose = g.pose; m.hold = g.hold; return; }
+        const spd = (g.pose === 'push' ? 0.9 : 1.15) * dtF, step = Math.min(d, spd);
+        if (d > 0.01) { m.x += dx / d * step; m.y += dy / d * step; m.walk += step * 0.55; }
+        const targetA = d > 2.5 ? Math.atan2(dy, dx) : g.a;
+        m.a = lerpAngle(m.a, targetA, 0.14);
+        const walkingPose = d > 2.5 && g.pose !== 'push' && g.pose !== 'carry';
+        m.pose = walkingPose ? 'walk' : g.pose; m.hold = g.hold; m.pointAng = g.pose === 'point' ? atAng((u.tgtAng || 0) - u.bodyAngle) : 0;
+        m.carryShell = g.pose === 'carry';
+        const relV = d > 0.01 ? (step / dtF) * 60 * AT_SCALE : 0, carried = (g.pose === 'push' || g.pose === 'walk') ? worldV : 0;
+        gaitFeed(ga, relV + carried, t, { lo: 62, hi: 100, wl: 52, rl: 72 });
+    });
+}
+
+// ---------- 行動機制：新增「轉移炮位」狀態；射界外有敵人時不必整個收架 ----------
+function atGunBehavior(e, ownTeam, targetList, bulletList) {
+    const now = Date.now(), dt = Math.min(60, Math.max(0, now - (e.atLastT || now))); e.atLastT = now;
+    const rearDir = e.isAlly ? -1 : 1;
+    let sum = 0; e.crew.forEach(c => { sum += c.hp; });
+    if (e.hp > sum + 0.01) { let add = e.hp - sum; for (const c of e.crew) { if (c.hp > 0 && add > 0) { const g = Math.min(add, c.maxHp - c.hp); c.hp += g; add -= g; } } }
+    e.hp = e.crew.reduce((s, c) => s + c.hp, 0);
+    const R = e.roles = atCrewRoles(e);
+    if (R.op < 0) { e.speed = 0; return true; }
+    e.spotObs = R.sp >= 0 && !e.atMoving;
+    e.sight = e.spotObs ? 800 : 400;
+    e.reloadMs = Math.min(e.shotCooldown, (e.reloadMs || 0) + dt);
+    if (e.recoil > 0) e.recoil = Math.max(0, e.recoil - dt / 240);
+    if (now - e.scanT > 160) { e.scanT = now; atGunScan(e, targetList, now); }
+    if (e.candTank && e.candTank.hp <= 0) e.candTank = null;
+    if (e.arcTank && e.arcTank.hp <= 0) e.arcTank = null;
+    if (now - e.escortT > 1000) { e.escortT = now; atRecruitEscorts(e, ownTeam); }
+    const focus = e.arcTank || e.candTank; if (focus) e.tgtAng = Math.atan2(focus.y - e.y, focus.x - e.x);
+
+    if (e.atState === 'limbered') {
+        e.deployT = 0;
+        if (e.candTank) {
+            e.deployAngle = Math.atan2(e.candTank.y - e.y, e.candTank.x - e.x);
+            e.atState = 'deploying'; e.stateT = 0; e.speed = 0; e.atMoving = false; return true;
+        }
+        if (!e.stationPt || now - e.stationT > 700) {
+            const side = e.isAlly ? 'ally' : 'enemy', mates = ownTeam.filter(u => u.atGun && u.hp > 0), k = Math.max(0, mates.indexOf(e));
+            let hunt = null, hd = Infinity;
+            for (const t of targetList) {
+                if (t.isInfantry || t.hp <= 0) continue;
+                if (!isSpectatorMode && t === tank && tank.isDead) continue;
+                if ((t.type === 'Chaffee' && t.skillState === 'active') || (t.type === 'Jagdpanther' && t.jagdHunter) || unitInSmoke(t)) continue;
+                if (!((t.spottedUntil > now && t.spottedBySide === side) || isMarkedForSide(t, e.isAlly))) continue;
+                const d = Math.hypot(t.x - e.x, t.y - e.y);
+                if (d < hd) { hd = d; hunt = t; }
+            }
+            let sx, sy;
+            if (hunt) {
+                const a = Math.atan2(e.y - hunt.y, e.x - hunt.x), stand = e.sight * 0.7;
+                sx = hunt.x + Math.cos(a) * stand; sy = hunt.y + Math.sin(a) * stand + ((k % 5) - 2) * 70;
+            } else {
+                const friends = []; for (const u of ownTeam) if (u !== e && u.hp > 0 && !u.atGun) friends.push(u);
+                if (e.isAlly && !isSpectatorMode && !tank.isDead) friends.push(tank);
+                if (friends.length) { let cx = 0, cy = 0; friends.forEach(u => { cx += u.x; cy += u.y; }); cx /= friends.length; cy /= friends.length; sx = cx - rearDir * 120; sy = cy; }
+                else { sx = MAP_WIDTH * 0.5; sy = MAP_HEIGHT * 0.5; }
+                sy += ((k % 6) - 2.5) * 130; sx -= Math.floor(k / 6) * rearDir * 130;
+            }
+            sx = Math.max(100, Math.min(MAP_WIDTH - 100, sx)); sy = Math.max(100, Math.min(MAP_HEIGHT - 100, sy));
+            e.stationPt = { x: sx, y: sy }; e.stationT = now;
+        }
+        const sd = Math.hypot(e.stationPt.x - e.x, e.stationPt.y - e.y);
+        if (hystMove(e, 'stationMoving', sd, 130, 70)) { engineerMoveTo(e, e.stationPt.x, e.stationPt.y, 0.85); e.atMoving = true; }   // 人力推炮，速度放慢一些
+        else { e.speed = 0; e.atMoving = false; e.bodyAngle = lerpAngle(e.bodyAngle, e.isAlly ? 0 : Math.PI, 0.04); e.turretAngle = e.bodyAngle; }
+    } else if (e.atState === 'deploying') {
+        e.speed = 0; e.atMoving = false;
+        e.bodyAngle = lerpAngle(e.bodyAngle, e.deployAngle, 0.07); e.turretAngle = e.bodyAngle;
+        e.stateT += dt; e.deployT = Math.min(1, e.stateT / AT_DEPLOY_MS);
+        if (e.stateT >= AT_DEPLOY_MS) { e.atState = 'deployed'; e.bodyAngle = e.deployAngle; e.deployT = 1; e.noTargetT = 0; e.outArcT = 0; }
+    } else if (e.atState === 'pivoting') {   // 扳動尾架轉向：比整個收架再架設快得多
+        e.speed = 0; e.atMoving = false; e.deployT = 1;
+        e.bodyAngle = lerpAngle(e.bodyAngle, e.deployAngle, 0.06); e.turretAngle = lerpAngle(e.turretAngle, e.bodyAngle, 0.2);
+        e.stateT += dt;
+        if (e.stateT >= AT_PIVOT_MS) { e.atState = 'deployed'; e.bodyAngle = e.deployAngle; e.turretAngle = e.bodyAngle; e.noTargetT = 0; e.outArcT = 0; e.stateT = 0; }
+    } else if (e.atState === 'deployed') {
+        e.speed = 0; e.atMoving = false; e.bodyAngle = e.deployAngle; e.deployT = 1;
+        const t = e.arcTank;
+        if (t) {
+            e.noTargetT = 0; e.outArcT = 0;
+            const d0 = Math.hypot(t.x - e.x, t.y - e.y), fr = d0 / AT_SHELL.speed, sp = t.speed || 0;
+            const px = t.x + Math.cos(t.bodyAngle || 0) * sp * fr * 0.9, py = t.y + Math.sin(t.bodyAngle || 0) * sp * fr * 0.9;
+            const aim = Math.atan2(py - e.y, px - e.x), want = e.deployAngle + atClamp(atAng(aim - e.deployAngle), -AT_ARC, AT_ARC);
+            e.turretAngle = lerpAngle(e.turretAngle, want, 0.07);
+            if (e.reloadMs >= e.shotCooldown && Math.abs(atAng(want - e.turretAngle)) < 0.04) atGunFire(e, bulletList, t);   // 炮口對準才開火
+        } else {
+            e.turretAngle = lerpAngle(e.turretAngle, e.deployAngle, 0.03);
+            if (e.candTank) {   // 敵人在射界外：持續 0.7 秒就扳動尾架轉向，不必收架重來
+                e.noTargetT = 0; e.outArcT = (e.outArcT || 0) + dt;
+                if (e.outArcT > 700 && e.reloadMs >= e.shotCooldown * 0.5) { e.deployAngle = Math.atan2(e.candTank.y - e.y, e.candTank.x - e.x); e.atState = 'pivoting'; e.stateT = 0; e.outArcT = 0; }
+            } else {
+                e.outArcT = 0; e.noTargetT += dt;
+                if (e.noTargetT > 2600) { e.atState = 'stowing'; e.stateT = 0; }   // 沒有任何敵人：才收架
+            }
+        }
+    } else if (e.atState === 'stowing') {
+        e.speed = 0; e.atMoving = false;
+        e.turretAngle = lerpAngle(e.turretAngle, e.bodyAngle, 0.08);
+        e.stateT += dt; e.deployT = Math.max(0, 1 - e.stateT / AT_DEPLOY_MS);
+        if (e.stateT >= AT_DEPLOY_MS) { e.atState = 'limbered'; e.deployT = 0; e.turretAngle = e.bodyAngle; e.stateT = 0; }
+    }
+    return true;
+}
+// ===================== 反坦克炮 重製 結束 =====================
+
+
 function updateInfantryAi(e, targetList, bulletList) {
     if (e.hp <= 0) return;
     const isAllySide = e.isAlly;
@@ -8657,8 +8989,10 @@ function updateInfantryAi(e, targetList, bulletList) {
             let nowTime = Date.now();
             let angleDiff = Math.abs(e.turretAngle - aimAngle);
             while (angleDiff > Math.PI) angleDiff = Math.abs(angleDiff - Math.PI * 2);
+            const __tolI = Math.max(0.05, Math.min(0.12, Math.atan2(12, targetDist)));
+            if (angleDiff < __tolI) { if (!e.aimSince) e.aimSince = nowTime; } else e.aimSince = 0;
 
-            if (angleDiff < 0.25) {
+            if (angleDiff < __tolI && nowTime - e.aimSince >= 150) {
                 if (targetDist <= RIFLE_CONFIG.maxRange && nowTime - (e.lastRifleShotTime || 0) > RIFLE_CONFIG.shotCooldown) {
                     let mX = e.x + Math.cos(e.turretAngle) * 15;
                     let mY = e.y + Math.sin(e.turretAngle) * 15;
@@ -10016,6 +10350,19 @@ function gaitUpdate(a, x, y, now, still, cfg) {
     let v = still ? 0 : Math.hypot(x - a.x, y - a.y) / dt;
     if (v > 440) v = 0;                               // 傳送／重置位置不當成跑步
     a.x = x; a.y = y; a.t = now;
+    a.v += (v - a.v) * (1 - Math.exp(-dt * 9));
+    a.amp += (Math.min(1, a.v / 16) - a.amp) * (1 - Math.exp(-dt * 7));
+    a.run += (gaitSmooth(a.v, lo, hi) - a.run) * (1 - Math.exp(-dt * 5.5));
+    a.ph += a.v / (wl + (rl - wl) * a.run) * 6.2832 * dt;
+    return a;
+}
+function gaitFeed(a, v, now, cfg) {   // 直接餵入速度（像素／秒）的版本：給「自己移動方式特殊」的角色（如炮組）使用
+    const lo = cfg ? cfg.lo : GAIT.runLo, hi = cfg ? cfg.hi : GAIT.runHi, wl = cfg ? cfg.wl : GAIT.walkL, rl = cfg ? cfg.rl : GAIT.runL;
+    if (a.t === undefined) { a.t = now; a.v = 0; a.ph = Math.random() * 6.283; a.amp = 0; a.run = 0; return a; }
+    const dt = (now - a.t) / 1000;
+    if (dt <= 0.0005) return a;
+    if (dt > 0.3) { a.t = now; a.v = 0; return a; }
+    a.t = now;
     a.v += (v - a.v) * (1 - Math.exp(-dt * 9));
     a.amp += (Math.min(1, a.v / 16) - a.amp) * (1 - Math.exp(-dt * 7));
     a.run += (gaitSmooth(a.v, lo, hi) - a.run) * (1 - Math.exp(-dt * 5.5));
