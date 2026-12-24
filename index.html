@@ -15817,6 +15817,7 @@ function makePeople5() {
 // ---------------------------------------------------------------- 音樂
 const songBufs = {};
 function playSong(id) {
+    if (typeof suMusicIntercept === 'function' && suMusicIntercept(id)) return;
     stopBattleMusic(); if (!audioCtx) return; CP.music5 = id;
     const start = () => {
         if (!CP.active || CP.music5 !== id || battleMusicSource) return;
@@ -17967,7 +17968,7 @@ const SU_STORY = {
     9: '<div class="cps-h">第九章<br>虎王情報</div><div class="cps-meta">時間：1945年4月　傍晚</div><div class="cps-meta">地點：前線總部</div><p>314 號回到了總部。<br>冬天過去，戰線已逼近柏林。</p>',
     10: '<div class="cps-h">第十章<br>攻城鎮</div><div class="cps-meta">時間：1945年4月　清晨</div><div class="cps-meta">地點：柏林以東　公路旁城鎮</div><p>拿下城鎮，打開道路。</p>',
     11: '<div class="cps-h">第十一章<br>單純的城鎮？..</div><div class="cps-meta">時間：1945年4月　上午</div><div class="cps-meta">地點：柏林以東　無人城鎮</div><p>太安靜了。</p>',
-    12: '<div class="cps-h">第十二章<br>柏林</div><div class="cps-meta">時間：1945年4月末</div><div class="cps-meta">地點：柏林</div><p>最後一仗。</p>',
+    12: '<div class="cps-h">第十二章<br>柏林</div><div class="cps-meta">時間：1945年4月末</div><div class="cps-meta">地點：柏林</div><p>三年了。<br>從窗外的雪，<br>走到眼前的磚粉。</p><p>國會大廈就在三公里外，<br>每個街口都有人守著。</p><p>一個街區，<br>一個街區。</p><p>然後，<br>一起回家。</p>',
     5: '<div class="cps-h">第五章<br>渡口防線</div><div class="cps-meta">時間：1944年9月中旬　清晨 07:20</div><div class="cps-meta">地點：東線・風車村　鐵路側線與渡口</div><p>營部的偵察機帶回一張照片：<br>風車村西面的渡口對岸，<br>有一輛虎式正在整備。</p><p>314 號被固定在裝甲列車的平板車上，<br>一路向東。</p><p>他們要在虎式動手以前，<br>先把它找出來。</p><p>但在渡口邊等著他們的，<br>是德軍的反擊。</p>',
     4: '<div class="cps-h">第四章<br>迷失風雪</div><div class="cps-meta">時間：1944年9月初　凌晨 03:30</div><div class="cps-meta">地點：東線・不知名的林地</div><p>暴風雪是在退出雪林以後開始的。</p><p>起先只是零星的雪片，<br>不到半個鐘頭，天地之間<br>就只剩下一片白。</p><p>314 號熄了火，停在林地中央。</p><p>沒有人知道，<br>下一步該往哪裡走。</p>',
     3: '<div class="cps-h">第三章<br>夜襲車隊</div><div class="cps-meta">時間：1944年8月下旬　深夜 23:10</div><div class="cps-meta">地點：近衛自行火炮團・營部帳篷</div><p>戰線在夜裡也不會停下。</p><p>偵察兵傳回消息：<br>德軍的補給車隊，<br>會在午夜前後<br>沿著北面的公路向東開往前線。</p><p>營部決定，<br>不用大部隊，<br>只派出一輛車。</p>'
@@ -17989,14 +17990,14 @@ const suPulse = (el, on) => { el.classList.toggle('su-pulse', !!on); };
 
 function suStart(n) {
     cleanup(true);
-    CP.ch = 0; CP.su = n; CP.active = true; CP.step = 'story'; storyDone = false;
+    CP.ch = 0; CP.su = n; CP.active = true; CP.step = 'story'; storyDone = false; if (n === 12) CP.s12ck = 1;
     $('cpStoryText').innerHTML = SU_STORY[n];
-    unlockAudio(); hideAllMenus();
+    unlockAudio(); hideAllMenus(); suMusicEnter(n);   // 換上本章配樂（沒有專屬配樂的章節，讓上一章配樂淡出）
     const st = $('cpStoryText'); $('cpStory').style.display = 'block'; st.classList.remove('run'); void st.offsetWidth; st.classList.add('run');
 }
 function suBegin() { loadGunSfx(); CP.shots = []; if (CP.su === BT_ID) { if (CP.btN === 2) { btWorld2(); } else { btWorld1(); bt1Intro(); } return; } if (CP.su === 12) { suWorld12(); su12Intro(); return; } if (CP.su === 11) { suWorld11(); su11Intro(); return; } if (CP.su === 10) { suWorld10(); su10Intro(); return; } if (CP.su === 9) { suWorld9(); su9Intro(); return; } if (CP.su === 8) { suWorld8(); su8Intro(); return; } if (CP.su === 7) { suWorld7(); su7Intro(); return; } if (CP.su === 6) { suWorld6(); su6Intro(); return; } if (CP.su === 5) { suWorld5(); su5Intro(); return; } if (CP.su === 4) { suWorld4(); su4Intro(); return; } if (CP.su === 3) { suWorld3(); su3Intro(); return; } suWorld(CP.su); if (CP.su === 1) su1Intro(); else su2Intro(); }
 function suCleanup() {
-    su11Quiet();
+    su11Quiet(); cmStop(false);
     su9Photo(false);
     { const g = document.getElementById('su6Glass'); if (g) g.style.display = 'none'; }
     CP.su = 0; CP.bt = null; if (typeof btMusicStop === 'function') btMusicStop(); CP.hold = false; CP.thicket = null; CP.cv3 = null; CP.zis = null; CP.retreat = null; CP.trainV = 0; CP.night = false; CP.lights = []; try { $('suChoice').style.display = 'none'; } catch (e) {} CP.germans = null; CP.p4a = CP.p4b = null; CP.fire = null; CP.boom = false; CP.p4bAim = false;
@@ -18302,6 +18303,7 @@ function suPre(dt, dS, now) {
     if (CP.su === 4) su4Pre(dt, dS, now);
     if (CP.su === 5) su5Pre(dt, dS, now);
     if (CP.su === 6) su6Pre(dS);
+    if (CP.su === 12) su12Pre(dt, dS, now);
     if (CP.su === 11) su11Pre();
     if (CP.su === 7) { allyBullets.length = 0; enemyBullets.length = 0; }   // 演出用炮彈不交給引擎移動與碰撞
     if ((CP.su === 1 || CP.su === 3) && CP.germans) {
@@ -18335,6 +18337,7 @@ function drawFire(f, now) {
 }
 function drawDecorSu(vr) {
     if (CP.su === BT_ID) { btDrawDecor(vr); return; }
+    if (CP.su === 12) { su12Decor(vr); return; }
     if (CP.su === 4) { suDrawDecor4(vr); return; }
     if (CP.su === 5) { suDrawDecor5(vr); return; }
     if (CP.su >= 10 && CP.su <= 12) { const c = ctx, X = SU5.vx, Y = SU5.vy; c.fillStyle = '#85807a'; for (const dy of [-390, 0, 390]) c.fillRect(X - 1000, Y + dy - 75, 1580, 150); c.fillRect(X - 290, Y - 780, 150, 1560); c.fillStyle = 'rgba(0,0,0,0.16)'; for (const dy of [-390, 0, 390]) for (let x = X - 990; x < X + 560; x += 34) for (let y = -55; y < 55; y += 28) c.fillRect(x + (y & 4 ? 12 : 0), Y + dy + y, 24, 18); return; }
@@ -19634,6 +19637,330 @@ function suDrawTrain5(now) {
     }
 }
 
+
+
+// ================================================================ SU-85 戰役配樂（GitHub 音樂資料夾）
+const SU_MUSIC_BASE = 'https://raw.githubusercontent.com/liangzhenglai940-dot/Tank-game-2/main/' + encodeURIComponent('音樂') + '/';
+const SU_TRACKS = { 1: 'Su85第一章音樂.mp3', 2: 'Su85第二章音樂.mp3', 3: 'Su85第三章音樂.mp3', 5: 'Su85第5章音樂.mp3', 7: 'Su85第7章音樂.mp3', 10: 'Su85第10跟第12章音樂.mp3', 12: 'Su85第10跟第12章音樂.mp3' };
+let cmAudio = null, cmUrl = '', cmGain = 0, cmTarget = 0, cmTok = 0, cmTimer = 0;
+function cmTick() {
+    if (!cmAudio) return;
+    const step = cmTarget > cmGain ? 0.035 : 0.05;   // 淡入較慢、淡出較快
+    cmGain += Math.max(-step, Math.min(step, cmTarget - cmGain));
+    try { cmAudio.volume = Math.max(0, Math.min(1, (typeof musicVolume === 'number' ? musicVolume : 0.5) * cmGain)); } catch (e) {}
+    if (cmTarget === 0 && cmGain <= 0.001) { try { cmAudio.pause(); } catch (e) {} clearInterval(cmTimer); cmTimer = 0; if (!cmUrl) cmAudio = null; }
+}
+function cmPlay(url) {
+    if (cmAudio && cmUrl === url && !cmAudio.paused) { cmTarget = 1; if (!cmTimer) cmTimer = setInterval(cmTick, 50); return; }
+    const old = cmAudio, tok = ++cmTok;
+    if (old) { try { old.pause(); } catch (e) {} }
+    cmUrl = url; cmAudio = new Audio(url); cmAudio.loop = true; cmAudio.preload = 'auto'; cmGain = 0; cmTarget = 1;
+    try { cmAudio.volume = 0; const p = cmAudio.play(); if (p) p.catch(e => { if (tok === cmTok && typeof showAudioToast === 'function') showAudioToast('🔇 配樂播放失敗：' + (e.name || '未知錯誤')); }); } catch (e) {}
+    if (cmTimer) clearInterval(cmTimer); cmTimer = setInterval(cmTick, 50);
+}
+function cmStop(fast) {   // 淡出後停止
+    cmUrl = ''; cmTarget = 0;
+    if (!cmAudio) return;
+    if (fast) { try { cmAudio.pause(); } catch (e) {} cmAudio = null; cmGain = 0; if (cmTimer) { clearInterval(cmTimer); cmTimer = 0; } return; }
+    if (!cmTimer) cmTimer = setInterval(cmTick, 50);
+}
+function suMusicEnter(n) {   // 進入章節（點章節按鈕時）：有專屬配樂就換上，沒有就讓上一章的配樂淡出
+    const f = SU_TRACKS[n];
+    if (!f) { cmStop(false); return false; }
+    try { stopLobbyMusic(400); stopBattleMusic(); } catch (e) {}
+    cmPlay(SU_MUSIC_BASE + encodeURIComponent(f)); return true;
+}
+function suMusicIntercept(id) {   // 章節內呼叫 playSong（平靜／戰鬥配樂）時，改用整章固定的專屬配樂
+    if (!CP.active || !CP.su || CP.su === BT_ID || !SU_TRACKS[CP.su]) return false;
+    try { stopBattleMusic(); } catch (e) {}
+    CP.music5 = false; cmPlay(SU_MUSIC_BASE + encodeURIComponent(SU_TRACKS[CP.su])); return true;
+}
+
+// ================================================================ 第十二章：柏林（三段攻堅 + 完整結局）
+const SU12 = { STOP: 2600, Y: 1480, RST: { x: 250, y: 1130, w: 700, h: 700 }, DOOR: { x: 990, y: 1480 }, XB: 4350 };
+// 第十二章：定點待命中的菁英也要停住（菁英走的是另一套 AI，原本不受 cpScripted 控制）
+{ const _ue = updateEliteTank; updateEliteTank = function (e) { if (e && CP.active && CP.su === 12 && e.cpScripted) { e.speed = 0; return; } return _ue.apply(this, arguments); }; }
+function su12Eq(list) { return list.filter(e => e.hp > 0 && !e.isDead); }
+function suWorld12() {
+    su11Quiet(); su6Glass(false); suWorld5(); CP.su = 12; CP.fire = null; CP.isu10 = null;
+    const Y = SU12.Y, R = SU12.RST;
+    CP.inCar = false; CP.trainV = 0; CP.hero.hidden = true; CP.crew.forEach(m => m.hidden = true);
+    chosenMap = 'city'; generateTownBuildings(); sandbags = []; enemies = []; allies = []; infantrySquads = [];
+    buildings = buildings.filter(b => !(b.x + b.w > 850 && b.x < 5800 && b.y + b.h > Y - 700 && b.y < Y + 700));   // 主街區與廣場淨空
+    for (let cx = 5350; cx >= 2850; cx -= 230) {   // 沿街的樓房：形成街道的兩側
+        if (Math.abs(cx - 3300) < 250) continue;   // 十字路口
+        for (const s of [-1, 1]) { const h = 210 + Math.floor((cx / 230) % 3) * 22; buildings.push({ x: cx - 100, y: s < 0 ? Y - 340 - h : Y + 340, w: 200, h, cityHouse: true, smolder: Math.random() < 0.3 }); }
+    }
+    buildings.push({ x: R.x, y: R.y, w: R.w, h: R.h, snowTree: true, cpKind: 'su12col' });   // 國會大廈（碰撞體）
+    CP.road12 = false; CP.home12 = null; CP.tow12 = false; CP.picnic12 = false; CP.off12 = false; CP.heroZoom = baseCameraScale(330);
+    CP.w = 1; CP.t12 = 0; CP.sup12 = 0;
+    spectatorCamera.x = tank.x; spectatorCamera.y = tank.y;
+}
+function s12Stage(n, keepTank) {   // 依關卡重新擺放敵我：同一份程式供「第一次進入」與「戰敗重試」使用
+    const Y = SU12.Y, XB = SU12.XB;
+    CP.s12ck = n; enemies = []; allies = []; allyBullets = []; enemyBullets = []; infantrySquads = []; sandbags = []; trackMarks = []; smokeParticles = []; CP.s12hold = []; CP.sup12 = 0; CP.t12 = Date.now(); CP.s12rel = false;
+    const sx = keepTank ? tank.x : [0, 5450, 4300, 3500][n];
+    if (!keepTank) { tank.x = sx; tank.y = Y + 30; tank.bodyAngle = tank.turretAngle = Math.PI; tank.hp = tank.maxHp; tank.speed = 0; }
+    tank.maxHp = 900; if (!keepTank) tank.hp = tank.maxHp;   // 最後一戰：加掛附加裝甲，不至於兩三炮就沒了
+    // 友軍：戰車跟著玩家推進；152 在後方定點支援
+    const al = (type, dx, dy) => { const a = mkTankObj(type, sx + dx, Y + dy, true, Math.PI); a.cpEscort = true; allies.push(a); return a; };
+    al('T3485', 230, -210); al('IS2', 210, 215); al('SU85', 340, -30); if (n >= 2) al('T3485', 440, 130); if (n >= 3) al('IS2', 470, -170);
+    const I = CP.isu12 = mkTankObj('ISU152', sx + 600, Y + 170, true, Math.PI); I.cpScripted = true; allies.push(I); CP.isuGoal = { x: sx + 600, y: Y + 170 };
+    for (const dy of [-210, 0, 210]) CP.mkSq('Conscript', true, sx + 330, Y + dy);
+    const hold = (fn) => { const a = enemies.length; fn(); for (let i = a; i < enemies.length; i++) { enemies[i].cpScripted = true; CP.s12hold.push(enemies[i]); } };
+    const P4 = (x, y, a) => { const e = mkTankObj('Panzer4', x, y, false, a || 0); enemies.push(e); return e; };
+    const PN = (x, y, a) => { const e = mkTankObj('Panther', x, y, false, a || 0); e.frontArmor = 340; enemies.push(e); return e; };
+    const PAK = (x, y) => { const g = createInfantryObject('Pak40', x, y, false); g.bodyAngle = g.turretAngle = g.deployAngle = 0; enemies.push(g); return g; };
+    const SQ = (x, y) => CP.mkSq('Grenadier', false, x, y);
+    if (n === 1) {   // 街壘：兩門反坦克炮守住兩側，四號坦克藏在中央，沙包後有步兵
+        for (const oy of [-260, -130, 130, 260]) createSandbag(XB + 30, Y + oy, Math.PI / 2, { owner: 'enemy' });
+        PAK(XB - 40, Y - 215); PAK(XB - 40, Y + 215); P4(XB - 150, Y - 10);
+        SQ(XB - 20, Y - 110); SQ(XB - 20, Y + 110); SQ(XB - 120, Y + 20);
+    } else if (n === 2) {   // 十字路口：北巷豹式、南巷四號，西端獵豹等在街的盡頭
+        for (const oy of [-200, 200]) createSandbag(3560, Y + oy, Math.PI / 2, { owner: 'enemy' });
+        hold(() => { PN(3300, Y - 640, Math.PI / 2); P4(3300, Y + 640, -Math.PI / 2); SQ(3620, Y - 290); SQ(3620, Y + 290); suElite('Jagdpanther', 2780, Y - 280, 0).frontArmor = 340; });
+        PAK(3050, Y + 250);
+    } else {   // 國會大廈前廣場：虎王與獵豹，反坦克炮與步兵守住台階
+        hold(() => { const K = suElite('KingTiger', 1900, Y, 0); K.frontArmor = 340; K.sideArmor = 240; K.hp = K.maxHp = 1000;   /* 傷痕累累的虎王：打得穿，但很耐打 */ suElite('Jagdpanther', 2200, Y - 420, 0).frontArmor = 340; P4(2350, Y - 250); P4(2350, Y + 260); SQ(1750, Y - 170); SQ(1750, Y + 170); });
+        PAK(1650, Y - 330); PAK(1650, Y + 330);
+        for (const oy of [-330, -200, 200, 330]) createSandbag(1590, Y + oy, Math.PI / 2, { owner: 'enemy' });
+    }
+}
+function su12Intro() {
+    const n = CP.s12ck || 1;
+    s12Stage(n);
+    CP.step = 'su12Intro'; CP.busy = true; CP.canMove = false; CP.camFocus = { x: tank.x - 200, y: SU12.Y }; CP.zoomWant = CP.heroZoom * 0.7;
+    $('cpFade').style.display = 'block'; $('cpFade').style.opacity = 1;
+    const go = () => { CP.camFocus = null; enterTankMode('su12Fight'); CP.step = 'su12S' + n; CP.busy = false; CP.battle = true; CP.invuln = false; CP.skillLocked = false; skillBtn.classList.remove('cp-locked'); setSkillIcon(tank.type); const g = [null, { x: SU12.XB + 450, y: SU12.Y }, { x: 3750, y: SU12.Y }, { x: 2900, y: SU12.Y }][n]; CP.objective = { x: g.x, y: g.y }; setPrompt(['', '攻破街壘：消滅反坦克炮與四號戰車', '穿過十字路口，小心兩側街巷', '開進國會大廈前廣場，擊毀虎王與守軍'][n]); };
+    if (n > 1) { runScript([{ fn: () => { fadeTo(0, 1200); bigText(n === 2 ? '十字路口' : '國會大廈前廣場', 2400); } }, { wait: 1800 }, L('指揮官（無線電）', '還有力氣嗎？繼續往西。'), { fn: go }]); return; }
+    runScript([
+        { fn: () => { fadeTo(0, 1800); bigText('1945年4月30日　柏林', 3400); } }, { wait: 3000 },
+        SUN('柏林的天空是灰黑色的。街道兩側的樓房只剩下骨架，風裡全是煙和磚粉。'),
+        L('指揮官（無線電）', '各車注意，前方是柏林市中心。國會大廈在西邊，三公里。'),
+        L('指揮官（無線電）', '每一個街口都有人守著。一個街區一個街區打，不要急，也不要落單。'),
+        SUV('車長，油箱還有七成。再來一個街區，我保證不拋錨。'), SUY('炮彈夠打三場。……最好別打到第四場。'),
+        SUP('我今天抱了二十七發，手都抬不起來了。'),
+        L('葛里戈里（無線電）', '別慌，152 就在你們後面。看見硬骨頭，我敲一下。'), L('米沙（無線電）', '這次我醒著！'), L('葛里戈里（無線電）', '……我什麼時候睡過了。'),
+        SUH('全車，前進。一個都不能少。'),
+        { fn: go }
+    ]);
+}
+function s12Hold(on) { for (const e of CP.s12hold) { if (e.hp > 0) e.cpScripted = on; } }
+function s12Support(now) {   // 152 後方支援：每關最多兩炮，各敲掉一輛一般戰車或反坦克炮
+    const I = CP.isu12; if (!I || I.hp <= 0 || !CP.s12rel) return;
+    if (CP.sup12 >= 2 || now - CP.t12 < 22000 * (CP.sup12 + 1)) return;
+    const T = su12Eq(enemies).find(e => !e.elite && (!e.isInfantry || e.type === 'Pak40') && e.type !== 'KingTiger' && e.type !== 'Jagdpanther');
+    if (!T) return;
+    CP.sup12++; if (I.turretAngle === undefined) I.turretAngle = Math.PI;
+    suShoot(I, T, 153, 'isu', () => { if (T.hp <= 0) return; triggerHitExplosionEffect(T.x, T.y, 90); playArmorHit('pen', T.x, T.y, true); su11Kill(T); banter([['米沙（無線電）', '又敲掉一個！']]); });
+}
+function su12Pre(dt, dS, now) {
+    if (CP.isuGoal && CP.isu12 && CP.isu12.hp > 0) drive12(CP.isu12, CP.isuGoal.x, CP.isuGoal.y, 1.7, dS);
+    if (CP.tow12 && CP.isu12) {   // 152 拖著熄火的 314 號往東走，兩組車組在旁邊步行
+        const I = CP.isu12, v = 0.85 * dS;
+        I.x += v; tank.x = I.x - 190; I.speed = tank.speed = 0.85; I.bodyAngle = I.turretAngle = 0; tank.bodyAngle = tank.turretAngle = 0;
+        for (const p of CP.walk12 || []) { p.x += v; p.ang = 0; }
+        CP.camFocus = { x: I.x - 90, y: tank.y };
+        if (I.x >= SU12.STOP) { CP.tow12 = false; I.speed = tank.speed = 0; }
+    }
+    if (CP.off12 && CP.isu12) { const I = CP.isu12; I.bodyAngle = I.turretAngle = turnTo(I.bodyAngle, Math.PI / 2, 0.025); I.x += Math.cos(I.bodyAngle) * 1.0 * dS; I.y += Math.sin(I.bodyAngle) * 1.0 * dS; I.speed = 1.0; }
+}
+function su12Post() {
+    const n = CP.s12ck || 1, now = Date.now(), Y = SU12.Y;
+    if (!/^su12S/.test(CP.step || '') || tank.isDead) return;
+    suHunt(now); s12Support(now);
+    const hard = su12Eq(enemies).filter(e => !e.isInfantry || e.type === 'Pak40'), foot = su12Eq(enemies).filter(e => e.isInfantry && e.type !== 'Pak40');
+    if (CP.step === 'su12S1') {
+        if (!CP.s12rel && tank.x < SU12.XB + 900) { CP.s12rel = true; CP.t12 = now; }
+        if (!hard.length) s12Clear(1);
+    } else if (CP.step === 'su12S2') {
+        if (!CP.s12rel && tank.x < 3850) {   // 進入路口：兩側街巷同時出動
+            CP.s12rel = true; CP.t12 = now; s12Hold(false); CP.objective = { x: 3000, y: Y }; setPrompt('路口遇襲：先打豹式與四號，別停在街心');
+            banter([['米沙（無線電）', '側面街口！有動靜！'], ['葛里戈里（無線電）', '豹式從北巷下來，四號在南邊，兩邊都有，別停下來。'], ['葉戈爾', '西邊街的盡頭還有一輛，是獵豹，它在等我們直線衝過去。']]);
+        }
+        if (CP.s12rel && !hard.length) s12Clear(2);
+    } else if (CP.step === 'su12S3') {
+        if (!CP.s12rel && tank.x < 3000) {
+            CP.s12rel = true; CP.t12 = now; s12Hold(false); CP.objective = { x: 1650, y: Y }; setPrompt('廣場上有虎王與獵豹：繞側面，別正面硬碰');
+            banter([['指揮官（無線電）', '廣場到了。德軍最後一批裝甲都在那裡。'], ['葛里戈里（無線電）', '虎王……老對手了。看它正面那些裂痕，打得穿！繞側面更快。'], ['主角', '這次，我們一起上。']]);
+        }
+        if (CP.s12rel && !hard.length) s12Clear(3);
+    } else if (CP.step === 'su12S3b') {
+        const t3 = now - (CP.t3b || now); if ((foot.length <= 3 && t3 > 2500) || t3 > 50000) su12Finale();   // 守軍打垮，或剩下的人自行撤走
+    }
+}
+function s12Clear(n) {
+    const heal = f => { if (!tank.isDead) tank.hp = Math.min(tank.maxHp, tank.hp + tank.maxHp * f); };
+    if (n === 1) {
+        heal(0.35); CP.step = 'su12Mid1'; CP.battle = false; CP.objective = null; setPrompt('街壘突破了');
+        banter([['葉戈爾', '街壘開了。'], ['維克多', '前面是個十字路口，我不喜歡那種地方。'], ['指揮官（無線電）', '補給車趕到了，補一下再走。繼續往西。']]);
+        later(() => { s12Next(2); }, 3500);
+    } else if (n === 2) {
+        heal(0.4); CP.step = 'su12Mid2'; CP.battle = false; CP.objective = null; setPrompt('路口肅清');
+        banter([['帕維爾', '……還活著。我們全都還活著吧？'], ['葛里戈里（無線電）', '一個不少。再往前就是國會大廈了。'], ['米沙（無線電）', '我看見它了！好大一棟！']]);
+        later(() => { s12Next(3); }, 3500);
+    } else {
+        heal(0.25); CP.step = 'su12S3b'; CP.t3b = Date.now(); CP.objective = { x: SU12.DOOR.x + 220, y: SU12.Y }; setPrompt('廢墟裡還有火箭兵：把他們清掉');
+        banter([['帕維爾', '廢墟裡有人！他們拿著火箭筒！'], ['葉戈爾', '最後幾個了。小心側面。']]);
+        const R = SU12.RST;
+        for (const [x, y] of [[R.x + R.w + 80, SU12.Y - 220], [R.x + R.w + 80, SU12.Y + 160]]) { const a = enemies.length; CP.mkSq('Grenadier', false, x, y); if (enemies[a]) enemies[a].hasRocket = true; }   // 每班只有一具火箭筒
+    }
+}
+function s12Next(n) {
+    if (!CP.active || CP.su !== 12) return;
+    const Y = SU12.Y;
+    // 推進到下一關：保留現有友軍，補上增援；敵人換成下一段的配置
+    const hp = tank.hp;
+    s12Stage(n, true); tank.hp = Math.max(hp, tank.maxHp * 0.6);
+    CP.step = 'su12S' + n; CP.battle = true; CP.invuln = false; CP.t12 = Date.now();
+    const g = [null, null, { x: 3750, y: Y }, { x: 2900, y: Y }][n]; CP.objective = { x: g.x, y: g.y };
+    setPrompt(n === 2 ? '穿過十字路口，小心兩側街巷' : '開進國會大廈前廣場，擊毀虎王與守軍');
+}
+// ---- 結局「回家的路」：戰鬥結束 → 314 號熄火 → 152 拖車東歸 → 路口的飯局 → 分別 → 一年後
+function su12Finale() {
+    CP.step = 'su12Fin'; CP.battle = false; CP.invuln = true; CP.objective = null; setPrompt(''); hideBanter(); tank.speed = 0; resetJoystick(joystickLeft); resetJoystick(joystickRight); lockControls();
+    CP.camFocus = { x: tank.x, y: tank.y }; CP.zoomWant = CP.heroZoom * 1.0; CP.zoomK = 0.03; CP.focusK = 0.04; CP.busy = true;
+    for (const a of allies) a.cpScripted = true; enemies = []; enemyBullets = []; rockets = [];
+    runScript([
+        { wait: 1800 },
+        SUY('……沒有目標了。'), SUP('那我還要裝嗎？'), SUH('先等等。'),
+        SUN('引擎咳了兩聲，抖了一下，然後安靜了。'),
+        SUV('熄火了。三年都沒丟下我，偏偏挑現在。'),
+        L('葛里戈里（無線電）', '怎麼不動了？'), SUH('314 走不了了。'),
+        L('米沙（無線電）', '你們聽！'),
+        SUN('很遠的地方，有一座教堂的鐘響了。接著是第二座。沒有炮聲蓋過它。'),
+        SUY('……是停火了吧。'), SUV('大概是。'),
+        L('葛里戈里（無線電）', '把牽引鋼索拿出來。說好一起走的，一輛都不丟。'),
+        { a: done => { fadeTo(1, 2400); later(done, 2800); } },
+        { fn: () => su12Road() }
+    ]);
+}
+function su12Road() {
+    const Y = SU12.Y;
+    CP.road12 = true; chosenMap = 'windmill'; buildings = []; cityDecals = []; plainsDecals = []; plainsRoads = []; plainsFields = [];
+    enemies = []; enemyBullets = []; allyBullets = []; infantrySquads = []; sandbags = []; smokeParticles = []; trackMarks = []; wrecks = []; CP.shots = []; CP.isuGoal = null; CP.s12hold = [];
+    isSpectatorMode = true; CP.night = false; CP.lights = []; CP.fire = null;
+    let I = CP.isu12; if (!I) I = CP.isu12 = mkTankObj('ISU152', 0, 0, true, 0);
+    I.cpScripted = true; I.hp = I.maxHp; I.x = 1500; I.y = Y; I.bodyAngle = I.turretAngle = 0; allies = [I];
+    tank.isDead = false; tank.x = I.x - 190; tank.y = Y; tank.bodyAngle = tank.turretAngle = 0; tank.speed = 0;
+    const isu = [STYLE.isuA, STYLE.isuB, STYLE.isuC].map(st => { const p = mkPerson({ x: 0, y: 0, ang: 0, style: st }); CP.people.push(p); return p; });
+    CP.isuP = isu; CP.walk12 = [CP.hero, CP.crew[0], CP.crew[1], CP.crew[2], ...isu];
+    CP.walk12.forEach((p, i) => { p.hidden = false; p.goto = null; p.followT = null; p.noGait = false; p.x = I.x - 40 - (i % 4) * 62 - (i > 3 ? 30 : 0); p.y = Y + (i > 3 ? -92 - (i % 2) * 16 : 90 + (i % 2) * 18); p.ang = 0; });
+    CP.heroZoom = baseCameraScale(330); spectatorCamera.x = I.x - 90; spectatorCamera.y = Y; spectatorCamera.zoom = CP.heroZoom * 0.9; CP.camFocus = { x: I.x - 90, y: Y }; CP.zoomWant = CP.heroZoom * 0.95; CP.focusK = 0.06; syncSettingsBtn();
+    const A = '葛里戈里', B = '米沙', C = '老薩沙';
+    runScript([
+        { fn: () => { CP.tow12 = true; fadeTo(0, 2600); bigText('一個星期後　柏林以東的公路', 3600); } }, { wait: 3400 },
+        SUN('路邊的蘋果樹開花了。鋼索繃得直直的，152 走得很慢，沒有人催。'),
+        L(B, '車長，我們這樣，看起來像不像牛車？'), SUV('比牛車慢。'),
+        L(C, '急什麼。這條路上沒人朝我們開炮，我想多走一會兒。'),
+        SUP('我回去以後，村裡人問我打仗是什麼樣，我該怎麼說？'), SUY('說你抱了很多炮彈。'), SUP('就這樣？'), SUY('那是實話。'),
+        { a: done => { const wait = () => { if (!CP.active || CP.su !== 12) return; if (CP.tow12) later(wait, 200); else done(); }; wait(); } },
+        SUN('走到一個岔路口，路牌斷了一半。往東，是 314 號的營地；往南，是 152 的部隊。'),
+        { fn: () => su12Picnic() }
+    ]);
+}
+function su12Picnic() {
+    const F = SU12.PIC = { x: SU12.STOP - 90, y: SU12.Y + 230 }, A = '葛里戈里', B = '米沙', C = '老薩沙';
+    CP.picnic12 = true; CP.walk12.forEach((p, i) => { const a = i / CP.walk12.length * 6.283 + 0.5, r = 86 + (i % 2) * 14; p.goto = null; p.gx12 = F.x + Math.cos(a) * r; p.gy12 = F.y + Math.sin(a) * r; p.goto = { x: p.gx12, y: p.gy12 }; p.gs = 1.3; p.gotoDone = m => { m.ang = Math.atan2(F.y - m.y, F.x - m.x); }; });
+    CP.camFocus = { x: F.x, y: F.y }; CP.zoomWant = CP.heroZoom * 1.15; CP.zoomK = 0.03;
+    runScript([
+        { wait: 2800 },
+        L(A, '分路之前，把那頓飯吃了。'), SUH('你請？'), L(A, '各出一半。'), SUY('……上次明明說的是「我請」。'), L(A, '（咳）米沙，切麵包。'),
+        L(B, '麵包、洋蔥、兩個罐頭。還有路邊老太太塞給我的一籃雞蛋！'),
+        SUN('沒有桌子，一塊帆布鋪在草地上。風把花瓣吹進了鐵碗裡，誰也沒有挑出來。'),
+        L(B, '車長，回去以後想做什麼？以前你說還沒想好。'), SUH('想好了。先睡一覺，醒來的時候，不用數人頭。'),
+        SUV('我想找一條沒有彈坑的路。……這條就不錯。'),
+        SUN('那頓飯吃了很久。天快黑之前，沒有人願意先站起來。'),
+        { wait: 900 },
+        L(C, '該走了。'),
+        L(A, '車長，沒什麼好說的。'), SUH('那就不說。'),
+        L(A, '下次的飯局，輪到你請。'), SUH('各出一半。'), L(A, '……哈。'),
+        { fn: () => { const I = CP.isu12; for (const p of CP.isuP) { p.goto = { x: I.x + rnd(-30, 30), y: I.y + 50 }; p.gs = 1.5; p.gotoDone = m => { m.hidden = true; }; } CP.camFocus = { x: I.x, y: I.y + 80 }; CP.zoomWant = CP.heroZoom * 1.0; } }, { wait: 3200 },
+        { fn: () => { for (const p of CP.isuP) p.hidden = true; CP.off12 = true; for (const p of [CP.hero, ...CP.crew]) { p.ang = Math.atan2(CP.isu12.y + 300 - p.y, CP.isu12.x - p.x); p.wave = true; } CP.camFocus = { x: F.x, y: F.y + 120 }; CP.zoomWant = CP.heroZoom * 0.8; } }, { wait: 2600 },
+        L(B, '（遠遠地）記得寫信——！'), SUP('地址！你沒給我地址！'),
+        { wait: 3200 },
+        SUN('152 沿著南邊的路越走越小。314 號的車組一直揮手，揮到手痠。'),
+        { a: done => { fadeTo(1, 2600); later(done, 3000); } },
+        { fn: () => su12Epilogue() }
+    ]);
+}
+function su12Epilogue() {
+    CP.off12 = false; CP.tow12 = false; CP.picnic12 = false;
+    const H = CP.home12 = { x: 5000, y: SU12.Y - 330 };   // 車長的家
+    tank.x = -9000; tank.y = -9000; allies = [];
+    for (const p of [...CP.crew, ...(CP.isuP || [])]) p.hidden = true;
+    const h = CP.hero; h.hidden = false; h.wave = false; h.goto = null; h.x = H.x - 30; h.y = H.y + 135; h.ang = 0;
+    const post = mkPerson({ x: H.x + 430, y: H.y + 250, ang: Math.PI, style: STYLE.btCivM }); CP.people.push(post);
+    spectatorCamera.x = H.x; spectatorCamera.y = H.y + 100; spectatorCamera.zoom = CP.heroZoom * 1.1; CP.camFocus = { x: H.x, y: H.y + 100 }; CP.zoomWant = CP.heroZoom * 1.2;
+    runScript([
+        { fn: () => { fadeTo(0, 2400); bigText('一年後　春天', 3200); post.goto = { x: H.x + 30, y: H.y + 140 }; post.gs = 1.0; post.gotoDone = p => { p.ang = Math.PI; }; } }, { wait: 4200 },
+        SUN('郵差在院門口喊了一聲。是一張明信片，邊角磨得起了毛。'),
+        SUN('正面是一門漆成綠色的老拖拉機。背面擠著三個人的字。'),
+        SUN('「飯局，輪到你請。——葛里戈里、米沙、老薩沙」'),
+        SUN('底下還有一行小字：帕維爾的鐵匠鋪開張了；葉戈爾來信說，林子裡的雪化了；維克多現在開郵車。'),
+        SUN('車長把明信片壓在窗台上，回頭朝屋裡喊：'),
+        SUH('多煮一點。過幾天，有六個人要來吃飯。'),
+        { fn: () => bigText('回家的路', 3600) }, { wait: 4200 },
+        { fn: () => { $('cpFade').style.transition = ''; suProg.isu152 = true; suEndChapter(12); su12Stamp(); } }
+    ]);
+}
+// ---- 繪製：街道、路口、廣場、國會大廈與升旗
+function su12Decor(vr) {
+    const c = ctx, Y = SU12.Y, R = SU12.RST, now = Date.now();
+    if (CP.road12) { su12RoadDecor(c, vr); return; }
+    c.fillStyle = '#85807a'; c.fillRect(850, Y - 300, 4950, 600);                  // 主幹道
+    c.fillRect(3050, Y - 700, 500, 1400);                                           // 十字路口的橫街
+    c.fillStyle = '#7b766f'; c.fillRect(R.x + R.w, Y - 640, 1650, 1280);            // 國會大廈前廣場
+    c.fillStyle = 'rgba(0,0,0,0.16)'; for (let x = 870; x < 5800; x += 34) for (let y = -290; y < 290; y += 28) { if (x + 24 < vr.x0 || x > vr.x1) continue; c.fillRect(x + ((y / 28 | 0) & 1 ? 12 : 0), Y + y, 24, 18); }
+    c.strokeStyle = 'rgba(210,200,170,0.5)'; c.lineWidth = 6; c.setLineDash([60, 50]); c.beginPath(); c.moveTo(R.x + R.w + 1650, Y); c.lineTo(5800, Y); c.stroke(); c.setLineDash([]);   // 路中線
+    // 廣場上的彈坑與瓦礫
+    for (let i = 0; i < 22; i++) { const x = R.x + R.w + 160 + (i * 211) % 1400, y = Y - 560 + (i * 397) % 1120; if (x < vr.x0 - 60 || x > vr.x1 + 60) continue; c.fillStyle = 'rgba(40,36,32,0.38)'; c.beginPath(); c.ellipse(x, y, 34 + (i % 4) * 12, 24 + (i % 3) * 9, i, 0, 6.283); c.fill(); c.fillStyle = 'rgba(110,100,88,0.5)'; c.beginPath(); c.ellipse(x + 8, y - 6, 14, 9, i * 2, 0, 6.283); c.fill(); }
+    // 第一道街壘的殘骸：翻倒的電車與反坦克刺蝟
+    const XB = SU12.XB; c.save(); c.translate(XB + 10, Y - 120); c.rotate(0.3); c.fillStyle = '#6a2f27'; c.fillRect(-90, -26, 180, 52); c.strokeStyle = '#2a1512'; c.lineWidth = 3; c.strokeRect(-90, -26, 180, 52); c.fillStyle = '#3c3a38'; for (let k = -70; k < 80; k += 36) c.fillRect(k, -18, 24, 14); c.restore();
+    c.save(); c.translate(XB - 20, Y + 150); c.rotate(-0.4); c.fillStyle = '#6a2f27'; c.fillRect(-90, -26, 180, 52); c.strokeStyle = '#2a1512'; c.lineWidth = 3; c.strokeRect(-90, -26, 180, 52); c.restore();
+    c.strokeStyle = '#3f3d3b'; c.lineWidth = 6; for (let y = -300; y <= 300; y += 70) { if (Math.abs(y) < 60) continue; const x = XB + 60 + ((y / 70) & 1) * 20; for (const a of [0.2, 1.1, 2.0]) { c.beginPath(); c.moveTo(x - Math.cos(a) * 20, Y + y - Math.sin(a) * 20); c.lineTo(x + Math.cos(a) * 20, Y + y + Math.sin(a) * 20); c.stroke(); } }
+    // 國會大廈
+    c.save(); c.fillStyle = 'rgba(0,0,0,0.35)'; c.fillRect(R.x + 22, R.y + 24, R.w, R.h);
+    c.fillStyle = '#8d8374'; c.fillRect(R.x, R.y, R.w, R.h); c.strokeStyle = '#3d372e'; c.lineWidth = 6; c.strokeRect(R.x, R.y, R.w, R.h);
+    c.fillStyle = '#6f675b'; for (const [dx, dy] of [[0, 0], [R.w - 150, 0], [0, R.h - 150], [R.w - 150, R.h - 150]]) { c.fillRect(R.x + dx, R.y + dy, 150, 150); c.strokeRect(R.x + dx, R.y + dy, 150, 150); }
+    c.fillStyle = '#5c554a'; c.fillRect(R.x + 170, R.y + 190, R.w - 340, R.h - 380);
+    const cx = R.x + 340, cy = R.y + R.h / 2; c.fillStyle = '#39342d'; c.beginPath(); c.arc(cx, cy, 150, 0, 6.283); c.fill(); c.strokeStyle = '#a39a8a'; c.lineWidth = 5;
+    for (let a = 0; a < 6.2; a += 0.52) { if (a > 2.5 && a < 3.4) continue; c.beginPath(); c.moveTo(cx, cy); c.lineTo(cx + Math.cos(a) * 150, cy + Math.sin(a) * 150); c.stroke(); } for (const r of [60, 110, 150]) { c.beginPath(); c.arc(cx, cy, r, 3.5, 8.7); c.stroke(); }
+    c.fillStyle = '#a89e8c'; for (let k = 0; k < 4; k++) c.fillRect(R.x + R.w + k * 18, R.y + 270 + k * 8, 18, R.h - 540 - k * 16);   // 台階
+    c.fillStyle = '#c4baa6'; c.strokeStyle = '#3d372e'; c.lineWidth = 4; for (let k = 0; k < 6; k++) { c.beginPath(); c.arc(R.x + R.w - 18, R.y + 300 + k * 60, 17, 0, 6.283); c.fill(); c.stroke(); }
+    c.fillStyle = '#17120e'; c.fillRect(R.x + R.w - 10, Y - 36, 14, 72);                   // 大門
+    c.restore();
+}
+function su12RoadDecor(c, vr) {   // 春天的鄉間公路：草地、土路、岔路口、開花的果樹與斷掉的路牌
+    const Y = SU12.Y, X = SU12.STOP + 140;
+    c.fillStyle = '#7d9a4e'; c.fillRect(vr.x0, vr.y0, vr.x1 - vr.x0, vr.y1 - vr.y0);
+    c.fillStyle = 'rgba(255,255,255,0.06)'; for (let x = Math.floor(vr.x0 / 140) * 140; x < vr.x1; x += 140) for (let y = Math.floor(vr.y0 / 120) * 120; y < vr.y1; y += 120) c.fillRect(x + ((y / 120) & 1) * 60, y, 46, 18);
+    c.fillStyle = '#b59d72'; c.fillRect(vr.x0, Y - 70, vr.x1 - vr.x0, 140); c.fillRect(X - 60, Y, 120, vr.y1 - Y);
+    c.fillStyle = 'rgba(100,80,52,0.35)'; c.fillRect(vr.x0, Y - 38, vr.x1 - vr.x0, 14); c.fillRect(vr.x0, Y + 24, vr.x1 - vr.x0, 14);
+    for (let x = Math.floor(vr.x0 / 260) * 260; x < vr.x1; x += 260) for (const [dy, off] of [[-250, 0], [420, 130]]) {
+        const tx = x + off, ty = Y + dy + ((x / 260) % 3) * 22; if (Math.abs(tx - X) < 130 && dy > 0) continue; if (CP.home12 && Math.abs(tx - CP.home12.x) < 320 && dy < 0) continue;
+        c.fillStyle = 'rgba(30,45,20,0.28)'; c.beginPath(); c.arc(tx + 12, ty + 14, 52, 0, 6.283); c.fill();
+        c.fillStyle = '#5f8a3e'; c.beginPath(); c.arc(tx, ty, 50, 0, 6.283); c.fill();
+        c.fillStyle = '#f6e4ea'; for (let i = 0; i < 26; i++) { const a = i * 2.4, r = 6 + (i * 7) % 42; c.beginPath(); c.arc(tx + Math.cos(a) * r, ty + Math.sin(a) * r, 5 + (i % 3), 0, 6.283); c.fill(); }
+    }
+    c.fillStyle = 'rgba(250,230,238,0.8)'; const t = Date.now() / 1000; for (let i = 0; i < 60; i++) { const x = vr.x0 + ((i * 197 + t * 26) % (vr.x1 - vr.x0)), y = Y - 260 + ((i * 131 + t * 14) % 620); c.fillRect(x, y, 4, 3); }
+    if (CP.home12) {   // 車長的家：屋頂、窗台、籬笆與院子小路
+        const H = CP.home12; c.fillStyle = '#b59d72'; c.fillRect(H.x - 16, H.y + 90, 32, 220);
+        c.fillStyle = 'rgba(0,0,0,0.25)'; c.fillRect(H.x - 118, H.y - 72, 250, 170);
+        c.fillStyle = '#8a4b36'; c.fillRect(H.x - 130, H.y - 90, 260, 85); c.fillStyle = '#9d5a42'; c.fillRect(H.x - 130, H.y - 5, 260, 85); c.strokeStyle = '#3a2016'; c.lineWidth = 3; c.strokeRect(H.x - 130, H.y - 90, 260, 170); c.beginPath(); c.moveTo(H.x - 130, H.y - 5); c.lineTo(H.x + 130, H.y - 5); c.stroke();
+        c.fillStyle = '#d9c79c'; c.fillRect(H.x - 110, H.y + 80, 220, 16); c.fillStyle = '#5a3a22'; c.fillRect(H.x - 18, H.y + 80, 36, 16);
+        c.fillStyle = '#f4efe0'; c.fillRect(H.x + 46, H.y + 83, 18, 12); c.fillStyle = '#d6453a'; for (let i = 0; i < 4; i++) { c.beginPath(); c.arc(H.x - 90 + i * 14, H.y + 98, 5, 0, 6.283); c.fill(); }
+        c.strokeStyle = '#d8c9a0'; c.lineWidth = 5; c.beginPath(); c.moveTo(H.x - 22, H.y + 230); c.lineTo(H.x - 220, H.y + 230); c.lineTo(H.x - 220, H.y - 60); c.moveTo(H.x + 22, H.y + 230); c.lineTo(H.x + 220, H.y + 230); c.lineTo(H.x + 220, H.y - 60); c.stroke();
+    }
+    // 斷了一半的路牌
+    c.save(); c.translate(X - 110, Y - 130); c.fillStyle = '#5a4630'; c.fillRect(-4, 0, 8, 56); c.fillStyle = '#d8c79a'; c.strokeStyle = '#3a2a18'; c.lineWidth = 2.5; c.beginPath(); c.moveTo(-58, -6); c.lineTo(48, -6); c.lineTo(66, 8); c.lineTo(48, 22); c.lineTo(-58, 22); c.closePath(); c.fill(); c.stroke(); c.fillStyle = '#2a1e12'; c.font = 'bold 17px sans-serif'; c.textAlign = 'center'; c.fillText('東 →', 0, 14); c.restore();
+    if (CP.picnic12 && SU12.PIC) {   // 草地上的帆布與那頓飯
+        const F = SU12.PIC; c.save(); c.translate(F.x, F.y); c.rotate(0.12); c.fillStyle = '#8c8568'; c.fillRect(-58, -44, 116, 88); c.strokeStyle = '#5c563f'; c.lineWidth = 2; c.strokeRect(-58, -44, 116, 88);
+        c.fillStyle = '#c99a55'; c.beginPath(); c.ellipse(-24, -12, 17, 11, 0.4, 0, 6.283); c.fill(); c.fillStyle = '#f2ead8'; for (let i = 0; i < 6; i++) { c.beginPath(); c.ellipse(16 + (i % 3) * 11, -16 + (i / 3 | 0) * 11, 4.5, 3.6, 0, 0, 6.283); c.fill(); }
+        c.fillStyle = '#6a6a68'; for (const [x, y] of [[-30, 20], [-6, 24], [18, 18], [40, 4]]) { c.beginPath(); c.arc(x, y, 7, 0, 6.283); c.fill(); } c.restore();
+    }
+    if (!CP.home12 && (CP.tow12 || (CP.isu12 && !CP.off12 && !CP.picnic12))) { c.strokeStyle = '#2c2a26'; c.lineWidth = 4; c.beginPath(); c.moveTo(CP.isu12.x - 55, CP.isu12.y); c.quadraticCurveTo((CP.isu12.x + tank.x) / 2, CP.isu12.y + 8, tank.x + 55, tank.y); c.stroke(); }
+}
 
 // ================================================================ BT-5 劇本（第一章：信守與承諾）
 // 新增的人物建模：ISU-152 車組（STYLE.isuA/B/C）與 BT-5 劇本人物，不沿用 IS-2 車組的外觀
