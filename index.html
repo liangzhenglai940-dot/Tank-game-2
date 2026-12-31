@@ -1287,6 +1287,9 @@
             <div class="sp-row"><span>大廳音樂</span></div>
             <button type="button" class="lb-btn ls-song-toggle" id="lsSongBtn" aria-expanded="false" aria-controls="lsSongList"><span id="lsSongName"></span></button>
             <div id="lsSongList" hidden></div>
+            <div class="sp-row"><span>語音包</span></div>
+            <button type="button" class="lb-btn ls-song-toggle" id="lsVoiceBtn" aria-expanded="false" aria-controls="lsVoiceList"><span id="lsVoiceName">關閉</span></button>
+            <div id="lsVoiceList" hidden></div>
             <div class="sp-row"><span>背景音樂音量</span><b id="lsMusicVal">50%</b></div>
             <input type="range" id="lsMusicSlider" min="0" max="100" step="5" value="50">
             <div class="sp-hint">同時控制大廳音樂與戰鬥音樂</div>
@@ -4626,6 +4629,7 @@ function initPlayerTankState() {
 }
 
 function setupNewGame() {
+    window.__voiceSpawn = true;
     unlockAudio();
     const isElite = (gameMode === 'elite');
     if (isElite) { isSpectatorMode = false; isCaptureModeEnabled = false; mapScale = 1; eliteEndTimer = 0; }   // 菁英對決：1X 地圖、1 對 1
@@ -6069,6 +6073,7 @@ function shoot() {
         const isShock = (tank.type === 'Jagdpanther' && tank.jagdHunter);
         tank.__fc = (tank.__fc || 0) + 1;
         tank.bullets.push({ kind: 'tankShell', x: muzzleX, y: muzzleY, vx: Math.cos(tank.turretAngle) * finalBulletSpeed, vy: Math.sin(tank.turretAngle) * finalBulletSpeed, life: 80, damage: finalDamage * (unitInSmoke(tank) ? 1.1 : 1), pen: finalPen, guaranteedPen: isShock, shockStun: isShock });
+        tank.bullets[tank.bullets.length - 1].mine = true;
         if (window.MP && MP.active && MP.sendShot) MP.sendShot(tank.bullets[tank.bullets.length - 1]);
         if (isShock) {
             tank.jagdHunter = false; tank.skillState = 'cooldown'; tank.skillCdLeft = 30000;
@@ -6580,7 +6585,7 @@ function processingArmorHit(bullet, targetTank, isPlayerTarget) {
     if (isPlayerTarget && (isSpectatorMode || tank.isDead)) return;
     if (bullet.mpRemote) { if (window.MP) MP.cosmeticHit(bullet, targetTank); return; }   // 多人：網路複製的砲彈只負責畫面，傷害由「開炮的那一方」判定
     if (targetTank.mpGhost && !targetTank.mpCalc) {   // 多人：我方砲彈打到遠端坦克 → 在我這邊擲穿甲、算傷害，再送給對方結算
-        const g = targetTank, hp0 = g.hp; g.hp = 1e9; g.mpCalc = true;
+        const g = targetTank, hp0 = g.hp; g.hp = 1e9; g.mpCalc = true; g.__hp0 = hp0;
         try { processingArmorHit(bullet, g, false); } finally { g.mpCalc = false; }
         const dealt = 1e9 - g.hp; g.hp = hp0;
         if (dealt > 0 && window.MP) MP.sendHit(g, bullet, dealt);
@@ -6629,6 +6634,7 @@ function processingArmorHit(bullet, targetTank, isPlayerTarget) {
         }
 
         if (bullet.kind === 'rifle') playExplosionSound(); else playArmorHit('pen', bullet.x, bullet.y, isPlayerTarget);
+        if (window.Voice) Voice.hit(bullet, targetTank, isPlayerTarget, true);
 
         if (isPlayerTarget && !isSpectatorMode) { screenShakeIntensity = 18; redFlashAlpha = 0.8; }
 
@@ -6645,6 +6651,7 @@ function processingArmorHit(bullet, targetTank, isPlayerTarget) {
         else {
             const kind = spawnArmorImpactFx(bullet.x, bullet.y, bullet.vx, bullet.vy, targetTank);
             playArmorHit('bounce', bullet.x, bullet.y, isPlayerTarget);   // 跳彈與未擊穿共用未擊穿音效
+            if (window.Voice) Voice.hit(bullet, targetTank, isPlayerTarget, false);
             if (window.MP && MP.active && !bullet.mpHit && (targetTank === tank || targetTank.elite || targetTank.mpGhost)) MP.sendBounce(bullet, targetTank);
             // 玩家被砲彈打中但沒被擊穿：螢幕四周亮起灰光，並輕微震動
             if (isPlayerTarget && !isSpectatorMode) { grayFlashAlpha = 0.85; screenShakeIntensity = Math.max(screenShakeIntensity, 7); }
@@ -22944,7 +22951,7 @@ function onEvent(s){
   if(ev.k==='h'){try{applyHit(ev);}catch(e){console.error('[MP] hit',e);}return;}
   if(ev.k==='m'){try{remoteSmoke(ev);}catch(e){console.error('[MP] smoke',e);}return;}
   if(ev.k==='b'){try{const me=ev.to===room.uid,g=me?tank:ev.ei!==undefined?(MP.isHost?MP.hostElites[+ev.ei]:MP.eliteGhosts[ev.ei]):MP.remotes[ev.to];
-    if(g){spawnArmorImpactFx(ev.x,ev.y,ev.vx,ev.vy,g);playArmorHit('bounce',ev.x,ev.y,me);if(me&&!isSpectatorMode){grayFlashAlpha=0.85;screenShakeIntensity=Math.max(screenShakeIntensity,7);}
+    if(g){spawnArmorImpactFx(ev.x,ev.y,ev.vx,ev.vy,g);playArmorHit('bounce',ev.x,ev.y,me);if(me&&!isSpectatorMode){if(window.Voice)Voice.hit({},tank,true,false);grayFlashAlpha=0.85;screenShakeIntensity=Math.max(screenShakeIntensity,7);}
       for(let i=enemyBullets.length-1;i>=0;i--){const q=enemyBullets[i];if(q.mpRemote&&Math.hypot(q.x-ev.x,q.y-ev.y)<g.size*1.5)enemyBullets.splice(i,1);}}}catch(e){console.error('[MP] bounce',e);}return;}
   if(ev.k==='w'){try{triggerSparkParticles(ev.x,ev.y);playArmorHit('bounce',ev.x,ev.y,false);
     for(let i=0;i<7;i++){const a=Math.atan2(ev.ny,ev.nx)+(Math.random()-0.5)*1.8,v=0.6+Math.random()*1.6;smokeParticles.push({x:ev.x,y:ev.y,vx:Math.cos(a)*v,vy:Math.sin(a)*v,life:30,maxLife:40,size:5,color:'#a79c86'});}
@@ -23123,5 +23130,114 @@ window.openMultiplayerEntry=openMultiplayerEntry;
 
 </script>
 
+<script>
+// ===== 語音包系統（預設關閉）：單一聲道 + 優先權 + 各類冷卻，避免人聲鼎沸 =====
+(function () {
+    const BASE = 'https://raw.githubusercontent.com/liangzhenglai940-dot/Tank-game-2/main/';
+    const PACKS = { iroha: { name: '伊呂波', dir: '伊呂波音效包' } };
+    // 類別: [檔名前綴, 數量, 優先權, 冷卻毫秒]
+    const CATS = {
+        death: ['陣亡音效', 4, 6, 3000], kill: ['擊毀音效', 5, 5, 1200], spawn: ['出場音效', 5, 4, 5000],
+        beHit: ['被擊中', 5, 3, 2500], bePen: ['被擊穿', 5, 3, 2500], beBlock: ['未被打穿', 5, 3, 2500],
+        hit: ['擊中音效', 5, 2, 2500], pen: ['擊穿', 5, 2, 2500], nopen: ['未擊穿', 5, 2, 2500],
+        reload: ['裝填完成', 5, 1, 4000]
+    };
+    const KEY = 'tankGame.voicePack';
+    let pack = 'off', ac = null, cur = null, idleAt = 0;
+    const cache = {}, lastAt = {}, lastPick = {};
+    try { const v = localStorage.getItem(KEY); if (PACKS[v]) pack = v; } catch (e) {}
+    function ctxA() { if (!ac) ac = new (window.AudioContext || window.webkitAudioContext)(); if (ac.state !== 'running') ac.resume().catch(() => {}); return ac; }
+    function load(p, name) {
+        const k = p + '/' + name;
+        if (!cache[k]) cache[k] = fetch(BASE + encodeURIComponent(PACKS[p].dir) + '/' + encodeURIComponent(name + '.mp3'))
+            .then(r => { if (!r.ok) throw new Error(r.status); return r.arrayBuffer(); })
+            .then(b => new Promise((ok, no) => ctxA().decodeAudioData(b, ok, no)))
+            .catch(() => { delete cache[k]; return null; });
+        return cache[k];
+    }
+    function preload() { if (pack === 'off') return; for (const c of Object.values(CATS)) for (let i = 1; i <= c[1]; i++) load(pack, c[0] + i); }
+    function stop() { if (cur) { try { cur.src.stop(); } catch (e) {} try { cur.hiss.stop(); } catch (e) {} } cur = null; }
+    // ===== 無線電音效：窄頻濾波 + 輕微破音 + 壓縮 + 底噪與開關麥雜訊 =====
+    let fx = null, noise = null;
+    function radio(a) {
+        if (fx) return fx;
+        const hp = a.createBiquadFilter(); hp.type = 'highpass'; hp.frequency.value = 450;
+        const lp = a.createBiquadFilter(); lp.type = 'lowpass'; lp.frequency.value = 2900;
+        const mid = a.createBiquadFilter(); mid.type = 'peaking'; mid.frequency.value = 1600; mid.gain.value = 5; mid.Q.value = 0.9;
+        const ws = a.createWaveShaper(), curve = new Float32Array(1024);
+        for (let i = 0; i < 1024; i++) { const x = i / 511.5 - 1; curve[i] = Math.tanh(2.2 * x) / Math.tanh(2.2); }
+        ws.curve = curve;
+        const comp = a.createDynamicsCompressor(); comp.threshold.value = -22; comp.ratio.value = 6;
+        hp.connect(lp); lp.connect(mid); mid.connect(ws); ws.connect(comp); comp.connect(a.destination);
+        noise = a.createBuffer(1, a.sampleRate, a.sampleRate);
+        const d = noise.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
+        return (fx = hp);
+    }
+    function staticNoise(a, at, dur, vol, loop) {
+        const n = a.createBufferSource(), f = a.createBiquadFilter(), g = a.createGain();
+        n.buffer = noise; n.loop = !!loop; f.type = 'bandpass'; f.frequency.value = 2200; f.Q.value = 0.7; g.gain.value = vol;
+        n.connect(f); f.connect(g); g.connect(a.destination); n.start(at); if (dur) n.stop(at + dur);
+        return n;
+    }
+    function play(cat) {
+        if (pack === 'off') return false;
+        const [pre, n, , cd] = CATS[cat], now = Date.now();
+        if (cur || now < idleAt || now - (lastAt[cat] || 0) < cd) return false;   // 上一句沒播完，這一句直接略過
+        let i = 1 + Math.floor(Math.random() * n); if (i === lastPick[cat]) i = i % n + 1;
+        lastPick[cat] = i; lastAt[cat] = now;
+        const me = cur = { src: null, hiss: null };
+        load(pack, pre + i).then(buf => {
+            if (cur !== me) return;
+            if (!buf || Date.now() - now > 1500) { cur = null; return; }
+            const a = ctxA(), input = radio(a), s = a.createBufferSource(), t = a.currentTime;
+            s.buffer = buf; s.connect(input);
+            staticNoise(a, t, 0.07, 0.12);                          // 按下通話鍵
+            me.hiss = staticNoise(a, t, 0, 0.018, true);            // 通話中的底噪
+            const done = () => { if (cur !== me) return; try { me.hiss.stop(); } catch (e) {} staticNoise(a, a.currentTime, 0.11, 0.1); cur = null; idleAt = Date.now() + 350; };
+            s.onended = done; me.src = s; s.start(t + 0.07);
+            setTimeout(done, buf.duration * 1000 + 600);
+        });
+        return true;
+    }
+    const either = (a, b) => play(Math.random() < 0.5 ? a : b);   // 各 50%
+    window.Voice = {
+        play,
+        hit(bullet, target, onPlayer, penetrated) {
+            if (pack === 'off' || bullet.kind === 'rifle') return;
+            if (onPlayer) { if (!isSpectatorMode && !(penetrated && target.hp <= 0)) either('beHit', penetrated ? 'bePen' : 'beBlock'); }
+            else if (bullet.mine) { if (penetrated && (target.hp <= 0 || (target.mpCalc && 1e9 - target.hp >= target.__hp0))) play('kill'); else either('hit', penetrated ? 'pen' : 'nopen'); }
+        }
+    };
+    // 出場 / 裝填完成 / 陣亡：定時檢查戰車狀態
+    let deathDue = 0, spawned = false, dead = false, shotAt = 0, waiting = false;
+    setInterval(() => {
+        if (canvas.style.display !== 'block') { spawned = false; waiting = false; if (cur) stop(); return; }
+        if (window.__voiceSpawn) { window.__voiceSpawn = false; spawned = false; waiting = false; }
+        if (isSpectatorMode) return;
+        if (tank.isDead) { if (spawned && !dead) deathDue = Date.now() + 5000; dead = true; if (deathDue && (Date.now() > deathDue || play('death'))) deathDue = 0; waiting = false; return; }
+        dead = false; deathDue = 0;
+        if (!spawned) { spawned = true; shotAt = tank.lastShotTime; play('spawn'); return; }
+        if (tank.lastShotTime !== shotAt) { shotAt = tank.lastShotTime; waiting = true; }
+        if (waiting && Date.now() - shotAt >= getPlayerReloadDuration()) { waiting = false; play('reload'); }
+    }, 150);
+    ['pointerdown', 'touchend'].forEach(t => window.addEventListener(t, () => { if (pack !== 'off') ctxA(); }, { capture: true, passive: true }));
+    // 設定介面：和大廳音樂一樣點開選擇
+    const btn = document.getElementById('lsVoiceBtn'), list = document.getElementById('lsVoiceList');
+    function render() {
+        document.getElementById('lsVoiceName').textContent = pack === 'off' ? '關閉' : PACKS[pack].name;
+        list.innerHTML = '';
+        for (const [id, name] of [['off', '關閉'], ...Object.entries(PACKS).map(([id, p]) => [id, p.name])]) {
+            const b = document.createElement('button'); b.type = 'button'; b.className = 'lb-btn ls-song-toggle'; b.innerHTML = '<span></span>';
+            b.firstChild.textContent = (id === pack ? '✓ ' : '') + name;
+            b.onclick = () => { idleAt = 0; set(id); list.hidden = true; btn.setAttribute('aria-expanded', 'false'); if (id !== 'off') { ctxA(); lastAt.spawn = 0; preload(); play('spawn'); } };
+            list.appendChild(b);
+        }
+    }
+    function set(id) { pack = id; stop(); try { localStorage.setItem(KEY, id); } catch (e) {} render(); }
+    btn.addEventListener('click', () => { list.hidden = !list.hidden; btn.setAttribute('aria-expanded', String(!list.hidden)); });
+    document.getElementById('lsReset').addEventListener('click', () => set('off'));
+    render(); if (pack !== 'off') setTimeout(preload, 1500);
+})();
+</script>
 </body>
 </html>
