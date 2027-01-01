@@ -5839,7 +5839,15 @@ function handleMouseWheel(e) {
     }
 }
 
+// 搖桿中心點：每次都依容器實際位置重算（容器曾是 display:none 時量到的是 0，會導致把手卡在原地）
+function syncJoyCenter() {
+    for (const [joy, el] of [[joystickLeft, leftContainer], [joystickRight, rightContainer]]) {
+        const r = el.getBoundingClientRect();
+        if (r.width > 0 && r.height > 0) { joy.startX = r.left + r.width / 2; joy.startY = r.top + r.height / 2; }
+    }
+}
 function updateJoystick(joy, inputX, inputY) {
+    syncJoyCenter();
     let dx = inputX - joy.startX; let dy = inputY - joy.startY;
     const distance = Math.hypot(dx, dy); const maxRadius = 65; 
     if (distance > maxRadius) { dx = (dx / distance) * maxRadius; dy = (dy / distance) * maxRadius; }
@@ -11079,6 +11087,7 @@ function draw() {
     ctx.restore();
 
     if (!isSpectatorMode && !tank.isDead) {
+        syncJoyCenter();
         drawJoystickKnob(joystickLeft);
         drawJoystickKnob(joystickRight);
     }
