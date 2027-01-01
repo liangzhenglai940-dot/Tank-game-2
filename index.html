@@ -5937,7 +5937,7 @@ function updateVisualEffects() {
 
 function jagdView() { return tank.type === 'Jagdpanther' && (tank.jagdHunter || tank.jagdViewActive); }
 // ISU-152「貫穿重擊」掛勾：實作在戰役模組（需要 suDone / ISUX.arc / 技能音），載入後由該模組補上
-const ISUX = { draw() {}, arc: 0.105, on: () => false, cone: () => false, fly: () => null, aimAng: () => 0, camMult: () => 2, cam: () => null, vis: () => null, tick() {}, skill() {}, fireReq() {}, overlay() {}, reset() {}, remoteShell() {}, remoteSlow() {} };
+const ISUX = { draw() {}, arc: 0.105, on: () => false, cone: () => false, fly: () => null, aimAng: () => 0, camMult: () => 2, cam: () => null, vis: () => null, tick() {}, skill() {}, fireReq() {}, overlay() {}, reset() {}, remoteShell() {}, remoteSlow() {}, remoteCharge() {} };
 
 // ===================== 謝爾曼「車體煙幕」=====================
 // 煙幕為我方（玩家陣營）所有：敵方無法索敵位於煙幕內的我方單位，我方視野不受影響；煙幕內我方單位全向加成：裝甲、傷害、移動速度各 +10%。
@@ -6072,7 +6072,8 @@ function shoot() {
         addMuzzleFlash(muzzleX, muzzleY, tank.turretAngle, tank.type === 'IS2' ? 1.25 : 1);
         const isShock = (tank.type === 'Jagdpanther' && tank.jagdHunter);
         tank.__fc = (tank.__fc || 0) + 1;
-        tank.bullets.push({ kind: 'tankShell', x: muzzleX, y: muzzleY, vx: Math.cos(tank.turretAngle) * finalBulletSpeed, vy: Math.sin(tank.turretAngle) * finalBulletSpeed, life: 80, damage: finalDamage * (unitInSmoke(tank) ? 1.1 : 1), pen: finalPen, guaranteedPen: isShock, shockStun: isShock });
+        const FAST = 18;   // 炮管內的初速：遠快於出膛後的飛行速度，肉眼看不出差別
+        tank.bullets.push({ kind: 'tankShell', x: tank.x, y: tank.y, vx: Math.cos(tank.turretAngle) * FAST, vy: Math.sin(tank.turretAngle) * FAST, cruiseV: finalBulletSpeed, barrelLeft: barrelLen(tank), life: 80, damage: finalDamage * (unitInSmoke(tank) ? 1.1 : 1), pen: finalPen, guaranteedPen: isShock, shockStun: isShock });
         tank.bullets[tank.bullets.length - 1].mine = true;
         if (window.MP && MP.active && MP.sendShot) MP.sendShot(tank.bullets[tank.bullets.length - 1]);
         if (isShock) {
@@ -6581,6 +6582,8 @@ function drawFlyingTurret(w, alpha) {
     ctx.save(); ctx.globalAlpha = alpha; ctx.translate(x, y - f.h * 0.25); ctx.rotate(f.rot); ctx.scale(sc, sc); ctx.drawImage(f.spr, -f.S / 2, -f.S / 2); ctx.restore();
 }
 function processingArmorHit(bullet, targetTank, isPlayerTarget) {
+    // IS-2 技能期間：完全不做傷害判定（任何坦克、任何炮彈都走這裡，新車不必另外處理）
+    if (targetTank.type === 'IS2' && targetTank.skillState === 'active' && !targetTank.isInfantry) { spawnWallImpactFx(bullet); return; }
     if (bullet.jagdShot && tank.jagdViewActive) tank.jagdViewTimer = 1000; // 命中後 1 秒回到主視野
     if (isPlayerTarget && (isSpectatorMode || tank.isDead)) return;
     if (bullet.mpRemote) { if (window.MP) MP.cosmeticHit(bullet, targetTank); return; }   // 多人：網路複製的砲彈只負責畫面，傷害由「開炮的那一方」判定
@@ -9385,7 +9388,7 @@ function update() {
 
                     for (let e of enemies) {
                         if (e.hp > 0 && !e.isInfantry) {
-                            if (Math.hypot(e.x - tank.x, e.y - tank.y) < (tank.size + e.size) * 0.48) {
+                            if (!(e.type === 'IS2' && e.skillState === 'active') && Math.hypot(e.x - tank.x, e.y - tank.y) < (tank.size + e.size) * 0.48) {
                                 if (e.mpGhost) { if (window.MP) MP.sendHit(e, { x: e.x, y: e.y, vx: Math.cos(tank.bodyAngle), vy: Math.sin(tank.bodyAngle) }, 500); } else e.hp -= 500; triggerHitExplosionEffect(e.x, e.y, e.size * 1.5);
                                 playExplosionSound();
                                 if (!e.mpGhost && e.hp <= 0) triggerTankDeathWreck(e);
@@ -9714,6 +9717,7 @@ function update() {
                 const speed = Math.max(8.5, Math.hypot(b.vx,b.vy));
                 b.vx = Math.cos(nextAngle) * speed; b.vy = Math.sin(nextAngle) * speed;
             }
+            if (b.barrelLeft > 0) { const sp = Math.hypot(b.vx, b.vy); b.barrelLeft -= sp; if (b.barrelLeft <= 0) { const k = b.cruiseV / sp; b.vx *= k; b.vy *= k; } }
             b.x += b.vx; b.y += b.vy; b.life--;
             let bulletRemoved = false;
             
@@ -10607,7 +10611,68 @@ function drawInfantryCorpse(corpse) {
     ctx.restore();
 }
 
-function drawAimingSightLine() {
+
+// ===== 炮管判定（貼身命中）與瞄準落點：開炮與瞄準線共用同一套計算 =====
+function barrelLen(t) {
+    if (t.type === 'Chaffee') return t.size * 1.0;
+    if (t.type === 'IS2') return t.size * 2.4;
+    if (t.type === 'ISU152') return 153;
+    return t.size * 1.5;
+}
+function isLongBarrel(t) { return t.type === 'IS2' || t.type === 'ISU152'; }
+function segDist(px, py, ax, ay, bx, by) {
+    const dx = bx - ax, dy = by - ay, L2 = dx * dx + dy * dy || 1;
+    let k = ((px - ax) * dx + (py - ay) * dy) / L2; k = Math.max(0, Math.min(1, k));
+    return Math.hypot(px - (ax + dx * k), py - (ay + dy * k));
+}
+function segBlocked(x0, y0, x1, y1) {   // 炮管線段是否被建築擋住（短炮管才需要檢查）
+    const d = Math.hypot(x1 - x0, y1 - y0), n = Math.max(1, Math.ceil(d / 8));
+    for (let i = 1; i < n; i++) {
+        const x = x0 + (x1 - x0) * i / n, y = y0 + (y1 - y0) * i / n;
+        if (buildings.some(b => x > b.x && x < b.x + b.w && y > b.y && y < b.y + b.h)) return true;
+    }
+    return false;
+}
+// 貼身命中：炮管線段碰到敵車車身、且中間沒有障礙，就直接命中
+function pointBlankHit(t) {
+    const len = barrelLen(t), a = t.turretAngle, cx = t.x, cy = t.y, mx = cx + Math.cos(a) * len, my = cy + Math.sin(a) * len;
+    let best = null, bd = Infinity;
+    for (const e of enemies) {
+        if (!e || !(e.hp > 0) || e.isInfantry || e.mpDead) continue;
+        const d = segDist(e.x, e.y, cx, cy, mx, my);
+        if (d < e.size * 0.48 + 6 && d < bd) { bd = d; best = e; }
+    }
+    if (!best) return null;
+    if (segBlocked(cx, cy, mx, my)) return null;   // 炮管線段被障礙擋住：不算貼身命中，照常被擋
+    return { t: best, x: best.x, y: best.y };
+}
+// 瞄準落點：回傳終點與種類（貼身／敵車／護盾／障礙／遠方）
+function aimPlan(t) {
+    const len = barrelLen(t), a = t.turretAngle, mx = t.x + Math.cos(a) * len, my = t.y + Math.sin(a) * len;
+    let sp = 9; if (t.type === 'SU85' && t.su85Sharpshooter) sp *= 2.0; if (t.type === 'Jagdpanther' && t.jagdHunter) sp *= 3.0;
+    const maxR = sp * 80;
+    const pb = pointBlankHit(t);
+    if (pb) return { x: pb.x, y: pb.y, kind: 'pb' };
+    for (let d = 0; d <= maxR; d += 8) {
+        const x = mx + Math.cos(a) * d, y = my + Math.sin(a) * d;
+        const e = enemies.find(q => q && q.hp > 0 && !q.isInfantry && !q.mpDead && Math.hypot(q.x - x, q.y - y) < q.size * 0.48);
+        if (e) return { x, y, kind: (e.type === 'IS2' && e.skillState === 'active') ? 'shield' : 'tank' };
+        if (d <= t.sight && buildings.some(b => x > b.x && x < b.x + b.w && y > b.y && y < b.y + b.h)) return { x, y, kind: 'wall' };   // 只偵測視野之內的障礙
+    }
+    return { x: mx + Math.cos(a) * maxR, y: my + Math.sin(a) * maxR, kind: 'none' };
+}
+function drawAimPlan() {
+    if (isSpectatorMode || tank.isDead) return;
+    const len = barrelLen(tank), mx = tank.x + Math.cos(tank.turretAngle) * len, my = tank.y + Math.sin(tank.turretAngle) * len;
+    const P = aimPlan(tank), col = P.kind === 'wall' ? 'rgba(150,146,132,0.85)' : 'rgba(231, 76, 60, 0.75)';
+    ctx.save();
+    ctx.setLineDash([8, 6]); ctx.beginPath(); ctx.moveTo(mx, my); ctx.lineTo(P.x, P.y);
+    ctx.strokeStyle = col; ctx.lineWidth = 2; ctx.stroke(); ctx.setLineDash([]);
+    ctx.restore();
+}
+
+function drawAimingSightLine() { return drawAimPlan(); }
+function drawAimingSightLineOld() {
     if (isSpectatorMode || tank.isDead) return;
     let muzzleLength = tank.size * 1.5; 
     if (tank.type === 'Chaffee') muzzleLength = tank.size * 1.0;
@@ -21938,31 +22003,49 @@ defeatMenuBtn.addEventListener('click', () => { if (CP.active) cleanup(false); }
 
     // ---- 網路（多人）：減速標記與炮彈
     function netSlow(e, now, off) {
-        if (!(window.MP && MP.active) || typeof sendEvent !== 'function') return;
+        if (!(window.MP && MP.active) || !MP.sendEvent) return;
         if (!off && now - (e._isuNet || 0) < 250) return; e._isuNet = now;
         const ev = { k: 'l', x: Math.round(e.x), y: Math.round(e.y), o: off ? 1 : 0 };
         if (e.mpEliteIdx !== undefined) { ev.to = 'host'; ev.ei = String(e.mpEliteIdx); } else if (e.mpUid) ev.to = e.mpUid; else return;
-        sendEvent(ev);
+        MP.sendEvent(ev);
     }
     function netShell(sx, sy, ax, ay) {
-        if (!(window.MP && MP.active) || typeof sendEvent !== 'function') return;
-        sendEvent({ k: 'i', x: Math.round(sx * 10) / 10, y: Math.round(sy * 10) / 10, ax: Math.round(ax), ay: Math.round(ay) });
+        if (!(window.MP && MP.active) || !MP.sendEvent) return;
+        MP.sendEvent({ k: 'i', x: Math.round(sx * 10) / 10, y: Math.round(sy * 10) / 10, ax: Math.round(ax), ay: Math.round(ay) });
+    }
+    const ISU_WARN = [];
+    function netCharge(u, ax, ay) {
+        if (!(window.MP && MP.active) || !MP.sendEvent) return;
+        const ev = { k: 'q', x: Math.round(u.x), y: Math.round(u.y), ax: Math.round(ax), ay: Math.round(ay) };
+        if (u.elite) ev.ei = String((MP.hostElites || []).indexOf(u));
+        MP.sendEvent(ev);
+    }
+    function ghostOf(ev) { return ev.ei !== undefined ? (MP.eliteGhosts || {})[ev.ei] : (MP.remotes || {})[ev.f]; }
+    function remoteCharge(ev) {
+        ISU_WARN.push({ x: ev.ax, y: ev.ay, f: ev.f, until: Date.now() + ISU.charge + 3000 });
+        const g = ghostOf(ev); if (g) { g.isuEye = true; setTimeout(() => { g.isuEye = false; }, ISU.charge); }
+        eyeSoundAt(ev.x, ev.y);
+    }
+    function ring(c, x, y, now) {   // 落點範圍提示（爆炸半徑）
+        const p = 0.5 + Math.sin(now / 110) * 0.5;
+        c.save(); c.fillStyle = 'rgba(255,59,48,' + (0.10 + 0.08 * p) + ')'; c.strokeStyle = 'rgba(255,59,48,' + (0.65 + 0.35 * p) + ')';
+        c.lineWidth = 4; c.setLineDash([18, 12]); c.lineDashOffset = -now / 25; c.beginPath(); c.arc(x, y, ISU.radius, 0, 6.283); c.fill(); c.stroke(); c.restore();
     }
     function remoteShell(ev) {   // 對方施放：只播放炮口焰、炮聲、飛行與爆炸；鏡頭演出只在施放者本機
         const d = Math.hypot(ev.ax - ev.x, ev.ay - ev.y) || 1, a = Math.atan2(ev.ay - ev.y, ev.ax - ev.x);
-        ISU_FX.push({ x: ev.x, y: ev.y, sx: ev.x, sy: ev.y, ax: ev.ax, ay: ev.ay, d, p: 0 });
+        ISU_FX.push({ f: ev.f, x: ev.x, y: ev.y, sx: ev.x, sy: ev.y, ax: ev.ax, ay: ev.ay, d, p: 0 });
         try { addMuzzleFlash(ev.x, ev.y, a, 1.6); playTankFireSound('ISU152', { x: ev.x, y: ev.y }); } catch (e) {}
         const g = (window.MP && MP.remotes && MP.remotes[ev.f]) || null; if (g) { g.recoilAt = Date.now(); g.isuEye = false; }
     }
     function remoteSlow(ev) {
         const t = ev.o ? 0 : Date.now() + 700;
-        if (ev.to === room.uid) tank.isuSlowUntil = t;
+        if (ev.to === MP.uid()) tank.isuSlowUntil = t;
         else if (ev.to === 'host' && MP.isHost) { const e = (MP.hostElites || [])[+ev.ei]; if (e) e.isuSlowUntil = t; }
     }
     function fxStep() {
         for (let i = ISU_FX.length - 1; i >= 0; i--) {
             const f = ISU_FX[i]; f.p = Math.min(1, f.p + ISU.speed / f.d); f.x = f.sx + (f.ax - f.sx) * f.p; f.y = f.sy + (f.ay - f.sy) * f.p;
-            if (f.p >= 1) { try { triggerHitExplosionEffect(f.ax, f.ay, 150); boomSound(f.ax, f.ay); } catch (e) {} ISU_FX.splice(i, 1); }
+            if (f.p >= 1) { try { triggerHitExplosionEffect(f.ax, f.ay, 150); boomSound(f.ax, f.ay); } catch (e) {} const w = ISU_WARN.findIndex(q => q.f === f.f && Math.hypot(q.x - f.ax, q.y - f.ay) < 3); if (w >= 0) ISU_WARN.splice(w, 1); ISU_FX.splice(i, 1); }
         }
     }
 
@@ -22043,7 +22126,7 @@ defeatMenuBtn.addEventListener('click', () => { if (CP.active) cleanup(false); }
             tank.bodyAngle = lerpAngle(tank.bodyAngle, want, tank.bodyTurnSpeed * k); tank.turretAngle = tank.bodyAngle;
             S.ok = Math.abs(angDiff(tank.bodyAngle, want)) < SU11_ARC && now - tank.lastShotTime > getPlayerReloadDuration();
             mark(S.cx, S.cy, now);
-            if (S.want && S.ok) { S.want = false; S.ph = 'charge'; S.t = now; S.ax = S.cx; S.ay = S.cy; S.eyes = false; }
+            if (S.want && S.ok) { S.want = false; S.ph = 'charge'; S.t = now; S.ax = S.cx; S.ay = S.cy; S.eyes = false; netCharge(tank, S.ax, S.ay); }
         } else if (S.ph === 'charge') {
             tank.bodyAngle = lerpAngle(tank.bodyAngle, Math.atan2(S.ay - tank.y, S.ax - tank.x), tank.bodyTurnSpeed * k); tank.turretAngle = tank.bodyAngle;
             mark(S.ax, S.ay, now);
@@ -22074,6 +22157,9 @@ defeatMenuBtn.addEventListener('click', () => { if (CP.active) cleanup(false); }
     }
     function overlay(c) {
         const now = Date.now();
+        for (let i = ISU_WARN.length - 1; i >= 0; i--) { if (now > ISU_WARN[i].until) ISU_WARN.splice(i, 1); else ring(c, ISU_WARN[i].x, ISU_WARN[i].y, now); }
+        if (on() && tank.isuS && tank.isuS.ph !== 'hold') { const S = tank.isuS; ring(c, S.ph === 'aim' ? S.cx : S.ax, S.ph === 'aim' ? S.cy : S.ay, now); }
+        for (const L of [enemies, allies]) for (const u of L) { const A = u && u.isuA; if (A && u.hp > 0 && A.ph !== 'idle') ring(c, A.ax, A.ay, now); }
         if (on()) {
             const S = tank.isuS;
             if (S.ph === 'aim' || S.ph === 'charge') {
@@ -22155,7 +22241,7 @@ defeatMenuBtn.addEventListener('click', () => { if (CP.active) cleanup(false); }
             const want = Math.atan2(A.ay - e.y, A.ax - e.x);
             e.bodyAngle = lerpAngle(pa, want, e.bodyTurnSpeed); e.turretAngle = e.bodyAngle;
             aiMark(t, now);
-            if (Math.abs(angDiff(e.bodyAngle, want)) < SU11_ARC) { A.ph = 'charge'; A.t = now; A.eyes = false; }   // 鎖定瞄準點
+            if (Math.abs(angDiff(e.bodyAngle, want)) < SU11_ARC) { A.ph = 'charge'; A.t = now; A.eyes = false; netCharge(e, A.ax, A.ay); }   // 鎖定瞄準點
         } else if (A.ph === 'charge') {
             e.bodyAngle = lerpAngle(pa, Math.atan2(A.ay - e.y, A.ax - e.x), e.bodyTurnSpeed); e.turretAngle = e.bodyAngle;
             aiMark(t, now);
@@ -22175,7 +22261,7 @@ defeatMenuBtn.addEventListener('click', () => { if (CP.active) cleanup(false); }
         }
     }
 
-    Object.assign(ISUX, { draw: suDrawIsu, arc: SU11_ARC, on, cone, fly, aimAng, camMult, cam, vis, tick, skill, fireReq, overlay, reset, remoteShell, remoteSlow });
+    Object.assign(ISUX, { draw: suDrawIsu, arc: SU11_ARC, on, cone, fly, aimAng, camMult, cam, vis, tick, skill, fireReq, overlay, reset, remoteShell, remoteSlow, remoteCharge });
 
     // ---- 減速：AI 與步兵每幀位移打 5 折（遠端玩家由對方本機處理）；152 AI 技能；推進遠端炮彈
     {
@@ -22929,6 +23015,7 @@ function smooth(g){
   g.x+=(g.tx-g.x)*0.35;g.y+=(g.ty-g.y)*0.35;
   g.bodyAngle+=atAng(g.tba-g.bodyAngle)*0.35;g.turretAngle+=atAng(g.tta-g.turretAngle)*0.35;
 }
+MP.sendEvent=o=>sendEvent(o);MP.uid=()=>room.uid;
 function sendEvent(o){
   if(!MP.gref)return;o.f=room.uid;
   const r=MP.gref.child('events').push();r.set(o).catch(()=>{});
@@ -22958,6 +23045,7 @@ function onEvent(s){
     const g=MP.remotes[ev.f];if(g&&g.__mv){g.__mv.kv-=1.6+2.6*ev.s;}}catch(e){console.error('[MP] wall',e);}return;}
   if(ev.k==='a'){try{launchAirstrike({x:ev.x,y:ev.y,ang:ev.a,owner:'remote',cosmetic:true,id:ev.i});}catch(e){console.error('[MP] strike',e);}return;}
   if(ev.k==='t'){try{const tb=buildings.find(q=>isTreeB(q)&&Math.abs(q.x-ev.x)<3&&Math.abs(q.y-ev.y)<3);if(tb)fellTree(tb,null,ev.a,true);}catch(e){}return;}
+  if(ev.k==='q'){try{ISUX.remoteCharge(ev);}catch(e){console.error('[MP] isu charge',e);}return;}
   if(ev.k==='i'){try{ISUX.remoteShell(ev);}catch(e){console.error('[MP] isu',e);}return;}   // ISU-152 貫穿炮彈：只畫炮彈與爆炸，傷害由施放者結算
   if(ev.k==='l'){try{ISUX.remoteSlow(ev);}catch(e){console.error('[MP] isu slow',e);}return;}   // 被瞄準標鎖定：減速 50%
   if(ev.k!=='s')return;
@@ -23076,7 +23164,7 @@ MP.onLocalDeath=function(){
 };
 MP.drawLabels=function(c){
   try{
-    const vis=g=>g&&!g.mpDead&&g.hp>0&&!(MP.mode==='pvp'&&((g.type==='Chaffee'&&g.skillState==='active')||g.jagdHunter))&&!smokeConceals(g)&&(isSpectatorMode||Math.hypot(g.x-tank.x,g.y-tank.y)<=tank.sight*1.05);
+    const vis=g=>g&&!g.mpDead&&g.hp>0&&!(MP.mode==='pvp'&&((g.type==='Chaffee'&&g.skillState==='active')||g.jagdHunter))&&!smokeConceals(g)&&(isSpectatorMode||(Math.hypot(g.x-tank.x,g.y-tank.y)<=tank.sight*1.05&&checkVisible(g)));   // 與坦克本體同一套視野判定，迷霧邊緣不露名字
     c.save();c.textAlign='center';c.font='bold 17px sans-serif';c.lineWidth=4;c.lineJoin='round';c.strokeStyle='rgba(0,0,0,.78)';
     const lab=(t,name,col)=>{const y=t.y-t.size*0.95;c.strokeText(name,t.x,y);c.fillStyle=col;c.fillText(name,t.x,y);};
     if(!tank.isDead&&!isSpectatorMode)lab(tank,nick,'#ffffff');
