@@ -1737,6 +1737,7 @@
             <button type="button" class="cp-btn cp-chap" id="btChap4"><span class="cp-vt"><span class="cp-vno">第四章：</span>黑色的清晨</span></button>
             <button type="button" class="cp-btn cp-chap" id="btChap5"><span class="cp-vt"><span class="cp-vno">第五章：</span>橋邊重逢</span></button>
             <button type="button" class="cp-btn cp-chap" id="btChap6"><span class="cp-vt"><span class="cp-vno">第六章：</span>黑著燈的村子</span></button>
+            <button type="button" class="cp-btn cp-chap" id="btChap7"><span class="cp-vt"><span class="cp-vno">第七章：</span>斷橋</span></button>
         </div>
     </div>
 <div id="suChoice">
@@ -18200,7 +18201,7 @@ function suStart(n) {
     unlockAudio(); hideAllMenus(); suMusicEnter(n);   // 換上本章配樂（沒有專屬配樂的章節，讓上一章配樂淡出）
     const st = $('cpStoryText'); $('cpStory').style.display = 'block'; st.classList.remove('run'); void st.offsetWidth; st.classList.add('run');
 }
-function suBegin() { loadGunSfx(); CP.shots = []; if (CP.su === BT_ID) { if (CP.btN === 6) { btWorld6(); } else if (CP.btN === 5) { btWorld5(); } else if (CP.btN === 4) { btWorld4(); } else if (CP.btN === 3) { btWorld3(); } else if (CP.btN === 2) { btWorld2(); } else { btWorld1(); bt1Intro(); } return; } if (CP.su === 12) { suWorld12(); su12Intro(); return; } if (CP.su === 11) { suWorld11(); su11Intro(); return; } if (CP.su === 10) { suWorld10(); su10Intro(); return; } if (CP.su === 9) { suWorld9(); su9Intro(); return; } if (CP.su === 8) { suWorld8(); su8Intro(); return; } if (CP.su === 7) { suWorld7(); su7Intro(); return; } if (CP.su === 6) { suWorld6(); su6Intro(); return; } if (CP.su === 5) { suWorld5(); su5Intro(); return; } if (CP.su === 4) { suWorld4(); su4Intro(); return; } if (CP.su === 3) { suWorld3(); su3Intro(); return; } suWorld(CP.su); if (CP.su === 1) su1Intro(); else su2Intro(); }
+function suBegin() { loadGunSfx(); CP.shots = []; if (CP.su === BT_ID) { if (CP.btN === 7) { btWorld7(); } else if (CP.btN === 6) { btWorld6(); } else if (CP.btN === 5) { btWorld5(); } else if (CP.btN === 4) { btWorld4(); } else if (CP.btN === 3) { btWorld3(); } else if (CP.btN === 2) { btWorld2(); } else { btWorld1(); bt1Intro(); } return; } if (CP.su === 12) { suWorld12(); su12Intro(); return; } if (CP.su === 11) { suWorld11(); su11Intro(); return; } if (CP.su === 10) { suWorld10(); su10Intro(); return; } if (CP.su === 9) { suWorld9(); su9Intro(); return; } if (CP.su === 8) { suWorld8(); su8Intro(); return; } if (CP.su === 7) { suWorld7(); su7Intro(); return; } if (CP.su === 6) { suWorld6(); su6Intro(); return; } if (CP.su === 5) { suWorld5(); su5Intro(); return; } if (CP.su === 4) { suWorld4(); su4Intro(); return; } if (CP.su === 3) { suWorld3(); su3Intro(); return; } suWorld(CP.su); if (CP.su === 1) su1Intro(); else su2Intro(); }
 function suCleanup() {
     su11Quiet(); cmStop(false); CP.driveAway = null; if (typeof bt3SlowOff === 'function') { bt3SlowOff(); bt4Engine(false); } if (typeof bt3NightOff === 'function') bt3NightOff();
     su9Photo(false);
@@ -20222,7 +20223,7 @@ const showBtSelect = () => { showScreen('btChapterSelect'); if (window.btRefresh
 {
     const cards = [...document.querySelectorAll('#btChapterSelect .cp-chap')], row = cards[0].parentNode;
     let cur = 0, x0 = null, swiped = false;
-    const INFO = ['出發的清晨。與妻子在小鎮告別，踏上開往前線的列車，在傍晚抵達陌生的訓練營。', '在營區裡找到自己的車組、彼此認識；之後與友軍出擊，學會使用 BT-5 的技能。', '逆著逃難的人群往西。夜裡熄燈摸到橋邊，清點敵軍車隊。不准開火。', '回營回報軍情。樹林裡的引擎聲，越來越多。', '併入一支行軍中的部隊。橋頭擠滿了逃難的人。', '和縱隊走散，油箱見底。摸黑進村，從德軍手裡弄油。'];
+    const INFO = ['出發的清晨。與妻子在小鎮告別，踏上開往前線的列車，在傍晚抵達陌生的訓練營。', '在營區裡找到自己的車組、彼此認識；之後與友軍出擊，學會使用 BT-5 的技能。', '逆著逃難的人群往西。夜裡熄燈摸到橋邊，清點敵軍車隊。不准開火。', '回營回報軍情。樹林裡的引擎聲，越來越多。', '併入一支行軍中的部隊。橋頭擠滿了逃難的人。', '和縱隊走散，油箱見底。摸黑進村，從德軍手裡弄油。', '三號咬著不放。前方斷橋，只能賭一把。'];
     const warn = document.createElement('div'), desc = document.createElement('div'), note = document.createElement('div'); warn.id = 'btChapWarn'; warn.textContent = '警告：本章節為劇情關'; desc.id = 'btChapDesc'; note.id = 'btChapLockNote'; row.append(warn, desc, note);
     const lastShown = () => { const k = cards.findIndex((c, i) => !btUnlocked(i + 1)); return k < 0 ? cards.length - 1 : k; };
     const show = i => {
@@ -20250,6 +20251,7 @@ $('cpTankBT5').addEventListener('click', showBtSelect);
 $('btChapBack').addEventListener('click', showTankSelect);
 
 const BT_STORY = {
+    7: '<div class="cps-h">第七章<br>斷橋</div><div class="cps-meta">時間：1941年8月　追擊</div><div class="cps-meta">地點：河谷・斷橋</div><p>後面的三號不肯放手。</p><p>前面的橋斷了一半。</p><p>油門踩到底，<br>沒有第二條路。</p>',
     6: '<div class="cps-h">第六章<br>黑著燈的村子</div><div class="cps-meta">時間：1941年7月下旬　夜</div><div class="cps-meta">地點：敵後・無名村落</div><p>地圖上，<br>這個村子沒有名字。</p><p>沒有一扇窗亮著。</p><p>可是村裡有人。</p><p>還有油。</p>',
     5: '<div class="cps-h">第五章<br>橋邊重逢</div><div class="cps-meta">時間：1941年7月中旬</div><div class="cps-meta">地點：東撤途中・河橋</div><p>第三車活下來了。</p><p>沒有連長，<br>沒有番號。</p><p>只能一路向東。</p><p>路上的人很多，<br>誰也不認得誰。</p>',
     4: '<div class="cps-h">第四章<br>黑色的清晨</div><div class="cps-meta">時間：1941年7月　清晨</div><div class="cps-meta">地點：前線臨時營地</div><p>情報帶回來了。</p><p>七輛三號，<br>向北。</p><p>只要報告上去，<br>一切都還來得及。</p><p>大家都是這麼想的。</p>',
@@ -20462,6 +20464,7 @@ function btPre(dt, dS, now) {
     if (CP.btN === 4) { bt4Pre(dt, dS, now); return; }
     if (CP.btN === 5) { bt5Pre(dt, dS, now); return; }
     if (CP.btN === 6) { bt6Pre(dt, dS, now); return; }
+    if (CP.btN === 7) { bt7Pre(dt, dS, now); return; }
     const ry = BT.ry;
     if (btAudio && !btAudio.paused) btAudio.volume = musicVolume;
     if (CP.btN === 2) updateBanter(now);
@@ -20673,6 +20676,7 @@ function btDrawDecor(vr) {
     if (B.scene === 'C') { bt3Decor(vr); return; }
     if (B.scene === 'E') { bt5Decor(vr); return; }
     if (B.scene === 'F') { bt6Decor(vr); return; }
+    if (B.scene === 'G') { bt7Decor(vr); return; }
     const c = ctx, now = Date.now(), t = now / 1000, ry = BT.ry, K = BT.K;
     // ---- 營區地面與小路
     if (vr.x1 > 6700) {
@@ -20722,6 +20726,7 @@ function btDrawDecor(vr) {
 function btTop(c, now) {
     const B = CP.bt; if (!B) return;
     if (B.scene === 'F') { bt6Top(c, now); return; }
+    if (B.scene === 'G') { bt7Top(c, now); return; }
     if (B.scene === 'C') { bt3Top(c, now); if (CP.fire) drawFire(CP.fire, now); return; }
     if (B.scene === 'D') bt4Top(c, now);
     if (!isSpectatorMode) for (const p of CP.people.slice().sort((a, b) => a.y - b.y)) if (!p.hidden) drawPerson(p, now);
@@ -21708,6 +21713,240 @@ function bt6Top(c, now) {
     const g = B.goal; if (g && !CP.busy) { const p = 1 + Math.sin(now / 260) * 0.12; c.save(); c.translate(g.x, g.y); c.strokeStyle = 'rgba(233,194,90,0.95)'; c.lineWidth = 5; c.beginPath(); c.arc(0, 0, g.r * p, 0, 6.283); c.stroke(); c.fillStyle = '#e9c25a'; c.font = 'bold 26px sans-serif'; c.textAlign = 'center'; c.fillText(g.label, 0, -g.r - 22); c.restore(); }
 }
 
+// ================================================================ 第七章：斷橋（追擊＋飛躍 QTE）
+const BT7C = { Y: 1250, startX: 1500, edgeX: 4200, gapEnd: 4620, midX: 4410, landX: 4760, endX: 6300 };
+function btWorld7() {
+    btWorld1(7);
+    const B = CP.bt, Y = BT7C.Y;
+    B.scene = 'G'; B.npcs = []; B.trucks = []; B.parked = []; B.goal = null; B.wife.hidden = true; B.roll = false; B.peek = false; B.civ = []; B.sold = [];
+    B.fly = null; B.drive = null; B.tries = 0;
+    buildings = []; plainsDecals = []; plainsRoads = []; plainsFields = []; smokeParticles = []; bt3NightOff();
+    for (let i = 0; i < 160; i++) { const x = rnd(900, 7600), y = rnd(120, BT.H - 120); if (Math.abs(y - Y) < 170) continue; buildings.push({ x: x - 15, y: y - 15, w: 30, h: 30, isTree: true, wm: true, wmKind: 'oak', tk: 'oak', tv: Math.floor(rnd(0, 3)), flip: Math.random() < 0.5, seed: Math.random() }); }
+    // 斷橋：河面是不可通行的障礙，飛躍時才暫時移除
+    B.gapCols = [{ x: BT7C.edgeX, y: 0, w: BT7C.gapEnd - BT7C.edgeX, h: BT.H, wm: true, wmKind: 'btcol', cpKind: 'btcol' }];
+    buildings.push(...B.gapCols);
+    tank.x = BT7C.startX; tank.y = Y; tank.bodyAngle = tank.turretAngle = 0; tank.speed = 0; tank.hp = tank.maxHp;
+    B.army7 = [mkTankObj('BT5', BT7C.endX + 260, Y + 40, true, 0), mkTankObj('BT5', BT7C.endX + 420, Y + 40, true, 0)];
+    B.drv = mkPerson({ role: 'driver', x: 0, y: 0, style: STYLE.btDrv, label: '斯捷潘', hidden: true });
+    B.ldr = mkPerson({ role: 'loader', x: 0, y: 0, style: STYLE.btLdr, label: '科斯佳', hidden: true });
+    CP.hero.hidden = true; CP.people = [CP.hero, CP.inst, B.drv, B.ldr]; CP.btN = 7;
+    // 追兵：三輛三號從後方咬上來
+    enemies = []; enemyBullets = [];
+    for (const [x, y] of [[1150, Y - 60], [1280, Y + 60], [1400, Y - 20]]) { const e = mkTankObj('Panzer3', x, y, false, 0); e.cpAdvance = true; e.damage = 55; e.shotCooldown = 2600; e.lastShotTime = Date.now() - 1500; e.laneY = y; e.cpScripted = true; e.cpAdvance = false; enemies.push(e); }
+    CP.battle = true; CP.invuln = false;
+    bt7Intro();
+}
+function bt7Intro() {
+    CP.step = 'bt7Chase'; CP.busy = false; tank.speed = 0;
+    $('cpFade').style.display = 'block'; $('cpFade').style.opacity = 1;
+    lockControls(); cmPlay(SU_MUSIC_BASE + encodeURIComponent(BT3_TRACK2)); if (cmAudio) cmAudio.loop = false;   // 只播一次
+    CP.invuln = true; CP.camFocus = tank; CP.zoomWant = CP.heroZoom * 1.1; CP.zoomK = 0.06; CP.focusK = 0.08;
+    B_chase = { dodgeY: BT7C.Y, cut: 0, who: 'bt5', shake: 0 };
+    fadeTo(0, 900); bigText('1941年8月　追擊', 1800);
+    runScript([ BTN('後面三輛三號咬得很緊。'), NK('別回頭。看路。') ]);
+}
+let B_chase = null;
+function bt7Jump() {
+    const B = CP.bt, Y = BT7C.Y;
+    CP.step = 'bt7Jump'; CP.busy = true; lockControls(); tank.speed = 0;
+    const first = [
+        BTN('橋斷了一半，剩下的懸在河面上。對岸隱在霧裡，看不清有多遠。'),
+        NK('後頭三輛三號，追到這裡就得繞路了。'),
+        BTH('斯捷潘，衝過去。'),
+        NK('……車長，那是七米寬。'),
+        BTH('七米，夠了。油門踩到底。')
+    ];
+    runScript([
+        ...(B.tries ? [BTH('……再來。')] : first),
+        { fn: () => {
+            B.tries++; buildings = buildings.filter(b => !B.gapCols.includes(b));
+            enemies = []; enemyBullets = []; CP.battle = false; CP.invuln = true; B.goal = null; CP.objective = null; setPrompt(''); CP.camFocus = tank;
+        } },
+        { a: done => { B.fly = { from: { x: BT7C.edgeX - 150, y: Y }, to: { x: BT7C.midX, y: Y }, dur: 1100, cb: done }; } },
+        { fn: () => { B.creep = true; B.air = 0.75; } },   // 懸空時維持抬高，不會縮回去
+        { a: done => bt7Qte(done, bt7Fall) },
+        { fn: () => { B.creep = false; } },
+        { a: done => { B.fly = { from: { x: tank.x, y: Y }, to: { x: BT7C.landX, y: Y }, dur: 1100, land: true, cb: done }; } },
+        BTN('車身重重砸在對岸的路面上，履帶打了幾下滑，又咬住了。'),
+        NK('橋斷了，他們過不來了。'),
+        AL('我們……真的飛過來了？'),
+        BTH('開回去。部隊在前面。'),
+        { a: done => { B.drive = { to: BT7C.endX, cb: done }; } },
+        BTN('前方的車燈亮著，像是在等他們。'),
+        { a: done => { fadeTo(1, 2400); later(done, 2600); } },
+        { fn: () => { $('cpFade').style.transition = ''; bt3NightOff(); CP.battle = false; CP.invuln = false; btEndChapter(7); } }
+    ]);
+}
+// 飛躍 QTE：十次；外圈縮向內圈，在內圈附近點擊即成功，偏早、偏晚或錯過都算失敗
+function bt7Qte(done, fail) {
+    const W = innerWidth, H = innerHeight, TOTAL = 10, R = 36;
+    const layer = document.createElement('div');
+    layer.style.cssText = 'position:fixed;inset:0;z-index:9000;background:rgba(10,14,18,.3);';
+    const tip = document.createElement('div');
+    tip.style.cssText = 'position:absolute;top:18px;left:0;right:0;text-align:center;color:#f2ecd6;font:bold 18px sans-serif;text-shadow:0 2px 4px #000;pointer-events:none;';
+    tip.textContent = '外圈縮到內圈時，點擊圓圈';
+    layer.appendChild(tip); document.body.appendChild(layer);
+    let n = 0, cur = null, raf = 0, alive = true, timer = 0;
+    const place = (el, r, x, y) => { el.style.left = (x - r) + 'px'; el.style.top = (y - r) + 'px'; el.style.width = el.style.height = (r * 2) + 'px'; };
+    const mk = (r, x, y, css) => { const d = document.createElement('div'); d.style.cssText = 'position:absolute;border-radius:50%;box-sizing:border-box;' + css; place(d, r, x, y); layer.appendChild(d); return d; };
+    const flash = col => { const f = document.createElement('div'); f.style.cssText = `position:fixed;inset:0;z-index:9001;background:${col};pointer-events:none;opacity:.45;transition:opacity .4s;`; document.body.appendChild(f); requestAnimationFrame(() => { f.style.opacity = '0'; }); setTimeout(() => f.remove(), 450); };
+    const pop = (x, y, text, col) => { const d = document.createElement('div'); d.textContent = text; d.style.cssText = `position:absolute;left:${x}px;top:${y}px;transform:translate(-50%,-50%) scale(.6);color:${col};font:900 34px sans-serif;text-shadow:0 0 10px #000,0 3px 6px #000;pointer-events:none;transition:transform .4s ease-out,opacity .6s;`; layer.appendChild(d); requestAnimationFrame(() => { d.style.transform = 'translate(-50%,-50%) scale(1.3)'; d.style.opacity = '0'; }); setTimeout(() => d.remove(), 700); };
+    const radiusAt = c => { const k = Math.min(1, (performance.now() - c.t0) / c.dur); return c.R0 + (c.R - 28 - c.R0) * k; };
+    function finish(ok) { alive = false; cancelAnimationFrame(raf); clearTimeout(timer); setTimeout(() => { layer.remove(); ok ? done() : fail(); }, ok ? 300 : 600); }
+    function tick() {
+        if (!alive || !cur) return;
+        place(cur.outer, radiusAt(cur), cur.x, cur.y);
+        if (performance.now() - cur.t0 >= cur.dur) { miss(); return; }
+        raf = requestAnimationFrame(tick);
+    }
+    function miss() {
+        if (!cur) return; const c = cur; cur = null; cancelAnimationFrame(raf);
+        flash('rgba(255,40,30,1)'); pop(c.x, c.y, '失誤', '#ff6b5b');
+        c.inner.remove(); c.outer.remove(); finish(false);
+    }
+    function hit() {
+        const c = cur; cur = null; cancelAnimationFrame(raf); n++;
+        flash('rgba(255,236,170,1)'); pop(c.x, c.y, n >= TOTAL ? '完美！' : '完美', '#ffe27a');
+        c.inner.style.transition = 'transform .3s ease-out, opacity .35s'; c.inner.style.transform = 'scale(1.5)'; c.inner.style.opacity = '0';
+        c.outer.remove(); screenShakeIntensity = Math.max(screenShakeIntensity, 6);
+        if (n >= TOTAL) { finish(true); return; }
+        timer = setTimeout(() => { if (alive) spawn(); }, 450);
+    }
+    function spawn() {
+        const pad = 120, x = pad + Math.random() * (W - pad * 2), y = pad + 80 + Math.random() * (H - pad * 2 - 80);
+        const R0 = Math.min(W, H) * 0.36, dur = 1700 + Math.random() * 800;   // 縮圈速度隨機，不會太快
+        const inner = mk(R, x, y, 'border:4px solid #ffe27a;background:rgba(255,226,122,.28);cursor:pointer;touch-action:none;');
+        const outer = mk(R0, x, y, 'border:3px solid rgba(255,255,255,.9);pointer-events:none;');
+        cur = { R, R0, x, y, dur, t0: performance.now(), inner, outer };
+        inner.addEventListener('pointerdown', e => {   // 只有點到圓圈本身才算數
+            e.preventDefault(); e.stopPropagation();
+            if (!alive || !cur || cur.inner !== inner) return;
+            if (Math.abs(radiusAt(cur) - cur.R) <= 16) hit(); else miss();
+        });
+        raf = requestAnimationFrame(tick);
+    }
+    spawn();
+}
+function bt7Fall() {
+    const B = CP.bt; CP.step = 'bt7Fall'; CP.busy = true; tank.speed = 0; B.fly = null; B.creep = false; B.slide = null; B.air = 0; lockControls();
+    runScript([
+        BTN('履帶空轉了一下，整輛車一頭栽進了河裡。'),
+        { a: done => { fadeTo(1, 1000); later(done, 1200); } },
+        { fn: () => { tank.x = BT7C.edgeX - 220; tank.y = BT7C.Y; tank.bodyAngle = tank.turretAngle = 0; tank.speed = 0; buildings.push(...B.gapCols); } },
+        { a: done => { fadeTo(0, 900); later(done, 1000); } }
+    ], () => bt7Jump());
+}
+function bt7Pre(dt, dS, now) {
+    const B = CP.bt; if (!B || !B.gapCols) return;
+    updateUnboarding(dt);
+    if (B.fly) {   // 飛躍：沿弧線位移，鏡頭隨高度拉遠拉近
+        const f = B.fly; if (f.t0 == null) f.t0 = now;
+        const k = Math.min(1, (now - f.t0) / f.dur), e = k * k * (3 - 2 * k);
+        tank.x = f.from.x + (f.to.x - f.from.x) * e; tank.y = f.from.y + (f.to.y - f.from.y) * e; tank.speed = 0;
+        B.air = Math.sin(Math.PI * k);
+        CP.zoomWant = CP.heroZoom * (1 + 0.2 * B.air); CP.zoomK = 0.12;
+        if (k >= 1) { B.fly = null; B.air = 0; if (f.land) { screenShakeIntensity = Math.max(screenShakeIntensity, 16); B.slide = { v: 2.2 }; } f.cb(); }
+        return;
+    }
+    if (B.slide) {   // 落地後慣性滑行，慢慢停下
+        B.slide.v *= Math.pow(0.975, dS); tank.x += B.slide.v * dS; tank.speed = B.slide.v; addTrackMark(tank, tank.x - 2, tank.y);
+        if (B.slide.v < 0.05) { B.slide = null; tank.speed = 0; }
+        return;
+    }
+    if (B.creep) tank.x += 0.12 * dS;   // 飛躍途中 QTE：慢慢往前爬
+    if (B.drive) {   // 落地後開回部隊
+        const v = 2.2 * dS, ox = tank.x, oy = tank.y;
+        tank.x = Math.min(B.drive.to, tank.x + v); tank.speed = 2.2; addTrackMark(tank, ox, oy);
+        if (tank.x >= B.drive.to) { const c = B.drive.cb; B.drive = null; tank.speed = 0; c(); }
+        return;
+    }
+    if (CP.step === 'bt7Chase' && B_chase) {   // 追擊：戰車自動向東開、閃避來彈；鏡頭在 BT-5 與三號之間切換
+        const C = B_chase, now = performance.now(), v = 2.6 * dS, ox = tank.x, oy = tank.y;
+        tank.x += v; tank.speed = 2.6; tank.bodyAngle = tank.turretAngle = 0; addTrackMark(tank, ox, oy);   // 戰車向東前進（先前誤刪此行）
+        for (const e of enemies) {   // 追兵：車身不轉、快慢各自起伏、炮塔獨立瞄準，對準後才開炮
+            if (!e || e.hp <= 0 || e.isInfantry) continue;
+            if (e.gap === undefined) { e.gap = 420 + Math.random() * 300; e.ph = Math.random() * 6.28; e.fireGap = 2200 + Math.random() * 1200; e.laneY = e.y; }
+            e.cpAdvance = false; e.cpScripted = true;
+            const pace = 0.72 + 0.35 * Math.sin(now * 0.0016 + e.ph);   // 各車快慢不同步、一下快一下慢
+            e.x = Math.min(e.x + 2.6 * dS * pace, tank.x - e.gap);    // 與戰車保持距離，車身不轉
+            e.y += (e.laneY - e.y) * Math.min(1, 0.05 * dS);
+            const want = Math.atan2(tank.y - e.y, tank.x - e.x);
+            e.turretAngle = turnTo(e.turretAngle, want, 0.05 * dS);   // 炮塔獨立轉向瞄準
+            const nd = Date.now();
+            if (nd - (e.lastShotTime || 0) > e.fireGap && Math.abs(angDiff(e.turretAngle, want)) < 0.08 && Math.hypot(tank.x - e.x, tank.y - e.y) < 1100) {
+                try { eliteFire(e, nd); } catch (_) {}
+                e.fireGap = 2200 + Math.random() * 1200;
+            }
+        }
+        for (const eb of enemyBullets) {   // 擦身而過：炮彈不在車身上消失，從旁邊飛過去
+            if (eb.nm) continue;
+            if (Math.abs(eb.x - tank.x) < 150 && Math.abs(eb.y - tank.y) < 60) { eb.nm = 1; eb.y += (eb.y >= tank.y ? 95 : -95); }   // 在撞上之前就推到旁邊
+        }
+        // 閃避：找出貼近車身的來彈，向另一側閃開
+        let threat = null;
+        for (const eb of enemyBullets) { const dx = eb.x - tank.x, dy = eb.y - tank.y; if (Math.abs(dx) < 260 && Math.abs(dy) < 70) { threat = eb; break; } }
+        if (threat && now - (C.dodgeAt || 0) > 900) { C.dodgeAt = now; C.dodgeY = (threat.y >= tank.y ? BT7C.Y - 70 : BT7C.Y + 70); }
+        if (!threat && now - (C.dodgeAt || 0) > 1600) C.dodgeY = BT7C.Y;
+        tank.y += (C.dodgeY - tank.y) * Math.min(1, 0.09 * dS);
+        // 分鏡：約每 2.4 秒切一次，在三號開炮與 BT-5 閃避之間交替
+        if (now - C.cut > 5000) {
+            C.cut = now; C.who = C.who === 'bt5' ? 'p3' : 'bt5';
+            const lead = enemies.find(e => e && e.hp > 0 && !e.isInfantry) || null;
+            CP.camFocus = (C.who === 'p3' && lead) ? lead : tank;
+            CP.zoomWant = CP.heroZoom * (C.who === 'p3' ? 1.3 : 1.1); CP.zoomK = 0.03;
+        }
+        if (threat && now - (C.shakeAt || 0) > 500) { C.shakeAt = now; screenShakeIntensity = Math.max(screenShakeIntensity, 6); }
+        if (tank.x > BT7C.edgeX - 220) { CP.busy = false; B_chase = null; bt7Jump(); }   // 到斷橋邊，主角下令飛越
+    }
+}
+function bt7Post() {
+    if (CP.battle && tank.isDead && tank.deathAnimTimer >= 90 && !CP.defeatShown) { CP.defeatShown = true; cmFadeOut(1500); defeatMenuContainer.style.display = 'none'; $('cpDefeat').style.display = 'flex'; }
+}
+function bt7Decor(vr) {
+    const c = ctx, B = CP.bt, Y = BT7C.Y, t = Date.now() / 1000, W = 118;
+    c.fillStyle = '#6f6247'; c.fillRect(vr.x0, Y - 80, vr.x1 - vr.x0, 160);   // 河岸的土路
+    // 路面標線與路旁木樁：隨地面捲動，讓前進感看得見
+    c.fillStyle = 'rgba(230,220,180,.35)';
+    for (let x = Math.floor(vr.x0 / 140) * 140; x < vr.x1; x += 140) c.fillRect(x, Y - 3, 70, 6);
+    c.fillStyle = '#4a3a24';
+    for (let x = Math.floor(vr.x0 / 220) * 220; x < vr.x1; x += 220) { c.fillRect(x, Y - 100, 8, 20); c.fillRect(x, Y + 80, 8, 20); }
+    const gx0 = Math.max(vr.x0, BT7C.edgeX), gx1 = Math.min(vr.x1, BT7C.gapEnd);
+    if (gx1 > gx0) {   // 河面
+        c.fillStyle = '#1d2b33'; c.fillRect(gx0, vr.y0, gx1 - gx0, vr.y1 - vr.y0);
+        c.strokeStyle = 'rgba(200,225,235,.22)'; c.lineWidth = 3;
+        for (let y = Math.floor(vr.y0 / 60) * 60; y < vr.y1; y += 60) { const x = gx0 + 20 + (Math.sin(t + y) * 0.5 + 0.5) * Math.max(0, gx1 - gx0 - 40); c.beginPath(); c.moveTo(x, y); c.lineTo(x + 40, y); c.stroke(); }
+    }
+    // 大橋：鋼桁橋，左右兩段都有橋墩，中間斷開
+    const span = (x0, x1, jag) => {
+        c.fillStyle = '#4b4a44'; c.fillRect(x0, Y - W, x1 - x0, W * 2);
+        c.strokeStyle = 'rgba(30,30,28,.9)'; c.lineWidth = 3;
+        for (let x = x0; x < x1; x += 44) { c.beginPath(); c.moveTo(x, Y - W); c.lineTo(x + 44, Y + W); c.moveTo(x + 44, Y - W); c.lineTo(x, Y + W); c.stroke(); }
+        c.strokeStyle = '#2d2d2a'; c.lineWidth = 7; c.beginPath(); c.moveTo(x0, Y - W); c.lineTo(x1, Y - W); c.moveTo(x0, Y + W); c.lineTo(x1, Y + W); c.stroke();
+        c.fillStyle = '#34332e'; c.fillRect(jag ? x1 - 18 : x0 - 4, Y - 60, 22, 120);   // 斷口
+    };
+    span(Math.max(vr.x0, BT7C.edgeX - 900), BT7C.edgeX, true);
+    span(BT7C.gapEnd, Math.min(vr.x1, BT7C.gapEnd + 900), false);
+    c.fillStyle = '#3a3935';
+    for (const px of [BT7C.edgeX - 30, BT7C.gapEnd - 30]) if (px > vr.x0 - 60 && px < vr.x1) c.fillRect(px, Y - W - 40, 60, 40 + W * 2 + 40);   // 橋墩
+    // 飛躍中的影子：落在河面上
+    if (B && B.air > 0 && tank) { const o = 26 + 60 * B.air; c.save(); c.globalAlpha = 0.4 * (1 - 0.5 * B.air); c.fillStyle = '#05080a'; c.beginPath(); c.ellipse(tank.x + o, tank.y + o * 0.6, 46 * (1 - 0.2 * B.air), 30, 0, 0, 6.283); c.fill(); c.restore(); }
+    for (const T of (B.army7 || [])) renderSpecificTank(T, false, false);
+}
+function bt7Top(c, now) {
+    if (!isSpectatorMode) for (const p of CP.people.slice().sort((a, b) => a.y - b.y)) if (!p.hidden) drawPerson(p, now);
+}
+
+// 飛躍時戰車抬高：繪製時放大，影子在地面（bt7Decor）分離
+const _rstBeforeJump = renderSpecificTank;
+renderSpecificTank = function (t) {
+    const B = window.CP && CP.bt;
+    if (t === tank && CP.btN === 7 && B && B.air > 0) {
+        const sc = 1 + 0.34 * B.air;
+        ctx.save(); ctx.translate(t.x, t.y); ctx.scale(sc, sc); ctx.translate(-t.x, -t.y);
+        const r = _rstBeforeJump.apply(this, arguments); ctx.restore(); return r;
+    }
+    return _rstBeforeJump.apply(this, arguments);
+};
 // ================================================================ 第二章：我的車組
 function btFace(a, b) { a.ang = Math.atan2(b.y - a.y, b.x - a.x); }
 const NK = t => L('斯捷潘', t), AL = t => L('科斯佳', t), CO = t => L('連長', t);
@@ -21933,7 +22172,7 @@ function bt2Post() {
     }
 }
 
-function btPost() { if (CP.btN === 2) bt2Post(); else if (CP.btN === 3) bt3Post(); else if (CP.btN === 4) bt4Post(); else if (CP.btN === 5) bt5Post(); else if (CP.btN === 6) bt6Post(); }
+function btPost() { if (CP.btN === 2) bt2Post(); else if (CP.btN === 3) bt3Post(); else if (CP.btN === 4) bt4Post(); else if (CP.btN === 5) bt5Post(); else if (CP.btN === 6) bt6Post(); else if (CP.btN === 7) bt7Post(); }
 
 // ================================================================ 離開戰役 / 還原
 function cleanup(silent) {
